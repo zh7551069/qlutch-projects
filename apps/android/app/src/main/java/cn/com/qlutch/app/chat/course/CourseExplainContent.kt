@@ -97,7 +97,7 @@ internal fun CourseExplainContent(
         if (stepTitle.isNotBlank()) {
             Text(
                 stepTitle,
-                color = ExplainInk,
+                color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk),
                 fontSize = (26f * scale).sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = (36f * scale).sp,
@@ -183,22 +183,22 @@ private fun LegacyExplainFallback(
 ) {
     val d = { px: Float -> designDp(px, scale) }
     if (lead.isNotBlank()) {
-        Text(lead, color = ExplainInk, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp, modifier = Modifier.widthIn(max = d(350f)))
+        Text(lead, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp, modifier = Modifier.widthIn(max = d(350f)))
     }
     if (listTitle.isNotBlank()) {
-        Text(listTitle, color = ExplainInk, fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.widthIn(max = d(350f)))
+        Text(listTitle, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.widthIn(max = d(350f)))
     }
     items.forEach { item ->
         Column(Modifier.fillMaxWidth().widthIn(max = d(350f)).padding(vertical = d(4f))) {
-            Text(item.title, color = ExplainInk, fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+            Text(item.title, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
             if (item.body.isNotBlank()) {
                 Spacer(Modifier.height(d(4f)))
-                Text(item.body, color = ExplainMuted, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                Text(item.body, color = cn.com.qlutch.app.ui.qlutchMuted(ExplainMuted), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
             }
         }
     }
     if (closing.isNotBlank()) {
-        Text(closing, color = ExplainInk, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp, modifier = Modifier.widthIn(max = d(350f)))
+        Text(closing, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp, modifier = Modifier.widthIn(max = d(350f)))
     }
 }
 
@@ -237,7 +237,7 @@ private fun KnowledgePointBlock(block: CourseLogicExt.ExplainBlock, scale: Float
     }
     Text(
         annotated,
-        color = ExplainInk,
+        color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk),
         fontSize = (17f * scale).sp,
         fontWeight = FontWeight.Normal,
         lineHeight = (31f * scale).sp,
@@ -364,7 +364,7 @@ private fun ObjectiveBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
         }
         val body = block.text.ifBlank { block.title }
         if (body.isNotBlank()) {
-            Text(body, color = ExplainInk, fontSize = (17f * scale).sp, lineHeight = (31f * scale).sp)
+            Text(body, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (17f * scale).sp, lineHeight = (31f * scale).sp)
         }
     }
 }
@@ -372,21 +372,21 @@ private fun ObjectiveBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
 @Composable
 private fun DefinitionBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
     val d = { px: Float -> designDp(px, scale) }
-    val border = Color(0xFFE4E8F5)
+    val border = cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5))
     val iconBg = Color(0xFF334155)
     Column(
         Modifier
             .fillMaxWidth()
             .widthIn(max = d(350f))
             .clip(RoundedCornerShape(d(22f)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1.5f), border, RoundedCornerShape(d(22f)))
             .padding(start = d(18f), end = d(18f), top = d(16f), bottom = d(18f)),
         verticalArrangement = Arrangement.spacedBy(d(2f)),
     ) {
         Text(
             "定义",
-            color = Color(0xFF64748B),
+            color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF64748B)),
             fontSize = (13f * scale).sp,
             fontWeight = FontWeight.Medium,
             lineHeight = (18f * scale).sp,
@@ -395,13 +395,13 @@ private fun DefinitionBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(10f))) {
             ModuleIconCircle(iconBg, PhosphorIcon.BookBookmark, scale)
             if (block.title.isNotBlank()) {
-                Text(block.title, color = ExplainInk, fontSize = (19f * scale).sp, fontWeight = FontWeight.Bold, lineHeight = (28f * scale).sp)
+                Text(block.title, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (19f * scale).sp, fontWeight = FontWeight.Bold, lineHeight = (28f * scale).sp)
             }
         }
         if (block.text.isNotBlank()) {
             Text(
                 block.text,
-                color = ExplainInk,
+                color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk),
                 fontSize = (17f * scale).sp,
                 lineHeight = (30f * scale).sp,
                 modifier = Modifier.padding(start = d(40f), top = d(6f)),
@@ -462,7 +462,7 @@ private fun BorderedTextModule(
             .fillMaxWidth()
             .widthIn(max = d(350f))
             .clip(RoundedCornerShape(d(22f)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1.5f), border, RoundedCornerShape(d(22f)))
             .padding(start = d(18f), end = d(18f), top = d(18f), bottom = d(20f)),
         verticalArrangement = Arrangement.spacedBy(d(8f)),
@@ -476,7 +476,7 @@ private fun BorderedTextModule(
         if (body.isNotBlank()) {
             Text(
                 body,
-                color = ExplainInk,
+                color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk),
                 fontSize = (17f * scale).sp,
                 lineHeight = (30f * scale).sp,
                 modifier = Modifier.padding(start = d(40f)),
@@ -521,15 +521,15 @@ private fun ComparisonBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(d(16f)))
-                            .background(Color.White)
+                            .background(cn.com.qlutch.app.ui.qlutchSurface())
                             .padding(start = d(12f), end = d(12f), top = d(12f), bottom = d(14f)),
                     ) {
                         if (item.title.isNotBlank()) {
-                            Text(item.title, color = ExplainInk, fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold, lineHeight = (24f * scale).sp)
+                            Text(item.title, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold, lineHeight = (24f * scale).sp)
                         }
                         if (item.body.isNotBlank()) {
                             Spacer(Modifier.height(d(4f)))
-                            Text(item.body, color = ExplainInk, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
+                            Text(item.body, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp)
                         }
                     }
                 }
@@ -555,14 +555,14 @@ private fun UnknownBlock(block: CourseLogicExt.ExplainBlock, scale: Float) {
     val d = { px: Float -> designDp(px, scale) }
     val text = block.text.ifBlank { block.title }
     if (text.isNotBlank()) {
-        Text(text, color = ExplainInk, fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp, modifier = Modifier.widthIn(max = d(350f)))
+        Text(text, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, lineHeight = (24f * scale).sp, modifier = Modifier.widthIn(max = d(350f)))
     }
     block.items.forEach { item ->
         Column(Modifier.fillMaxWidth().widthIn(max = d(350f)).padding(vertical = d(4f))) {
-            Text(item.title, color = ExplainInk, fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+            Text(item.title, color = cn.com.qlutch.app.ui.qlutchInk(ExplainInk), fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
             if (item.body.isNotBlank()) {
                 Spacer(Modifier.height(d(4f)))
-                Text(item.body, color = ExplainMuted, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                Text(item.body, color = cn.com.qlutch.app.ui.qlutchMuted(ExplainMuted), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
             }
         }
     }

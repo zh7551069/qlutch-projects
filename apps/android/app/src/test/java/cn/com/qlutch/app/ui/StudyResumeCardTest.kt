@@ -142,8 +142,8 @@ class StudyResumeCardTest {
             "internal const val STUDY_RING_LABEL = 12.5f",
             "labelColor = StudyRingLabel,",
             "labelFontSize = (STUDY_RING_LABEL * scale).sp,",
-            "style = publicText(17f * scale, StudyInk, StudySemi, TextAlign.Start, 24f * scale),",
-            "style = publicText(14f * scale, StudyInk, PublicRegular, TextAlign.Start, 20f * scale),",
+            "style = publicText(17f * scale, if (qlutchDarkActive()) qlutchInk(StudyInk) else StudyInk, StudySemi, TextAlign.Start, 24f * scale),",
+            "style = publicText(14f * scale, if (qlutchDarkActive()) qlutchInk(StudyInk) else StudyInk, PublicRegular, TextAlign.Start, 20f * scale),",
             "verticalArrangement = Arrangement.spacedBy(d(1f)),",
             "alpha = 0.06f,",
         )) assertTrue("android missing: $text", android.contains(text))
@@ -168,7 +168,7 @@ class StudyResumeCardTest {
             ".shadow(color: studyInk.opacity(0.06), radius: 9 * scale, x: 0, y: 6 * scale)",
         )) assertTrue("ios missing: $text", ios.contains(text))
         // 选中态：2 设计 px 薄荷绿描边（继续学习弹框选中项）
-        assertTrue(android.contains(".border(d(if (active) 2f else 1f), if (active) StudySelected else StudyLine, shape)"))
+        assertTrue(android.contains(".border(d(if (active) 2f else 1f), if (active) StudySelected else qlutchBorder(StudyLine), shape)"))
         assertTrue(ios.contains(".overlay(shape.strokeBorder(active ? studySelected : studyLine, lineWidth: (active ? 2 : 1) * scale))"))
         // 课程卡片图标：知识地图四状态（check / sprout+ripple / sprout-muted / FacetedProgressRing）
         assertTrue(android.contains("StudyNodeFace.Done -> StudyNodeImage(\"check\", Modifier.size(icon))"))
@@ -201,7 +201,7 @@ class StudyResumeCardTest {
         assertTrue(jump.contains("Modifier.fillMaxWidth().padding(top = d(6f)),"))
         assertTrue(jump.contains("verticalArrangement = Arrangement.spacedBy(d(12f)),"))
         assertTrue(jump.contains("StudyResumeLogic.TITLE,"))
-        assertTrue(jump.contains("style = publicText(17f * scale, StudyInk, StudySemi, TextAlign.Start, 24f * scale),"))
+        assertTrue(jump.contains("style = publicText(17f * scale, qlutchInk(StudyInk), StudySemi, TextAlign.Start, 24f * scale),"))
         assertTrue(jump.contains("resume.forEach { item ->"))
         assertTrue(jump.contains("StudyResumeCard("))
         assertTrue(jump.contains("art = item.art,"))

@@ -145,8 +145,7 @@ internal object ShopRemote {
 }
 
 /**
- * 深色模式外观。商城分层稿没有深色色值，这里只做临时反色，让开关打开时整个应用变色，
- * 不是已确认的深色配色。
+ * 深色模式外观。商城分层稿没有深色色值，开关打开时使用确认的深色主题色值，不再整页反色。
  */
 internal object DarkModeCenter {
     var active by mutableStateOf(false)
@@ -157,6 +156,13 @@ internal object DarkModeCenter {
     fun apply(snapshot: ShopSnapshot) {
         purchased = snapshot.darkModePurchased
         active = snapshot.darkModePurchased && snapshot.darkModeEnabled
+        revision += 1
+    }
+
+    fun clear() {
+        purchased = false
+        active = false
+        loadedFor = ""
         revision += 1
     }
 }

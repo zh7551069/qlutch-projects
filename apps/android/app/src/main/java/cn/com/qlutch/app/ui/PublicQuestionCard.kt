@@ -133,12 +133,12 @@ internal fun PublicQuestionCardBody(
         }
         Text(
             stem,
-            color = questionInk,
+            color = qlutchInk(questionInk),
             fontFamily = questionSemi,
             fontSize = (20f * scale).sp,
         )
         if (!hintText.isNullOrBlank()) {
-            Text(hintText, color = questionMuted, fontFamily = questionRegular, fontSize = (14f * scale).sp)
+            Text(hintText, color = qlutchMuted(questionMuted), fontFamily = questionRegular, fontSize = (14f * scale).sp)
         }
         options.forEach { option ->
             PublicQuestionOptionRow(option = option, scale = scale, onClick = { onOptionClick(option.id) })
@@ -252,8 +252,8 @@ private fun PublicQuestionToolChip(
             .height(d(44f))
             .clip(RoundedCornerShape(999.dp))
             .alpha(if (tool.muted) 0.4f else 1f)
-            .background(if (active) questionSoft else Color.White)
-            .border(d(1.5f), if (active) questionTheme else questionLine, RoundedCornerShape(999.dp))
+            .background(if (active) questionSoft else qlutchSurface())
+            .border(d(1.5f), if (active) questionTheme else qlutchBorder(questionLine), RoundedCornerShape(999.dp))
             .clickable(enabled = tool.enabled, onClick = onClick)
             .padding(horizontal = d(10f)),
         verticalAlignment = Alignment.CenterVertically,
@@ -265,7 +265,7 @@ private fun PublicQuestionToolChip(
         }
         Text(
             tool.label,
-            color = if (active) questionTheme else questionInk,
+            color = if (active) questionTheme else qlutchInk(questionInk),
             fontFamily = questionMedium,
             fontSize = (13f * scale).sp,
             maxLines = 1,
@@ -276,7 +276,7 @@ private fun PublicQuestionToolChip(
 @Composable
 private fun PublicQuestionVerdictMark(correct: Boolean, size: Dp) {
     val fg = if (correct) PublicQuestionTone.correct else PublicQuestionTone.wrong
-    Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size * 0.375f)) {
             val strokeW = size.toPx() * 0.06f
             if (correct) {

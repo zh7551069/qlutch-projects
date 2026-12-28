@@ -126,7 +126,7 @@ struct PopularPackSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
-                Text(SchoolBoard.popularTitle).font(.system(size: 16, weight: .bold)).foregroundStyle(HomeTone.ink)
+                Text(SchoolBoard.popularTitle).font(.system(size: 16, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 Spacer()
                 Button(SchoolBoard.seeAll, action: onPending)
                     .font(.system(size: 14))
@@ -141,22 +141,22 @@ struct PopularPackSection: View {
                                 pack.bar.frame(maxHeight: .infinity).frame(width: 16)
                                 VStack(alignment: .leading, spacing: 0) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(pack.title).font(.system(size: 16, weight: .bold)).foregroundStyle(HomeTone.ink)
-                                        Text(pack.cards).font(.system(size: 13)).foregroundStyle(HomeTone.muted)
+                                        Text(pack.title).font(.system(size: 16, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
+                                        Text(pack.cards).font(.system(size: 13)).foregroundStyle(QlutchDarkTheme.muted(HomeTone.muted))
                                     }
                                     Spacer(minLength: 0)
                                     HStack(spacing: 8) {
                                         HomeAsset(name: pack.avatar, crop: true)
                                             .frame(width: 24, height: 24)
                                             .clipShape(Circle())
-                                        Text(pack.author).font(.system(size: 13)).foregroundStyle(HomeTone.ink)
+                                        Text(pack.author).font(.system(size: 13)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                                     }
                                 }
                                 .padding(16)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             }
                             .frame(width: 280, height: 108)
-                            .background(Color.white)
+                            .background(QlutchDarkTheme.surface(Color.white))
                             .clipShape(RoundedRectangle(cornerRadius: 22))
                         }
                         .buttonStyle(.plain)
@@ -179,7 +179,7 @@ struct SchoolLockedPage: View {
             ZStack {
                 Text(SchoolBoard.title)
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(HomeTone.ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 HStack {
                     CircleIconButton(action: onBack) {
                         CircleIconMark(kind: .Back)
@@ -193,8 +193,8 @@ struct SchoolLockedPage: View {
                 HStack(spacing: 12) {
                     SchoolCrest(side: 52)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(SchoolBoard.school).font(.system(size: 15, weight: .bold)).foregroundStyle(HomeTone.ink)
-                        Text(SchoolBoard.onQlutch).font(.system(size: 18, weight: .bold)).foregroundStyle(HomeTone.ink)
+                        Text(SchoolBoard.school).font(.system(size: 15, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
+                        Text(SchoolBoard.onQlutch).font(.system(size: 18, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                     }
                     Spacer(minLength: 0)
                 }
@@ -203,12 +203,12 @@ struct SchoolLockedPage: View {
                 VStack(spacing: 0) {
                     Text(SchoolBoard.unlockLead + "\n" + SchoolBoard.unlockTail)
                         .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(HomeTone.ink)
+                        .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                         .multilineTextAlignment(.center)
                         .lineSpacing(4)
                     VStack(spacing: 6) {
                         GhostMark()
-                        Text(SchoolBoard.ghost).font(.system(size: 13)).foregroundStyle(HomeTone.muted)
+                        Text(SchoolBoard.ghost).font(.system(size: 13)).foregroundStyle(QlutchDarkTheme.muted(HomeTone.muted))
                     }
                     .padding(.top, 20)
                 }
@@ -241,12 +241,12 @@ struct SchoolLockedPage: View {
                 YouRankRow()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 24))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24))
             .clipShape(RoundedRectangle(cornerRadius: 24))
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(HomeTone.page)
+        .background(QlutchDarkTheme.page(HomeTone.page))
         .contentShape(Rectangle())
     }
 }
@@ -335,7 +335,7 @@ struct SchoolCrest: View {
                 with: .linearGradient(
                     Gradient(colors: [
                         Color(red: 42 / 255, green: 51 / 255, blue: 72 / 255),
-                        HomeTone.ink,
+                        QlutchDarkTheme.ink(HomeTone.ink),
                     ]),
                     startPoint: CGPoint(x: shield.minX, y: shield.minY),
                     endPoint: CGPoint(x: shield.maxX, y: shield.maxY)

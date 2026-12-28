@@ -208,7 +208,7 @@ internal object MeDynamicType {
     fun follow(contentWidthDp: Float) = meStyle(meSc, FontWeight.Bold, MeDynamicSpec.followFontSp, MeDynamicSpec.followLineSp, ShellTone.ink, contentWidthDp)
     fun find(contentWidthDp: Float) = meStyle(meSc, FontWeight.Bold, MeDynamicSpec.findFontSp, MeDynamicSpec.findLineSp, Color.White, contentWidthDp)
     fun tabOn(contentWidthDp: Float) = meStyle(meSc, FontWeight.Bold, MeDynamicSpec.tabFontSp, MeDynamicSpec.tabLineSp, ShellTone.ink, contentWidthDp, align = TextAlign.Center)
-    fun tabOff(contentWidthDp: Float) = meStyle(meSc, FontWeight.Normal, MeDynamicSpec.tabFontSp, MeDynamicSpec.tabLineSp, MeDynamicTone.tabIdle, contentWidthDp, align = TextAlign.Center)
+    fun tabOff(contentWidthDp: Float) = meStyle(meSc, FontWeight.Normal, MeDynamicSpec.tabFontSp, MeDynamicSpec.tabLineSp, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeDynamicTone.tabIdle, contentWidthDp, align = TextAlign.Center)
     fun kicker(contentWidthDp: Float) = meStyle(meSc, FontWeight.Normal, MeDynamicSpec.kickerFontSp, MeDynamicSpec.kickerLineSp, MeDynamicTone.white95, contentWidthDp, align = TextAlign.Center)
     fun figure(contentWidthDp: Float) = meStyle(meNumber, FontWeight.Bold, MeDynamicSpec.numberFontSp, MeDynamicSpec.numberLineSp, Color.White, contentWidthDp, MeDynamicSpec.numberTrackingEm, italic = true, align = TextAlign.Center)
     fun inviteSub(contentWidthDp: Float) = meStyle(meSc, FontWeight.Normal, MeDynamicSpec.inviteSubFontSp, MeDynamicSpec.inviteSubLineSp, MeDynamicTone.white95, contentWidthDp, align = TextAlign.Center)
@@ -292,7 +292,8 @@ internal fun MeFindFriendsButton(contentWidthDp: Float, onClick: () -> Unit) {
                 height = px(MeDynamicSpec.findHeightDp.toFloat()),
             )
             .clip(RoundedCornerShape(px(MeDynamicSpec.findRadiusDp.toFloat())))
-            .background(ShellTone.button)
+            .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShellTone.button)
+            .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(MeDynamicSpec.findRadiusDp.toFloat()))) else Modifier)
             .padding(
                 start = px(MeDynamicSpec.findPadStartDp.toFloat()),
                 end = px(MeDynamicSpec.findPadEndDp.toFloat()),
@@ -356,7 +357,7 @@ internal fun MeInviteCard(contentWidthDp: Float, onInvite: () -> Unit) {
                     .fillMaxWidth()
                     .height(px(MeDynamicSpec.inviteButtonHeightDp.toFloat()))
                     .clip(RoundedCornerShape(px(MeDynamicSpec.findRadiusDp.toFloat())))
-                    .background(Color.White),
+                    .background(cn.com.qlutch.app.ui.qlutchSurface()),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("邀请好友", style = MeDynamicType.inviteButton(contentWidthDp))
@@ -411,7 +412,7 @@ internal fun MeFriendCard(contentWidthDp: Float, onPlay: () -> Unit) {
             )
             .meHairline(shape, MeDynamicTone.cardHairline, px(1f))
             .clip(shape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(horizontal = px(MeDynamicSpec.friendCardPadHDp.toFloat()))
             .padding(
                 top = px(MeDynamicSpec.friendCardPadTopDp.toFloat()),

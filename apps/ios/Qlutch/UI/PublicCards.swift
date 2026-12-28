@@ -38,18 +38,18 @@ struct RankEntryCard<Emblem: View>: View {
             HStack(spacing: 12 * scale) {
                 emblem().frame(width: 48 * scale, height: 48 * scale)
                 VStack(alignment: .leading, spacing: 1 * scale) {
-                    Text(schoolName).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
-                    Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                    Text(schoolName).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).lineLimit(1)
+                    Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 13 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 1 * scale) {
-                    Text(countText).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale)).foregroundStyle(PublicTone.ink)
-                    Text(unitText).font(qlutchFont("NotoSansSC-Regular", 11 * scale)).foregroundStyle(PublicTone.muted)
+                    Text(countText).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
+                    Text(unitText).font(qlutchFont("NotoSansSC-Regular", 11 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted))
                 }
             }
             .padding(.horizontal, 16 * scale)
             .frame(width: 358 * scale, height: 84 * scale)
-            .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+            .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 22 * scale))
             .shadow(color: Color(red: 20 / 255, green: 28 / 255, blue: 48 / 255).opacity(0.08), radius: 8 * scale, y: 4 * scale)
         }
         .buttonStyle(.plain)
@@ -89,13 +89,13 @@ struct PublicKnowledgePack<Avatar: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
                         .font(qlutchFont("NotoSansSC-SemiBold", titleSize * scale))
-                        .foregroundStyle(PublicTone.ink)
+                        .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .frame(height: titleLine * scale)
                     Text(meta)
                         .font(qlutchFont("NotoSansSC-Regular", metaSize * scale))
-                        .foregroundStyle(PublicTone.muted)
+                        .foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .frame(height: metaLine * scale)
@@ -109,7 +109,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
                             }
                             Text(authorName)
                                 .font(qlutchFont("NotoSansSC-Regular", 12 * scale))
-                                .foregroundStyle(PublicTone.muted)
+                                .foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted))
                                 .lineLimit(1)
                                 .frame(height: 16 * scale, alignment: .leading)
                         }
@@ -124,9 +124,9 @@ struct PublicKnowledgePack<Avatar: View>: View {
                 }
             }
             .frame(width: width * scale, height: height * scale)
-            .background(PublicTone.white, in: shape)
+            .background(QlutchDarkTheme.surface(PublicTone.white), in: shape)
             .clipShape(shape)
-            .overlay(shape.strokeBorder(PublicTone.line, lineWidth: 1 * scale))
+            .overlay(shape.strokeBorder(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1 * scale))
         }
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) { trailing }
@@ -178,7 +178,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
             // 整列中心距卡右 ~22pt（列宽 31 + 贴右 6.5）。
             VStack(spacing: 2.2 * scale) {
                 Button(action: { menuOpen = true }) {
-                    PackMoreDots(tint: PublicTone.muted, dot: packDotsDot * scale, pitch: packDotsPitch * scale)
+                    PackMoreDots(tint: QlutchDarkTheme.muted(PublicTone.muted), dot: packDotsDot * scale, pitch: packDotsPitch * scale)
                         .frame(width: packRingArt * scale, height: packDotsBox * scale)
                 }
                 .buttonStyle(.plain)
@@ -187,7 +187,7 @@ struct PublicKnowledgePack<Avatar: View>: View {
             .padding(.trailing, trailingPad * scale)
         } else if layout == .ChatPreview {
             Button(action: onClose) {
-                PublicIconMark(icon: .Close, tint: PublicTone.ink)
+                PublicIconMark(icon: .Close, tint: QlutchDarkTheme.ink(PublicTone.ink))
                     .frame(width: 16 * scale, height: 16 * scale)
             }
             .buttonStyle(.plain)
@@ -272,11 +272,11 @@ struct PublicPackActionMenu: View {
                     HStack(spacing: 0) {
                         Text(action.label)
                             .font(qlutchFont("NotoSansSC-Regular", 16 * scale))
-                            .foregroundStyle(PublicTone.ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Canvas { context, size in
-                            phosphorFill(context, packMenuPhosphor(action), PublicTone.ink, size)
+                            phosphorFill(context, packMenuPhosphor(action), QlutchDarkTheme.ink(PublicTone.ink), size)
                         }
                         .frame(width: 24 * scale, height: 24 * scale)
                     }
@@ -288,7 +288,7 @@ struct PublicPackActionMenu: View {
             }
         }
         .frame(width: 210 * scale)
-        .background(PublicTone.white)
+        .background(QlutchDarkTheme.surface(PublicTone.white))
         .clipShape(shape)
         .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.16), radius: 18 * scale, x: 0, y: 6 * scale)
     }
@@ -350,8 +350,8 @@ struct ChallengeCard<Face: View>: View {
                 HStack(spacing: 9.3 * scale) {
                     avatar().frame(width: 50.1 * scale, height: 50.1 * scale).clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2 * scale) {
-                        Text(name).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
-                        Text(packName).font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                        Text(name).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).lineLimit(1)
+                        Text(packName).font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
@@ -388,7 +388,7 @@ struct ChallengeCard<Face: View>: View {
         }
         .frame(maxWidth: matchParentWidth ? .infinity : widthPx * scale)
             .frame(height: heightPx * scale, alignment: .topLeading)
-        .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 16 * scale))
+        .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 16 * scale))
         .bridgeCardShadow(scale: scale)
         .overlay(alignment: .bottom) {
             if showBar {
@@ -441,7 +441,7 @@ struct PersonCloseMark: View {
             path.addLine(to: CGPoint(x: side * 13.5 / 18, y: side * 13.5 / 18))
             path.move(to: CGPoint(x: side * 13.5 / 18, y: side * 4.5 / 18))
             path.addLine(to: CGPoint(x: side * 4.5 / 18, y: side * 13.5 / 18))
-            context.stroke(path, with: .color(PublicTone.ink), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            context.stroke(path, with: .color(QlutchDarkTheme.ink(PublicTone.ink)), style: StrokeStyle(lineWidth: width, lineCap: .round))
         }
     }
 }
@@ -463,9 +463,9 @@ struct PersonCard<Face: View>: View {
         let identity = HStack(spacing: 12 * scale) {
             avatar().frame(width: avatarSide, height: avatarSide).clipShape(Circle())
             VStack(alignment: .leading, spacing: 2 * scale) {
-                Text(name).font(qlutchFont("NotoSansSC-SemiBold", personCardNameSize(layout) * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
+                Text(name).font(qlutchFont("NotoSansSC-SemiBold", personCardNameSize(layout) * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).lineLimit(1)
                 if !subtitle.isEmpty {
-                    Text(subtitle).font(qlutchFont("NotoSansSC-Regular", personCardSubtitleSize(layout) * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                    Text(subtitle).font(qlutchFont("NotoSansSC-Regular", personCardSubtitleSize(layout) * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
@@ -492,7 +492,7 @@ struct PersonCard<Face: View>: View {
             }
             .padding(16 * scale)
             .frame(width: personCardWidth(layout) * scale, alignment: .leading)
-            .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+            .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 24 * scale))
             .bridgeCardShadow(scale: scale)
         } else {
             HStack(spacing: 12 * scale) {
@@ -533,11 +533,11 @@ struct EmptyState: View {
         }()
         VStack(spacing: 12 * scale) {
             ZStack {
-                Circle().fill(PublicTone.ghost).frame(width: 96 * scale, height: 96 * scale)
+                Circle().fill(QlutchDarkTheme.surface(PublicTone.ghost)).frame(width: 96 * scale, height: 96 * scale)
                 PublicRasterImage(asset: art).frame(width: 72 * scale, height: 72 * scale)
             }
-            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 28 * scale)).foregroundStyle(PublicTone.ink).multilineTextAlignment(.center)
-            Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(PublicTone.muted).multilineTextAlignment(.center)
+            Text(title).font(qlutchFont("NotoSansSC-SemiBold", 28 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).multilineTextAlignment(.center)
+            Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).multilineTextAlignment(.center)
             if kind != .TitleOnly && !primaryLabel.isEmpty {
                 ActionButton(type: .Primary, label: primaryLabel, scale: scale, action: onPrimary)
             }
@@ -579,15 +579,15 @@ struct ContinueLearnCard: View {
                 }
                 .frame(width: 48 * scale, height: 48 * scale)
                 VStack(alignment: .leading, spacing: 4 * scale) {
-                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
-                    Text(meta).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).lineLimit(1)
+                    Text(meta).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
             .padding(.leading, 12 * scale)
             .padding(.trailing, 16 * scale)
             .frame(width: 280 * scale, height: 80 * scale)
-            .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+            .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 22 * scale))
         }
         .buttonStyle(.plain)
     }
@@ -620,15 +620,15 @@ struct RecentTalkCard: View {
                 }
                 .frame(width: 40 * scale, height: 40 * scale)
                 VStack(alignment: .leading, spacing: 4 * scale) {
-                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
-                    Text(meta).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                    Text(title).font(qlutchFont("NotoSansSC-SemiBold", 14 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).lineLimit(1)
+                    Text(meta).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
             .padding(.leading, 14 * scale)
             .padding(.trailing, 16 * scale)
             .frame(width: 358 * scale, height: 68 * scale)
-            .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+            .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 22 * scale))
         }
         .buttonStyle(.plain)
     }
@@ -651,28 +651,28 @@ struct PublicListRow<Icon: View>: View {
             HStack(spacing: 12 * scale) {
                 icon().frame(width: 18 * scale, height: 18 * scale)
                     .frame(width: 36 * scale, height: 36 * scale)
-                    .background(PublicTone.ghost, in: Circle())
+                    .background(QlutchDarkTheme.surface(PublicTone.ghost), in: Circle())
                 VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(title)
                         .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                        .foregroundStyle(PublicTone.ink)
+                        .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                         .lineLimit(1)
                         .frame(height: 22 * scale, alignment: .center)
                     if kind == .ChevronSub, let subtitle, !subtitle.isEmpty {
-                        Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                        Text(subtitle).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
                 if showChevron {
-                    PublicIconMark(icon: .Chevron, tint: PublicTone.ink.opacity(0.5)).frame(width: 16 * scale, height: 16 * scale)
+                    PublicIconMark(icon: .Chevron, tint: QlutchDarkTheme.ink(PublicTone.ink).opacity(0.5)).frame(width: 16 * scale, height: 16 * scale)
                 }
             }
             .padding(.horizontal, 16 * scale)
             .padding(.vertical, 14 * scale)
             .frame(maxWidth: matchParentWidth ? .infinity : nil)
             .frame(width: matchParentWidth ? nil : 358 * scale)
-            .background(PublicTone.white)
-            .overlay(Rectangle().strokeBorder(PublicTone.line, lineWidth: 1 * scale))
+            .background(QlutchDarkTheme.surface(PublicTone.white))
+            .overlay(Rectangle().strokeBorder(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1 * scale))
         }
         .buttonStyle(.plain)
     }
@@ -691,7 +691,7 @@ struct PageTopBar<Leading: View, Trailing: View>: View {
             CircleIconButton(style: leadingStyle, scale: scale, action: onLeadingClick) { leading() }
             Text(title)
                 .font(qlutchFont("NotoSansSC-SemiBold", 17 * scale))
-                .foregroundStyle(PublicTone.ink)
+                .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
             trailing().frame(width: 40 * scale, height: 40 * scale)
@@ -730,7 +730,7 @@ struct RankRow<Face: View>: View {
             avatar().frame(width: 36 * scale, height: 36 * scale).clipShape(Circle())
             Text(name)
                 .font(qlutchFont("NotoSansSC-SemiBold", (selfRow ? 16 : 15) * scale))
-                .foregroundStyle(PublicTone.ink)
+                .foregroundStyle(selfRow ? PublicTone.ink : QlutchDarkTheme.ink(PublicTone.ink))
                 .lineLimit(1)
             Spacer(minLength: 0)
             Text(experience)
@@ -742,7 +742,7 @@ struct RankRow<Face: View>: View {
         }
         .padding(.horizontal, 16 * scale)
         .frame(width: 358 * scale, height: (selfRow ? 64 : 52) * scale)
-        .background(selfRow ? PublicTone.xpWash : PublicTone.white)
+        .background(selfRow ? PublicTone.xpWash : QlutchDarkTheme.surface(PublicTone.white))
         .contentShape(Rectangle())
         .onTapGesture { onClick?() }
     }
@@ -753,7 +753,7 @@ struct RankRow<Face: View>: View {
         case .Medal2: MedalMark(outer: Color(red: 197 / 255, green: 204 / 255, blue: 214 / 255), inner: Color(red: 232 / 255, green: 237 / 255, blue: 243 / 255))
         case .Medal3: MedalMark(outer: Color(red: 212 / 255, green: 146 / 255, blue: 74 / 255), inner: Color(red: 240 / 255, green: 192 / 255, blue: 138 / 255))
         case .Rank, .Me:
-            Text(rankLabel).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.muted)
+            Text(rankLabel).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(kind == .Me ? PublicTone.muted : QlutchDarkTheme.muted(PublicTone.muted))
         }
     }
 }
@@ -810,7 +810,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                 HStack(spacing: 0) {
                     Text(historyTitle)
                         .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                        .foregroundStyle(PublicTone.ink)
+                        .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: onSearch) {
                         PublicIconMark(icon: .Search)
@@ -832,14 +832,14 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                         avatar().frame(width: 28 * scale, height: 28 * scale).clipShape(Circle()).layoutPriority(1)
                         Text(accountName)
                             .font(qlutchFont("NotoSansSC-SemiBold", 14 * scale))
-                            .foregroundStyle(PublicTone.ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                             .lineLimit(1)
                     }
                     .padding(.leading, 8 * scale)
                     .padding(.trailing, 14 * scale)
                     .padding(.vertical, 8 * scale)
-                    .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
-                    .overlay(RoundedRectangle(cornerRadius: 22 * scale).strokeBorder(PublicTone.line, lineWidth: 1.5 * scale))
+                    .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 22 * scale))
+                    .overlay(RoundedRectangle(cornerRadius: 22 * scale).strokeBorder(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5 * scale))
                     .layoutPriority(1)
                     Spacer(minLength: 0)
                 }
@@ -850,7 +850,7 @@ struct PublicSidebar<Face: View, Mark: View>: View {
             .padding(.bottom, 20 * scale + insets.bottom)
             .frame(width: 312 * scale, alignment: .topLeading)
             .frame(maxHeight: .infinity, alignment: .top)
-            .background(PublicTone.white)
+            .background(QlutchDarkTheme.surface(PublicTone.white))
             .shadow(color: PublicTone.navy.opacity(0.16), radius: 24 * scale, x: 8 * scale, y: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -865,13 +865,13 @@ struct PublicSidebar<Face: View, Mark: View>: View {
                 VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(entry.title)
                         .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                        .foregroundStyle(PublicTone.ink)
+                        .foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                         .lineLimit(1)
                         .frame(height: 22 * scale, alignment: .center)
                     if let subtitle = entry.subtitle, !subtitle.isEmpty {
                         Text(subtitle)
                             .font(qlutchFont("NotoSansSC-Regular", 12 * scale))
-                            .foregroundStyle(PublicTone.muted)
+                            .foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted))
                             .lineLimit(1)
                             .frame(height: 16 * scale, alignment: .center)
                     }
@@ -922,8 +922,8 @@ struct MomentCard<Avatar: View>: View {
             HStack(spacing: 10 * scale) {
                 avatar().frame(width: 40 * scale, height: 40 * scale).clipShape(Circle())
                 VStack(alignment: .leading, spacing: 1 * scale) {
-                    Text(name).font(qlutchFont("NotoSansSC-SemiBold", 15 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
-                    Text(time).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                    Text(name).font(qlutchFont("NotoSansSC-SemiBold", 15 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).lineLimit(1)
+                    Text(time).font(qlutchFont("NotoSansSC-Regular", 12 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
@@ -944,12 +944,12 @@ struct MomentCard<Avatar: View>: View {
             .background(MomentBodyBg, in: RoundedRectangle(cornerRadius: 16 * scale))
             .overlay(RoundedRectangle(cornerRadius: 16 * scale).stroke(MomentBodyLine, lineWidth: 1))
             HStack(spacing: 8 * scale) {
-                MomentChip(container: liked ? MomentLikeBg : PublicTone.white, line: liked ? MomentLikeLine : PublicTone.line, scale: scale, action: onLike) {
+                MomentChip(container: liked ? MomentLikeBg : QlutchDarkTheme.surface(PublicTone.white), line: liked ? MomentLikeLine : QlutchDarkTheme.border(PublicTone.line), scale: scale, action: onLike) {
                     ZStack {
                         if liked {
                             PublicRasterImage(asset: .heartRed).frame(width: 24 * scale, height: 24 * scale)
                         } else {
-                            PublicIconMark(icon: .Heart, tint: PublicTone.ink).frame(width: 24 * scale, height: 24 * scale)
+                            PublicIconMark(icon: .Heart, tint: QlutchDarkTheme.ink(PublicTone.ink)).frame(width: 24 * scale, height: 24 * scale)
                         }
                     }
                     .frame(width: 24 * scale, height: 24 * scale)
@@ -958,16 +958,16 @@ struct MomentCard<Avatar: View>: View {
                     }
                 }
                 ForEach(reactions.indices, id: \.self) { i in
-                    MomentChip(container: PublicTone.white, line: PublicTone.line, scale: scale, action: {}) {
+                    MomentChip(container: QlutchDarkTheme.surface(PublicTone.white), line: QlutchDarkTheme.border(PublicTone.line), scale: scale, action: {}) {
                         PublicRasterImage(asset: reactions[i].asset).frame(width: 24 * scale, height: 24 * scale)
                         if !reactions[i].count.isEmpty {
-                            Text(reactions[i].count).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).foregroundStyle(PublicTone.ink)
+                            Text(reactions[i].count).font(qlutchFont("NotoSansSC-SemiBold", 12 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
                         }
                     }
                 }
-                MomentChip(container: PublicTone.white, line: PublicTone.line, scale: scale, action: onAddReaction) {
+                MomentChip(container: QlutchDarkTheme.surface(PublicTone.white), line: QlutchDarkTheme.border(PublicTone.line), scale: scale, action: onAddReaction) {
                     // 动态卡 figma 的添加表情图标是 24 画布（弧 17.5 + 右上加号越出 18 框），chip 内容高正好 24。
-                    PublicIconMark(icon: .AddReaction, tint: PublicTone.ink).frame(width: 24 * scale, height: 24 * scale)
+                    PublicIconMark(icon: .AddReaction, tint: QlutchDarkTheme.ink(PublicTone.ink)).frame(width: 24 * scale, height: 24 * scale)
                 }
             }
         }
@@ -975,7 +975,7 @@ struct MomentCard<Avatar: View>: View {
         .padding(.trailing, 14 * scale)
         .padding(.top, 14 * scale)
         .padding(.bottom, 12 * scale)
-        .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 22 * scale))
+        .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 22 * scale))
         .bridgeCardShadow(scale: scale)
     }
 }
@@ -1094,9 +1094,9 @@ struct ChallengeFriendCard<Face: View>: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 2 * scale) {
-                    Text(name).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink).lineLimit(1)
-                    Text(school).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
-                    Text(packName).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(PublicTone.muted).lineLimit(1)
+                    Text(name).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)).lineLimit(1)
+                    Text(school).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
+                    Text(packName).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(QlutchDarkTheme.muted(PublicTone.muted)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
@@ -1117,9 +1117,9 @@ struct ChallengeFriendCard<Face: View>: View {
                     PublicRasterImage(asset: .waveHand)
                         .frame(width: 24 * scale, height: 24 * scale)
                         .frame(width: 40.24 * scale, height: 40.24 * scale)
-                        .background(PublicTone.white)
+                        .background(QlutchDarkTheme.surface(PublicTone.white))
                         .clipShape(Circle())
-                        .overlay(Circle().stroke(PublicTone.line, lineWidth: 1.5 * scale))
+                        .overlay(Circle().stroke(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5 * scale))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("招手")
@@ -1131,7 +1131,7 @@ struct ChallengeFriendCard<Face: View>: View {
         .padding(.bottom, 16 * scale)
         .frame(maxWidth: matchParentWidth ? .infinity : widthPx * scale)
             .frame(height: 161 * scale, alignment: .topLeading)
-        .background(PublicTone.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+        .background(QlutchDarkTheme.surface(PublicTone.white), in: RoundedRectangle(cornerRadius: 24 * scale))
         .bridgeCardShadow(scale: scale)
     }
 }

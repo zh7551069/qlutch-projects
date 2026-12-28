@@ -67,10 +67,20 @@ import cn.com.qlutch.app.ui.publicContentScale
 import cn.com.qlutch.app.splash.ReduceMotion
 
 internal object ShellTone {
-    val page = Color(0xFFF6F8FF)
-    val ink = Color(0xFF20244A)
-    val muted = Color(0xFF5B6185)
-    val line = Color(0xFFE4E8F5)
+    // Light literals kept; getters follow DarkModeCenter.active (purchased && enabled).
+    private val pageLight = Color(0xFFF6F8FF)
+    private val inkLight = Color(0xFF20244A)
+    private val mutedLight = Color(0xFF5B6185)
+    private val lineLight = Color(0xFFE4E8F5)
+
+    val page: Color
+        get() = if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight
+    val ink: Color
+        get() = if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else inkLight
+    val muted: Color
+        get() = if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else mutedLight
+    val line: Color
+        get() = if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.border else lineLight
     val brand = Color(0xFF6C5CE7)
     val mint = Color(0xFFE4FAF5)
     val mintLine = Color(0xFF00BFA6)
@@ -274,7 +284,7 @@ private fun KeyCap(
     val fill = when {
         done -> ShellTone.brand
         alt -> ShellTone.keyAlt
-        else -> ShellTone.key
+        else -> if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShellTone.key
     }
     val color = if (done) ShellTone.white else ShellTone.ink
     Box(
@@ -337,7 +347,7 @@ internal fun ShellActionMenu(rows: List<String>, onPick: (String) -> Unit) {
             .width(210.dp)
             .shadow(12.dp, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .padding(vertical = 6.dp),
     ) {
         rows.forEach { label ->
@@ -376,7 +386,7 @@ internal fun PlusMenu(rows: List<Pair<String, String>>, onPick: (String) -> Unit
             .width(280.dp)
             .shadow(16.dp, RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp))
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .padding(vertical = 6.dp),
     ) {
         rows.forEach { (title, sub) ->
@@ -404,7 +414,7 @@ internal fun FilterChip(label: String, onClick: () -> Unit) {
         rememberQuietClick(onClick)
             .height(36.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .border(1.5.dp, ShellTone.line, RoundedCornerShape(18.dp))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -465,7 +475,8 @@ internal fun PageFab(onClick: () -> Unit) {
             .size(PageFabSpec.DIAMETER.dp)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
-            .background(ShellTone.button),
+            .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShellTone.button)
+            .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(2.dp, cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(PageFabSpec.PLUS_INK.dp)) {

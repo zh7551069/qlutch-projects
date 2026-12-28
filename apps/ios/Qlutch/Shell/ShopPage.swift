@@ -1,11 +1,18 @@
 import SwiftUI
 import AVFoundation
 
-private let shopBg = Color(red: 242/255, green: 245/255, blue: 247/255)
-private let shopInk = Color(red: 28/255, green: 33/255, blue: 70/255)
+private var shopBg: Color { QlutchDarkTheme.page(Color(red: 242/255, green: 245/255, blue: 247/255)) }
+private var shopInk: Color { QlutchDarkTheme.ink(Color(red: 28/255, green: 33/255, blue: 70/255)) }
 private let shopMuted = Color(red: 107/255, green: 115/255, blue: 136/255)
 private let shopLine = Color(red: 231/255, green: 235/255, blue: 242/255)
 private let shopNavy = Color(red: 18/255, green: 22/255, blue: 42/255)
+
+private var shopSurface: Color { QlutchDarkTheme.surface(Color.white) }
+private var shopBorder: Color { QlutchDarkTheme.active ? QlutchDarkTheme.border : shopLine }
+private var shopMutedText: Color { QlutchDarkTheme.active ? QlutchDarkTheme.muted : shopMuted }
+private var shopPrimaryFill: Color { QlutchDarkTheme.active ? QlutchDarkTheme.page : shopNavy }
+private var shopPrimaryText: Color { QlutchDarkTheme.active ? QlutchDarkTheme.ink : Color.white }
+private func shopEdge(_ light: Color) -> Color { QlutchDarkTheme.active ? QlutchDarkTheme.border : light }
 
 private enum ShopScreen { case home, chest, decks }
 
@@ -149,9 +156,9 @@ struct ShopFlow: View {
                     Button(action: onBack) {
                         shopArt("shop_back", 7 * scale, height: 13 * scale)
                             .frame(width: 40 * scale, height: 40 * scale)
-                            .background(Color.white)
+                            .background(shopSurface)
                             .clipShape(Circle())
-                            .overlay(Circle().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
+                            .overlay(Circle().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                     }
                     Spacer()
                     if let snapshot {
@@ -162,9 +169,9 @@ struct ShopFlow: View {
                         .padding(.leading, 6 * scale)
                         .padding(.trailing, 12 * scale)
                         .frame(height: 36 * scale)
-                        .background(Color.white)
+                        .background(shopSurface)
                         .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
+                        .overlay(Capsule().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                     }
                 }
                 Text("商城").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(shopInk)
@@ -222,9 +229,9 @@ struct ShopFlow: View {
                 }
                 .padding(.horizontal, 14 * scale)
                 .frame(height: 36 * scale)
-                .background(Color.white)
+                .background(shopSurface)
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(Color(red: 230/255, green: 234/255, blue: 241/255), lineWidth: 1))
+                .overlay(Capsule().stroke(shopEdge(Color(red: 230/255, green: 234/255, blue: 241/255)), lineWidth: 1))
             }
         }
         .padding(.horizontal, 16 * scale)
@@ -243,15 +250,15 @@ struct ShopFlow: View {
                         .font(qlutchFont("NotoSansSC-Bold", 12 * scale))
                         .foregroundStyle(shopInk)
                         .padding(.horizontal, 6 * scale)
-                        .background(Color.white)
+                        .background(shopSurface)
                         .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
+                        .overlay(Capsule().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                         .offset(x: 17 * scale, y: 54 * scale)
                 }
                 .frame(width: 68 * scale, height: 72 * scale, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 4 * scale) {
                     Text(quest.title).font(qlutchFont("NotoSansSC-ExtraBold", 17 * scale)).foregroundStyle(shopInk)
-                    Text("获得 \(quest.rewardCoins) 金币！").font(qlutchFont("NotoSansSC-Medium", 14 * scale)).foregroundStyle(shopMuted)
+                    Text("获得 \(quest.rewardCoins) 金币！").font(qlutchFont("NotoSansSC-Medium", 14 * scale)).foregroundStyle(shopMutedText)
                 }
             }
             HStack(spacing: 10 * scale) {
@@ -272,7 +279,7 @@ struct ShopFlow: View {
                     ZStack {
                         Text(label)
                             .font(qlutchFont("NotoSansSC-Bold", 17 * scale))
-                            .foregroundStyle(claimable || justClaimed ? Color.white : shopInk)
+                            .foregroundStyle(justClaimed ? Color.white : (claimable ? shopPrimaryText : shopInk))
                             .overlay(alignment: .topTrailing) {
                                 if claimable {
                                     badge(1, scale: scale)
@@ -282,18 +289,18 @@ struct ShopFlow: View {
                     }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
-                        .background(justClaimed ? Color(red: 167/255, green: 173/255, blue: 200/255) : (claimable ? shopNavy : Color.white))
+                        .background(justClaimed ? Color(red: 167/255, green: 173/255, blue: 200/255) : (claimable ? shopPrimaryFill : shopSurface))
                         .clipShape(Capsule())
-                        .overlay(Capsule().stroke(claimable || justClaimed ? Color.clear : Color(red: 225/255, green: 230/255, blue: 240/255), lineWidth: 1))
+                        .overlay(Capsule().stroke(justClaimed ? Color.clear : (QlutchDarkTheme.active ? (claimable ? QlutchDarkTheme.primaryStroke : QlutchDarkTheme.border) : (claimable ? Color.clear : QlutchDarkTheme.border(Color(red: 225/255, green: 230/255, blue: 240/255)))), lineWidth: QlutchDarkTheme.active && claimable && !justClaimed ? 2 : 1))
                 }
                 .padding(.top, 12 * scale)
             }
         }
         .padding(16 * scale)
         .frame(width: 326 * scale)
-        .background(Color.white)
+        .background(shopSurface)
         .clipShape(RoundedRectangle(cornerRadius: 24 * scale))
-        .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(shopLine, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(shopBorder, lineWidth: 1))
     }
 
     private func claimOne(_ quest: ShopQuest) async {
@@ -360,9 +367,9 @@ struct ShopFlow: View {
                     .foregroundStyle(shopInk)
                     .padding(.horizontal, 8 * scale)
                     .frame(height: 28 * scale)
-                    .background(Color.white)
+                    .background(shopSurface)
                     .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
+                    .overlay(Capsule().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                     .offset(x: 36 * scale, y: -6 * scale)
             }
             .frame(height: 150 * scale)
@@ -381,13 +388,14 @@ struct ShopFlow: View {
                     }
                 } label: {
                     ZStack {
-                        Text("打开").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(Color.white)
+                        Text("打开").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(shopPrimaryText)
                         HStack { Spacer(); badge(snapshot.chestCount, scale: scale).padding(.trailing, 16 * scale) }
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 52 * scale)
-                    .background(shopNavy)
+                    .background(shopPrimaryFill)
                     .clipShape(Capsule())
+                    .overlay(Capsule().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: 2))
                 }
                 .padding(.top, 12 * scale)
             } else {
@@ -401,9 +409,9 @@ struct ShopFlow: View {
             }
         }
         .padding(16 * scale)
-        .background(Color.white)
+        .background(shopSurface)
         .clipShape(RoundedRectangle(cornerRadius: 24 * scale))
-        .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(shopLine, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 24 * scale).stroke(shopBorder, lineWidth: 1))
         .padding(.horizontal, 16 * scale)
     }
 
@@ -437,12 +445,12 @@ struct ShopFlow: View {
                         .frame(height: 96 * scale)
                     Text("×\(sku.quantity)")
                         .font(qlutchFont("NotoSansSC-ExtraBold", 13 * scale))
-                        .foregroundStyle(Color(red: 58/255, green: 66/255, blue: 88/255))
+                        .foregroundStyle(shopInk)
                         .padding(.horizontal, 7 * scale)
                         .frame(height: 28 * scale)
-                        .background(Color.white)
+                        .background(shopSurface)
                         .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
+                        .overlay(Capsule().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                 }
                 let egg = ShopRules.eggLabel(sku.product)
                 if !egg.isEmpty {
@@ -457,16 +465,16 @@ struct ShopFlow: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 40 * scale)
-                .background(Color.white)
+                .background(shopSurface)
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
+                .overlay(Capsule().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                 .padding(.top, 10 * scale)
             }
             .padding(12 * scale)
             .frame(width: 173 * scale)
-            .background(Color.white)
+            .background(shopSurface)
             .clipShape(RoundedRectangle(cornerRadius: 22 * scale))
-            .overlay(RoundedRectangle(cornerRadius: 22 * scale).stroke(shopLine, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 22 * scale).stroke(shopBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -489,7 +497,7 @@ struct ShopFlow: View {
             .padding(.horizontal, 18 * scale)
             .padding(.top, 20 * scale)
             .padding(.bottom, 16 * scale)
-            shopArt("shop_dark", 96 * scale, height: 110 * scale)
+            shopArt("shop_dark", 64 * scale, height: 74 * scale).padding(.top, 4 * scale).padding(.trailing, 4 * scale)
         }
         .background(LinearGradient(colors: [Color(red: 139/255, green: 61/255, blue: 1), Color(red: 91/255, green: 33/255, blue: 182/255), Color(red: 36/255, green: 18/255, blue: 110/255)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .clipShape(RoundedRectangle(cornerRadius: 24 * scale))
@@ -509,7 +517,7 @@ struct ShopFlow: View {
                 Button { ShareFlowCenter.shared.openInvite() } label: {
                     HStack(spacing: 8 * scale) {
                         shopArt("shop_invite_icon", 18.75 * scale, height: 13.76 * scale)
-                        Text("邀请好友").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(shopInk)
+                        Text("邀请好友").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(Color(red: 28/255, green: 33/255, blue: 70/255))
                     }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
@@ -577,7 +585,12 @@ private extension ShopFlow {
 @ViewBuilder
 private func shopArt(_ name: String, _ width: CGFloat, height: CGFloat? = nil) -> some View {
     if let ui = shopImage(name) {
-        Image(uiImage: ui).resizable().scaledToFit().frame(width: width, height: height ?? width)
+        // Keep asset alpha so shop_dark handle hole stays hollow over card/sheet paint.
+        Image(uiImage: ui)
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: width, height: height ?? width)
     } else {
         Color.clear.frame(width: width, height: height ?? width)
     }
@@ -673,12 +686,12 @@ private struct PurchaseSheet: View {
                     shopArt(ShopRules.productImage(sku.product), 140 * scale)
                     Text("×\(sku.quantity)")
                         .font(qlutchFont("NotoSansSC-ExtraBold", 13 * scale))
-                        .foregroundStyle(Color(red: 58/255, green: 66/255, blue: 88/255))
+                        .foregroundStyle(shopInk)
                         .padding(.horizontal, 7 * scale)
                         .frame(height: 28 * scale)
-                        .background(Color.white)
+                        .background(shopSurface)
                         .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
+                        .overlay(Capsule().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                         .offset(x: 18 * scale, y: -8 * scale)
                 }
                 .frame(height: 204 * scale)
@@ -690,7 +703,7 @@ private struct PurchaseSheet: View {
                 if sku.product == "egg_common" || sku.product == "egg_rare" {
                     Text("每枚蛋获得 12 只普通怪兽中任意一只的概率相同")
                         .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
-                        .foregroundStyle(shopMuted)
+                        .foregroundStyle(shopMutedText)
                         .multilineTextAlignment(.center)
                         .padding(.top, 6 * scale)
                 }
@@ -707,27 +720,28 @@ private struct PurchaseSheet: View {
                     Button(action: onBuy) {
                         HStack(spacing: 8 * scale) {
                             if buying { ProgressView().tint(.white) }
-                            Text("花费").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(Color.white)
+                            Text("花费").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(buying ? Color.white : shopPrimaryText)
                             shopArt("shop_coin", 22 * scale)
-                            Text(sku.price.map { ShopRules.formatCoins($0) } ?? "").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(Color.white)
+                            Text(sku.price.map { ShopRules.formatCoins($0) } ?? "").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(buying ? Color.white : shopPrimaryText)
                         }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
-                        .background(buying ? Color(red: 58/255, green: 65/255, blue: 88/255) : shopNavy)
+                        .background(buying ? Color(red: 58/255, green: 65/255, blue: 88/255) : shopPrimaryFill)
+                        .overlay(Capsule().stroke(!buying && QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: 2))
                         .clipShape(Capsule())
                     }
                     .disabled(buying)
                     .padding(.top, 18 * scale)
                 }
                 Button(action: { if !buying { onDismiss() } }) {
-                    Text("不用了").font(qlutchFont("NotoSansSC-Bold", 16 * scale)).foregroundStyle(Color(red: 61/255, green: 69/255, blue: 104/255))
+                    Text("不用了").font(qlutchFont("NotoSansSC-Bold", 16 * scale)).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.muted : Color(red: 61/255, green: 69/255, blue: 104/255))
                 }
                 .padding(.top, 16 * scale)
             }
             .padding(.horizontal, 20 * scale)
             .padding(.top, 16 * scale)
             .padding(.bottom, 28 * scale)
-            .background(Color.white)
+            .background(shopSurface)
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28 * scale, topTrailingRadius: 28 * scale))
         }
     }
@@ -782,7 +796,7 @@ private struct ChestOpenPage: View {
                 Text("你获得了").font(qlutchFont("NotoSansSC-ExtraBold", 22 * scale)).foregroundStyle(shopInk)
                 Text("神秘宝箱").font(qlutchFont("NotoSansSC-ExtraBold", 40 * scale)).foregroundStyle(shopInk).padding(.top, 6 * scale)
                 if step < 3 {
-                    Text(step >= 2 ? "稀有" : "普通").font(qlutchFont("NotoSansSC-Bold", 18 * scale)).foregroundStyle(Color(red: 106/255, green: 116/255, blue: 131/255)).padding(.top, 10 * scale)
+                    Text(step >= 2 ? "稀有" : "普通").font(qlutchFont("NotoSansSC-Bold", 18 * scale)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 106/255, green: 116/255, blue: 131/255))).padding(.top, 10 * scale)
                 }
                 ZStack {
                     if step >= 3 {
@@ -808,7 +822,7 @@ private struct ChestOpenPage: View {
                     .padding(.top, 18 * scale)
                     Text(step >= 2 ? "继续点击！" : "点击打开宝箱")
                         .font(qlutchFont("NotoSansSC-Medium", 16 * scale))
-                        .foregroundStyle(Color(red: 106/255, green: 116/255, blue: 131/255))
+                        .foregroundStyle(QlutchDarkTheme.muted(Color(red: 106/255, green: 116/255, blue: 131/255)))
                         .padding(.top, 12 * scale)
                 } else {
                     HStack(spacing: 8 * scale) {
@@ -823,8 +837,8 @@ private struct ChestOpenPage: View {
             .padding(.top, 78 * scale)
             if step >= 3 {
                 Button(action: onContinue) {
-                    Text("继续").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(Color.white)
-                        .frame(maxWidth: .infinity).frame(height: 52 * scale).background(shopNavy).clipShape(Capsule())
+                    Text("继续").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(shopPrimaryText)
+                        .frame(maxWidth: .infinity).frame(height: 52 * scale).background(shopPrimaryFill).clipShape(Capsule()).overlay(Capsule().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: 2))
                 }
                 .padding(.horizontal, 16 * scale)
                 .padding(.bottom, 28 * scale)
@@ -867,8 +881,8 @@ private struct SelectDecksPage: View {
                     Button(action: onClose) {
                         shopArt("shop_close", 12 * scale)
                             .frame(width: 40 * scale, height: 40 * scale)
-                            .background(Color.white).clipShape(Circle())
-                            .overlay(Circle().stroke(Color(red: 228/255, green: 232/255, blue: 240/255), lineWidth: 1))
+                            .background(shopSurface).clipShape(Circle())
+                            .overlay(Circle().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                     }
                 }
                 .padding(.trailing, 16 * scale)
@@ -904,9 +918,10 @@ private struct SelectDecksPage: View {
                     packIds: ids
                 ))
             } label: {
-                Text("分享卡组").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(Color.white)
+                Text("分享卡组").font(qlutchFont("NotoSansSC-Bold", 17 * scale)).foregroundStyle(enabled ? shopPrimaryText : Color.white)
                     .frame(maxWidth: .infinity).frame(height: 52 * scale)
-                    .background(enabled ? shopNavy : Color(red: 167/255, green: 173/255, blue: 200/255))
+                    .background(enabled ? shopPrimaryFill : Color(red: 167/255, green: 173/255, blue: 200/255))
+                    .overlay(Capsule().stroke(enabled && QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: 2))
                     .clipShape(Capsule())
             }
             .disabled(!enabled)
@@ -939,8 +954,8 @@ private struct SelectDecksPage: View {
                 if on { selected.removeAll { $0 == pack.pack_id } } else { selected.append(pack.pack_id) }
             } label: {
                 RoundedRectangle(cornerRadius: 7 * scale)
-                    .fill(on ? shopNavy : Color.white)
-                    .overlay(RoundedRectangle(cornerRadius: 7 * scale).stroke(on ? shopNavy : Color(red: 201/255, green: 208/255, blue: 222/255), lineWidth: 1))
+                    .fill(on ? shopPrimaryFill : shopSurface)
+                    .overlay(RoundedRectangle(cornerRadius: 7 * scale).stroke(on ? shopEdge(shopNavy) : shopEdge(Color(red: 201/255, green: 208/255, blue: 222/255)), lineWidth: 1))
                     .overlay { if on { shopArt("shop_check", 11 * scale, height: 8 * scale) } }
                     .frame(width: 24 * scale, height: 24 * scale)
             }

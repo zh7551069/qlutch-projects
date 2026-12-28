@@ -55,7 +55,7 @@ internal fun DrawScope.drawCircleIcon(kind: CircleIconKind, tint: Color) {
 internal fun CircleIconMark(
     kind: CircleIconKind,
     modifier: Modifier = Modifier,
-    tint: Color = PublicTone.ink,
+    tint: Color = qlutchInk(PublicTone.ink),
 ) {
     Canvas(modifier) { drawCircleIcon(kind, tint) }
 }

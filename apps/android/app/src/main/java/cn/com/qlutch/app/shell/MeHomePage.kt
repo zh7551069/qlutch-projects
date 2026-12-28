@@ -246,7 +246,7 @@ internal fun MeHomePage(
     }
     CompositionScale(density, MeHomeRules.typeScale(typeSize)) {
         // 通知页（附件版）：纯白底 + 顶部固定渐变 header（overlay），其余页保持 ShellTone.page。
-        Box(Modifier.fillMaxSize().background(if (place == MePlace.Notice) Color.White else ShellTone.page)) {
+        Box(Modifier.fillMaxSize().background(when { place == MePlace.Notice && !DarkModeCenter.active -> Color.White; else -> ShellTone.page })) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 Column(
                     Modifier
@@ -880,6 +880,7 @@ private fun ActivityTab(
 }
 
 /** 01 稿卡片阴影：0 7px 18px 5% + 0 1px 3px 3% + 1px 发丝描边。 */
+@Composable
 private fun Modifier.meFeedCard(contentWidthDp: Float, radius: Float): Modifier {
     val px = { designPx: Float -> meDesignDp(designPx, contentWidthDp).dp }
     val shape = RoundedCornerShape(px(radius))
@@ -888,7 +889,7 @@ private fun Modifier.meFeedCard(contentWidthDp: Float, radius: Float): Modifier 
         .dropShadow(shape, Shadow(radius = px(3f), spread = 0.dp, offset = DpOffset(0.dp, px(1f)), color = Color(0x080F172A)))
         .clip(shape)
         .border(px(1f), Color(0x0FE1E8F0), shape)
-        .background(Color.White)
+        .background(cn.com.qlutch.app.ui.qlutchSurface())
 }
 
 /** 排行榜卡 358×181：行1 heart-3d 我的好友/第 1 名，行2 圆徽 星 星河中学/看看你排第几。 */
@@ -981,8 +982,8 @@ private fun MePersonCard(contentWidthDp: Float, person: MePerson, onDismiss: () 
                 .padding(start = px(16f), bottom = px(14f))
                 .requiredSize(px(160f), px(40f))
                 .clip(RoundedCornerShape(px(20f)))
-                .background(Color.White)
-                .border(px(1.5f), MeV2Tone.pillLine, RoundedCornerShape(px(20f))),
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
+                .border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.pillLine), RoundedCornerShape(px(20f))),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -1097,7 +1098,7 @@ private fun DataTab(coins: Long?, onPending: () -> Unit, contentWidthDp: Float, 
                         rememberQuietClick(onShop)
                             .height(px(36f))
                             .clip(RoundedCornerShape(px(18f)))
-                            .background(Color.White)
+                            .background(cn.com.qlutch.app.ui.qlutchSurface())
                             .border(px(1.5f), ShellTone.line, RoundedCornerShape(px(18f)))
                             .padding(horizontal = px(12f)),
                         contentAlignment = Alignment.Center,
@@ -1284,7 +1285,7 @@ private fun SchoolTab(contentWidthDp: Float, onPending: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(px(22.6f)),
             ) {
                 Box(
-                    Modifier.requiredSize(px(96.6f)).clip(CircleShape).background(Color(0xFFF1F4F9)),
+                    Modifier.requiredSize(px(96.6f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF1F4F9))),
                     contentAlignment = Alignment.Center,
                 ) {
                     PublicRasterImage(PublicRaster.EmptySpiral, Modifier.requiredSize(px(50f)))
@@ -1347,7 +1348,7 @@ private fun NoticeBody(contentWidthDp: Float, onPending: () -> Unit) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
     // 附件版通知页：通栏白底列表，固定顶栏占位 68（56 栏高 + 12 渐隐区），行间 1pt 分隔线（左右缩进 16）。
     // 行由内部通知消息行组件 MeNoticeRow 按状态值渲染（回关 / 被超越 / 请求回关 / 关注了你 / 好友消息）。
-    Column(Modifier.fillMaxWidth().background(Color.White)) {
+    Column(Modifier.fillMaxWidth().background(cn.com.qlutch.app.ui.qlutchSurface())) {
         Spacer(Modifier.height(px(68f)))
         // 顶栏下方首条分隔线（附件 y≈115.7 设计，位于顶栏下 12）：与行间分隔线同规格。
         Box(Modifier.padding(horizontal = px(16f)).fillMaxWidth().height(px(1f)).background(MeV2Tone.noticeDivider))
@@ -1387,7 +1388,7 @@ private fun EditBody(
                     .offset(x = px(2f), y = px(2f))
                     .requiredSize(px(32f))
                     .clip(RoundedCornerShape(px(16f)))
-                    .background(Color.White)
+                    .background(cn.com.qlutch.app.ui.qlutchSurface())
                     .border(px(1f), Color(0x0FE1E8F0), RoundedCornerShape(px(16f))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1648,12 +1649,13 @@ private fun MePlanCard(contentWidthDp: Float, onPending: () -> Unit) {
                     .fillMaxWidth()
                     .height(px(48f))
                     .clip(RoundedCornerShape(px(24f)))
-                    .background(MeV2Tone.navy),
+                    .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else MeV2Tone.navy)
+                    .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(24f))) else Modifier),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(px(8f), Alignment.CenterHorizontally),
             ) {
                 PublicRasterImage(PublicRaster.Rocket, Modifier.requiredSize(px(22f)))
-                Text("试用无限版", style = MeV2Type.button(contentWidthDp))
+                Text("试用无限版", style = meStyle(meSc, FontWeight.Bold, 16, 22, if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, contentWidthDp))
             }
         }
     }
@@ -1936,10 +1938,11 @@ private fun MeSocialRow(contentWidthDp: Float, google: Boolean, onBind: () -> Un
                 // 原始 APP：Link 按钮 0.2476W=96.6pt 宽 × 40.3pt 高（figma 稿 64×34）。
                 .requiredSize(px(96.6f), px(40.3f))
                 .clip(RoundedCornerShape(px(20.1f)))
-                .background(MeV2Tone.navy),
+                .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else MeV2Tone.navy)
+                .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(20.1f))) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Text("绑定", style = meStyle(meSc, FontWeight.Bold, 14, 20, Color.White, contentWidthDp))
+            Text("绑定", style = meStyle(meSc, FontWeight.Bold, 14, 20, if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, contentWidthDp))
         }
     }
 }
@@ -1956,7 +1959,7 @@ private fun MeForgotBanner(contentWidthDp: Float, onClose: () -> Unit) {
                 .height(px(64f))
                 .dropShadow(shape, Shadow(radius = px(28f), spread = 0.dp, offset = DpOffset(0.dp, px(8f)), color = Color(0x1F0F172A)))
                 .clip(shape)
-                .background(Color.White)
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
                 .padding(horizontal = px(14f)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -2064,7 +2067,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
             ) {
                 Text(
                     if (isCustom) "自定义" else "头像",
-                    style = meStyle(meSc, if (selected) FontWeight.Bold else FontWeight.Normal, 16, 22, if (selected) ShellTone.ink else Color(0xFF9298BC), contentWidthDp),
+                    style = meStyle(meSc, if (selected) FontWeight.Bold else FontWeight.Normal, 16, 22, if (selected) ShellTone.ink else if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF9298BC), contentWidthDp),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -2139,9 +2142,9 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                                 .requiredSize(px(47f))
                                 .clip(CircleShape)
                                 .background(color ?: Color.White)
-                                .then(if (color == null) Modifier.border(px(1.5f), MeV2Tone.fieldBorder, CircleShape) else Modifier),
+                                .then(if (color == null) Modifier.border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), CircleShape) else Modifier),
                         )
-                        Box(Modifier.requiredSize(px(43f)).clip(CircleShape).background(Color.White))
+                        Box(Modifier.requiredSize(px(43f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()))
                         Box(Modifier.requiredSize(px(39f)).clip(CircleShape).background(color ?: Color.White))
                     } else {
                         Box(
@@ -2151,7 +2154,7 @@ private fun AvatarSheet(contentWidthDp: Float, current: String?, onClose: () -> 
                                 .background(color ?: Color.White)
                                 .then(
                                     if (color == null) {
-                                        Modifier.border(px(1.5f), MeV2Tone.fieldBorder, CircleShape)
+                                        Modifier.border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), CircleShape)
                                     } else {
                                         Modifier
                                     },
@@ -2306,19 +2309,19 @@ private fun GradeSheet(contentWidthDp: Float, picked: String, onPick: (String) -
                     .fillMaxWidth()
                     .height(px(48f))
                     .clip(RoundedCornerShape(px(24f)))
-                    .background(if (selected) MeV2Tone.navy else Color.White)
+                    .background(if (selected) (if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else MeV2Tone.navy) else cn.com.qlutch.app.ui.qlutchSurface())
                     .then(
                         if (selected) {
-                            Modifier
+                            if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(24f))) else Modifier
                         } else {
-                            Modifier.border(px(1.5f), MeV2Tone.fieldBorder, RoundedCornerShape(px(24f)))
+                            Modifier.border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), RoundedCornerShape(px(24f)))
                         },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     grade,
-                    style = meStyle(meSc, FontWeight.Bold, 15, 22, if (selected) Color.White else ShellTone.ink, contentWidthDp),
+                    style = meStyle(meSc, FontWeight.Bold, 15, 22, if (selected) (if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White) else ShellTone.ink, contentWidthDp),
                 )
             }
         }

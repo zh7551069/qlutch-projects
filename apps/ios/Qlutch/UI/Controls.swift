@@ -2,9 +2,11 @@ import SwiftUI
 import UIKit
 
 enum QlutchTone {
-    static let page = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
+    private static let pageLight = Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
+    static var page: Color { QlutchDarkTheme.page(pageLight) }
     static let splash = Color(red: 242 / 255, green: 245 / 255, blue: 248 / 255)
-    static let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
+    private static let inkLight = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
+    static var ink: Color { QlutchDarkTheme.ink(inkLight) }
     static let white = Color.white
     static let slate = Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)
     static let footer = Color(red: 124 / 255, green: 132 / 255, blue: 143 / 255)
@@ -129,7 +131,7 @@ struct PromptRow: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(qlutchFont("NotoSansSC-Medium", 16))
-                        .foregroundStyle(QlutchTone.slate)
+                        .foregroundStyle(QlutchDarkTheme.muted(QlutchTone.slate))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -161,15 +163,15 @@ struct ChoiceRow: View {
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(QlutchTone.ink)
+                        .foregroundStyle(Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255))
                 }
                 Text(label)
                     .font(qlutchFont("NotoSansSC-Medium", 16))
-                    .foregroundStyle(QlutchTone.ink)
+                    .foregroundStyle(selected ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) : QlutchTone.ink)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 50)
-            .background(selected ? QlutchTone.selected : QlutchTone.white)
+            .background(selected ? QlutchTone.selected : QlutchDarkTheme.surface(Color.white))
             .clipShape(Capsule())
             .shadow(color: QlutchTone.ink.opacity(0.08), radius: 4, y: 2)
         }
@@ -184,7 +186,7 @@ struct PermissionCheck: View {
         Button(action: action) {
             ZStack {
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(checked ? QlutchTone.ink : QlutchTone.white)
+                    .fill(checked ? QlutchTone.ink : QlutchDarkTheme.surface(Color.white))
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(QlutchTone.line, lineWidth: checked ? 0 : 1.5))
                 if checked {
                     Image(systemName: "checkmark")
@@ -209,7 +211,7 @@ struct OtpCells: View {
                     .font(qlutchFont("NotoSansSC-Medium", 22))
                     .foregroundStyle(QlutchTone.ink)
                     .frame(width: 48, height: 56)
-                    .background(QlutchTone.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(focused ? QlutchTone.focus : QlutchTone.line, lineWidth: focused ? 2 : 1))
             }
@@ -350,7 +352,7 @@ struct ClosedChannel: View {
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 50, maxHeight: 50)
-            .background(QlutchTone.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(Capsule())
             .overlay(Capsule().stroke(QlutchTone.line, lineWidth: 1))
         }
@@ -469,7 +471,7 @@ struct PhoneField: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 50)
-        .background(QlutchTone.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(Capsule())
         .overlay(Capsule().stroke(QlutchTone.line, lineWidth: 1))
     }
@@ -487,7 +489,7 @@ struct LanguageChip: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(QlutchTone.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(Capsule())
             .overlay(Capsule().stroke(QlutchTone.line, lineWidth: 1))
         }
@@ -515,6 +517,7 @@ struct OptionSheet<Rows: View>: View {
             VStack(spacing: 8) {
                 TextField(searchHint, text: $query)
                     .font(qlutchFont("NotoSansSC-Regular", 15))
+                    .foregroundStyle(QlutchDarkTheme.ink(QlutchTone.ink))
                     .padding(.horizontal, 16)
                     .frame(height: 44)
                     .background(QlutchTone.page)

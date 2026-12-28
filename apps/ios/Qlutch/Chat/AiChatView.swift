@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AiChatView: View {
+    @ObservedObject private var darkMode = DarkModeCenter.shared
     let fromFlow: Bool
     let photoURLs: [URL]
     var initialSessionId: String = ""
@@ -64,7 +65,7 @@ struct AiChatView: View {
     @State private var pageBottomY: CGFloat = 0
     @State private var keyboardFrame: CGRect = .null
 
-    private let pageBg = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    private var pageBg: Color { QlutchDarkTheme.page(Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)) }
     private let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
     private let muted = Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)
     private let cardLine = Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255)
@@ -78,6 +79,12 @@ struct AiChatView: View {
     }
 
     var body: some View {
+        rootBody
+            .preferredColorScheme(darkMode.active ? .dark : nil)
+    }
+
+    @ViewBuilder
+    private var rootBody: some View {
         GeometryReader { proxy in
             let scale = PublicScale.of(proxy.size.width)
             let bottomY = proxy.frame(in: .global).maxY
@@ -177,7 +184,7 @@ struct AiChatView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text("新知识包名称")
                                     .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(Color(red: 50 / 255, green: 65 / 255, blue: 80 / 255))
+                                    .foregroundStyle(QlutchDarkTheme.ink(Color(red: 50 / 255, green: 65 / 255, blue: 80 / 255)))
                                 saveNameField(scale: scale)
                             }
                             .padding(14)
@@ -191,7 +198,7 @@ struct AiChatView: View {
                     PublicSheet(
                         onDismiss: { showGear = false },
                         onClose: { showGear = false },
-                        title: AnyView(Text("保存到知识包").font(.system(size: 17, weight: .semibold)).foregroundStyle(ink)),
+                        title: AnyView(Text("保存到知识包").font(.system(size: 17, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))),
                         footer: AnyView(
                             ActionButton(type: .Primary, label: saving ? "保存中…" : "保存", enabled: !saving, loading: saving, scale: scale, widthPx: nil, action: { Task { await save() } })
                                 .frame(maxWidth: .infinity)
@@ -384,7 +391,7 @@ struct AiChatView: View {
                 showDelete = true
             } label: {
                 HStack {
-                    Text("删除聊天").foregroundStyle(ink)
+                    Text("删除聊天").foregroundStyle(QlutchDarkTheme.ink(ink))
                     Spacer()
                 }
                 .padding(.horizontal, 16)
@@ -393,7 +400,7 @@ struct AiChatView: View {
             .buttonStyle(.plain)
         }
         .frame(width: 210)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: ink.opacity(0.16), radius: 18, x: 0, y: 6)
     }
@@ -404,14 +411,14 @@ struct AiChatView: View {
             CircleIconButton(scale: scale, action: {
                 leave(toHome: AiChatLogic.backGoesHome(fromFlow: fromFlow, savedSuccessfully: savedSuccessfully))
             }) {
-                PublicIconMark(icon: .Back, tint: PublicTone.ink).frame(width: 20 * scale, height: 20 * scale)
+                PublicIconMark(icon: .Back, tint: QlutchDarkTheme.ink(PublicTone.ink)).frame(width: 20 * scale, height: 20 * scale)
             }
             Spacer()
             // Match PackPage: 40 white circle, no edge, PackMoreDots.
             Button(action: { showMore = true }) {
                 ZStack {
-                    Circle().fill(Color.white).frame(width: 40 * scale, height: 40 * scale)
-                    PackMoreDots(tint: ink, dot: 3.8 * scale, pitch: 5.9 * scale)
+                    Circle().fill(QlutchDarkTheme.surface(Color.white)).frame(width: 40 * scale, height: 40 * scale)
+                    PackMoreDots(tint: QlutchDarkTheme.ink(ink), dot: 3.8 * scale, pitch: 5.9 * scale)
                         .frame(width: 28 * scale, height: 28 * scale)
                 }
             }
@@ -420,7 +427,7 @@ struct AiChatView: View {
             }
             Text("聊天")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(ink)
+                .foregroundStyle(QlutchDarkTheme.ink(ink))
         }
         .padding(.vertical, 8)
         .background(
@@ -469,11 +476,11 @@ struct AiChatView: View {
                     .scaledToFit()
                     .frame(width: 36, height: 36)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
-                Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
+                Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                 Spacer()
             }
             if waiting {
-                PublicMorphLoading(scale: scale, color: ink)
+                PublicMorphLoading(scale: scale, color: QlutchDarkTheme.ink(ink))
                     .padding(.leading, 7)
             }
         }
@@ -515,10 +522,10 @@ struct AiChatView: View {
             VStack(alignment: .leading, spacing: 4 * scale) {
                 Text("分步课程")
                     .font(.system(size: 13 * scale))
-                    .foregroundStyle(Color(red: 139/255, green: 144/255, blue: 178/255))
+                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 139/255, green: 144/255, blue: 178/255)))
                 Text(title)
                     .font(.system(size: 16 * scale, weight: .semibold))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(ink))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -528,7 +535,7 @@ struct AiChatView: View {
         }
         .padding(.horizontal, 14 * scale)
         .padding(.vertical, 12 * scale)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 20 * scale))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 20 * scale))
         .shadow(color: Color.black.opacity(0.08), radius: 8, y: 3)
         .onTapGesture {
             Task {
@@ -555,19 +562,19 @@ struct AiChatView: View {
                         .scaledToFit()
                         .frame(width: 36, height: 36)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
-                    Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
+                    Text("Qlutch AI").font(.system(size: 14, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                     Spacer()
                 }
             }
             HStack {
                 if bubble.fromUser { Spacer(minLength: 40) }
                 if bubble.thinking {
-                    PublicMorphLoading(scale: scale, color: ink)
+                    PublicMorphLoading(scale: scale, color: QlutchDarkTheme.ink(ink))
                 } else {
                     Text(bubble.text)
                         .padding(12)
-                        .background(bubble.fromUser ? ink : Color.white)
-                        .foregroundStyle(bubble.fromUser ? Color.white : ink)
+                        .background(bubble.fromUser ? ink : QlutchDarkTheme.surface(Color.white))
+                        .foregroundStyle(bubble.fromUser ? Color.white : QlutchDarkTheme.ink(ink))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 if !bubble.fromUser { Spacer(minLength: 40) }
@@ -654,7 +661,7 @@ struct AiChatView: View {
                 .frame(maxWidth: .infinity)
             }
             if AiChatLogic.titleSummaryPending(state, recognizing: recognizing) && AiChatLogic.showLandingBlock(state) {
-                PublicMorphLoading(scale: scale, color: ink)
+                PublicMorphLoading(scale: scale, color: QlutchDarkTheme.ink(ink))
             } else if !state.packName.isEmpty {
                 shareNoteRow(state.packName, scale: scale)
             }
@@ -663,7 +670,7 @@ struct AiChatView: View {
     @ViewBuilder private func generationBlock(scale: CGFloat) -> some View {
         if state.phase == .generatingCards {
             avatarHeader(scale: scale)
-            Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
+            Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
             // 思考过程卡：外层白色圆角卡片，内嵌灰色圆角框承载动态主标题、思考明细与题卡数量。
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
@@ -672,14 +679,14 @@ struct AiChatView: View {
                         .frame(width: 16, height: 16)
                     Text("正在生成题卡")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(ink)
+                        .foregroundStyle(QlutchDarkTheme.ink(ink))
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     if let startedAt = practiceStartedAt ?? generationShownAt {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             Text(AiChatLogic.elapsedLabel(Int(context.date.timeIntervalSince(startedAt))))
                                 .font(.system(size: 13))
-                                .foregroundStyle(muted)
+                                .foregroundStyle(QlutchDarkTheme.muted(muted))
                                 .lineLimit(1)
                         }
                     }
@@ -689,11 +696,11 @@ struct AiChatView: View {
                     } label: {
                         Text(stopping ? "停止中…" : "停止")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(stopping ? muted : ink)
+                            .foregroundStyle(stopping ? QlutchDarkTheme.muted(muted) : QlutchDarkTheme.ink(ink))
                             .lineLimit(1)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 5)
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(cardLine, lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(QlutchDarkTheme.border(cardLine), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .disabled(stopping)
@@ -701,23 +708,23 @@ struct AiChatView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(AiChatLogic.thinkingHeadline(state))
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(ink)
+                        .foregroundStyle(QlutchDarkTheme.ink(ink))
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(AiChatLogic.thinkingDetails(state).enumerated()), id: \.offset) { _, step in
                         HStack(alignment: .top, spacing: 8) {
-                            Text("✓").font(.system(size: 13, weight: .semibold)).foregroundStyle(muted)
+                            Text("✓").font(.system(size: 13, weight: .semibold)).foregroundStyle(QlutchDarkTheme.muted(muted))
                             Text(step.text)
                                 .font(.system(size: 13))
-                                .foregroundStyle(muted)
+                                .foregroundStyle(QlutchDarkTheme.muted(muted))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     if state.generatedCount > 0 || !state.latestCardTitle.isEmpty {
-                        Text(AiChatLogic.progressLabel(cards: state.generatedCount, failed: state.failedCount)).font(.system(size: 13, weight: .bold)).foregroundStyle(ink)
+                        Text(AiChatLogic.progressLabel(cards: state.generatedCount, failed: state.failedCount)).font(.system(size: 13, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
                         if !state.latestCardTitle.isEmpty {
                             Text("最近生成：\(state.latestCardTitle)")
                                 .font(.system(size: 12))
-                                .foregroundStyle(muted)
+                                .foregroundStyle(QlutchDarkTheme.muted(muted))
                                 .lineLimit(2)
                         }
                     }
@@ -725,23 +732,23 @@ struct AiChatView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255))
+                .background(QlutchDarkTheme.surface(Color(red: 242 / 255, green: 244 / 255, blue: 250 / 255)))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(cardLine, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(QlutchDarkTheme.border(cardLine), lineWidth: 1))
         }
 
         if state.phase == .mapReady {
-            Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(ink)
+            Text("我们来学习 \(state.packName)！").font(.system(size: 16, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(ink))
             let backgroundGenerating = mapNodes.filter { !($0.cardGeneration ?? "").isEmpty }.count
             if backgroundGenerating > 0 {
                 Text("其余 \(backgroundGenerating) 个知识点正在后台继续生成题卡，可先查看知识包")
                     .font(.system(size: 13))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(QlutchDarkTheme.muted(muted))
             }
             PublicKnowledgeMap(nodes: mapNodes, scale: scale, showAdd: false, onOpen: { _ in })
             ActionButton(type: .Primary, label: "查看知识包", scale: scale, widthPx: nil, action: { onOpenPack(state.packId) })
@@ -753,7 +760,7 @@ struct AiChatView: View {
             let enabled = card.enabled && !retrying
             VStack(alignment: .leading, spacing: 12) {
                 Text(AiChatLogic.failGenerate)
-                    .foregroundStyle(card.enabled ? ink : muted)
+                    .foregroundStyle(card.enabled ? QlutchDarkTheme.ink(ink) : muted)
                 ActionButton(
                     type: .Primary,
                     label: (card.enabled && retrying) ? "重试中…" : "重试",
@@ -766,8 +773,8 @@ struct AiChatView: View {
                 .frame(maxWidth: .infinity)
             }
             .padding(16)
-            .background(card.enabled ? Color.white : Color(red: 243/255, green: 244/255, blue: 246/255))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(cardLine, lineWidth: 1))
+            .background(card.enabled ? QlutchDarkTheme.surface(Color.white) : Color(red: 243/255, green: 244/255, blue: 246/255))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(QlutchDarkTheme.border(cardLine), lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 
@@ -786,9 +793,9 @@ struct AiChatView: View {
                     .scaledToFit()
                     .frame(width: 48 * scale, height: 48 * scale)
                 VStack(alignment: .leading, spacing: 2 * scale) {
-                    Text(title).font(.system(size: 17 * scale, weight: .bold)).foregroundStyle(modeTitle).lineSpacing(max(0, 24 * scale - 17 * scale * 1.2))
+                    Text(title).font(.system(size: 17 * scale, weight: .bold)).foregroundStyle(selected ? modeTitle : QlutchDarkTheme.ink(modeTitle)).lineSpacing(max(0, 24 * scale - 17 * scale * 1.2))
                     if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle).font(.system(size: 13 * scale)).foregroundStyle(noteMuted)
+                        Text(subtitle).font(.system(size: 13 * scale)).foregroundStyle(selected ? noteMuted : QlutchDarkTheme.muted(noteMuted))
                     }
                 }
                 Spacer(minLength: 0)
@@ -796,10 +803,10 @@ struct AiChatView: View {
             .padding(.horizontal, 14 * scale)
             .padding(.vertical, 12 * scale)
             .frame(maxWidth: .infinity, minHeight: 76 * scale, alignment: .leading)
-            .background(selected ? selectedFill : Color.white)
+            .background(selected ? selectedFill : QlutchDarkTheme.surface(Color.white))
             .overlay(
                 RoundedRectangle(cornerRadius: 22 * scale)
-                    .stroke(selected ? selectedStroke : cardLine, lineWidth: selected ? 2 : 1.5)
+                    .stroke(selected ? selectedStroke : QlutchDarkTheme.border(cardLine), lineWidth: selected ? 2 : 1.5)
             )
             .clipShape(RoundedRectangle(cornerRadius: 22 * scale))
         }
@@ -827,7 +834,7 @@ struct AiChatView: View {
     }
 
     @ViewBuilder private func gearBody(scale: CGFloat) -> some View {
-        Text("新知识包名称").font(.system(size: 13)).foregroundStyle(muted)
+        Text("新知识包名称").font(.system(size: 13)).foregroundStyle(QlutchDarkTheme.muted(muted))
         saveNameField(scale: scale)
         gearSwitch("目标题卡数", state.gear.targetCardsOn) { state.gear.targetCardsOn = $0 }
         if state.gear.targetCardsOn {
@@ -835,9 +842,10 @@ struct AiChatView: View {
                 get: { state.gear.targetCards },
                 set: { state.gear.targetCards = $0.filter(\.isNumber) }
             ))
+            .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
             .padding(12)
-            .background(Color.white)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(cardLine, lineWidth: 1))
+            .background(QlutchDarkTheme.surface(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(QlutchDarkTheme.border(cardLine), lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         gearSwitch("给 AI 添加说明", state.gear.aiNoteOn) { state.gear.aiNoteOn = $0 }
@@ -846,10 +854,11 @@ struct AiChatView: View {
                 get: { state.gear.aiNote },
                 set: { state.gear.aiNote = $0 }
             ), axis: .vertical)
+            .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
             .frame(minHeight: 96, alignment: .top)
             .padding(12)
-            .background(Color.white)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(cardLine, lineWidth: 1))
+            .background(QlutchDarkTheme.surface(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(QlutchDarkTheme.border(cardLine), lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         gearSwitch("保留原文", state.gear.keepOriginal) { state.gear.keepOriginal = $0 }
@@ -857,7 +866,7 @@ struct AiChatView: View {
 
     private func gearSwitch(_ label: String, _ on: Bool, _ onChange: @escaping (Bool) -> Void) -> some View {
         Toggle(isOn: Binding(get: { on }, set: onChange)) {
-            Text(label).foregroundStyle(ink)
+            Text(label).foregroundStyle(QlutchDarkTheme.ink(ink))
         }
         .tint(ink)
         .padding(.vertical, 4)
@@ -871,7 +880,7 @@ struct AiChatView: View {
                 set: { state.packName = $0 }
             ))
             .font(.system(size: 15))
-            .foregroundStyle(ink)
+            .foregroundStyle(QlutchDarkTheme.ink(ink))
             if !state.packName.isEmpty {
                 CircleIconButton(diameter: 24, scale: 1, iconSize: 12, action: { state.packName = "" }) {
                     CircleIconMark(kind: .Close)
@@ -882,7 +891,7 @@ struct AiChatView: View {
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .frame(height: 48)
-        .background(Color(red: 250 / 255, green: 250 / 255, blue: 250 / 255))
+        .background(QlutchDarkTheme.surface(Color(red: 250 / 255, green: 250 / 255, blue: 250 / 255)))
         .clipShape(RoundedRectangle(cornerRadius: 24))
     }
 
@@ -898,7 +907,7 @@ struct AiChatView: View {
                     .resizable()
                     .frame(width: 24, height: 24)
                     .frame(width: 20, height: 20)
-                Text("保存题卡到").font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
+                Text("保存题卡到").font(.system(size: 17, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(ink))
             }
             Spacer()
             CircleIconButton(scale: scale, action: onSettings) {
@@ -924,7 +933,7 @@ struct AiChatView: View {
                     + Text(" 的幻灯片！")
             )
             .font(.system(size: 15 * scale))
-            .foregroundStyle(ink)
+            .foregroundStyle(QlutchDarkTheme.ink(ink))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

@@ -7,7 +7,7 @@ struct MonsterEggPage: View {
     let onClose: () -> Void
     let onContinue: () -> Void
 
-    private let paper = Color(red: 247/255, green: 247/255, blue: 248/255)
+    private var paper: Color { QlutchDarkTheme.page(Color(red: 247/255, green: 247/255, blue: 248/255)) }
     private let ink = Color(red: 28/255, green: 31/255, blue: 51/255)
     private let muted = Color(red: 107/255, green: 114/255, blue: 128/255)
 
@@ -19,9 +19,9 @@ struct MonsterEggPage: View {
                     Button(action: onClose) {
                         Text("×")
                             .font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                             .frame(width: 36 * scale, height: 36 * scale)
-                            .background(Color(red: 232/255, green: 232/255, blue: 238/255), in: Circle())
+                            .background(QlutchDarkTheme.surface(Color(red: 232/255, green: 232/255, blue: 238/255)), in: Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
                     }
                     .padding(.leading, 16 * scale)
                     Spacer()
@@ -34,16 +34,16 @@ struct MonsterEggPage: View {
                     if holdingEgg {
                         Text("You found a")
                             .font(qlutchFont("NotoSansSC-Medium", 16 * scale))
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                         Text("Monster egg")
                             .font(qlutchFont("NotoSansSC-Bold", 34 * scale))
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                             .padding(.top, 6 * scale)
                             .padding(.bottom, 28 * scale)
                     } else {
                         Text("Monster egg")
                             .font(qlutchFont("NotoSansSC-Bold", 34 * scale))
-                            .foregroundStyle(ink)
+                            .foregroundStyle(QlutchDarkTheme.ink(ink))
                             .padding(.bottom, 28 * scale)
                     }
 
@@ -78,19 +78,19 @@ struct MonsterEggPage: View {
                         VStack(alignment: .leading, spacing: 4 * scale) {
                             Text("Keep going!")
                                 .font(qlutchFont("NotoSansSC-Bold", 17 * scale))
-                                .foregroundStyle(ink)
+                                .foregroundStyle(QlutchDarkTheme.ink(ink))
                             Text(holdingEgg
                                   ? "Answer \(max(0, remainingQuestions)) more questions to hatch your egg!"
                                   : "Answer questions to find your egg!")
                                 .font(qlutchFont("NotoSansSC-Regular", 14 * scale))
-                                .foregroundStyle(muted)
+                                .foregroundStyle(QlutchDarkTheme.muted(muted))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
                     }
                     .padding(16 * scale)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 18 * scale))
-                    .overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(Color(red: 232/255, green: 232/255, blue: 238/255), lineWidth: 1))
+                    .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 18 * scale))
+                    .overlay(RoundedRectangle(cornerRadius: 18 * scale).stroke(QlutchDarkTheme.border(Color(red: 232/255, green: 232/255, blue: 238/255)), lineWidth: 1))
                     .shadow(color: .black.opacity(0.06), radius: 8 * scale, y: 4 * scale)
                     .padding(.top, 28 * scale)
                     .padding(.horizontal, 24 * scale)

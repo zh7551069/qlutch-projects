@@ -235,7 +235,7 @@ internal fun PublicRewardCardOverlay(
                         .align(Alignment.TopCenter)
                         .padding(top = d(badgeTop))
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White)
+                        .background(qlutchSurface())
                         .padding(horizontal = d(10f), vertical = d(4f)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(6f)),
@@ -284,7 +284,7 @@ internal fun PublicRewardCardOverlay(
                     ) {
                         Text(
                             spec.headerTitle,
-                            color = Color(0xFF111827),
+                            color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF111827)),
                             fontFamily = semi,
                             fontSize = spx(18f),
                         )
@@ -372,13 +372,13 @@ private fun PublicRewardCardBody(
             )
             .then(
                 when {
-                    streakCard -> Modifier.border(d(1f), Color(0xFFECECEC), shape)
-                    bordered -> Modifier.border(d(1f), Color(0xFFE0E5F2), shape)
+                    streakCard -> Modifier.border(d(1f), qlutchBorder(Color(0xFFECECEC)), shape)
+                    bordered -> Modifier.border(d(1f), qlutchBorder(Color(0xFFE0E5F2)), shape)
                     else -> Modifier
                 }
             )
             .clip(shape)
-            .background(Color.White)
+            .background(qlutchSurface())
             .padding(d(14f)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -394,7 +394,7 @@ private fun PublicRewardCardBody(
             }
         }
         if (dayLabel.isNotEmpty()) {
-            Text(dayLabel, color = ink, fontFamily = semi, fontSize = spx(28f))
+            Text(dayLabel, color = qlutchInk(ink), fontFamily = semi, fontSize = spx(28f))
             Spacer(Modifier.height(d(13f)))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f))) {

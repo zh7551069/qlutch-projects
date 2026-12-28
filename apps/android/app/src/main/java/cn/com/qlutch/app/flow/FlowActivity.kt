@@ -1039,7 +1039,7 @@ private fun TabChip(label: String, selected: Boolean, onWidth: (Int) -> Unit, on
             label,
             style = qlutchText(
                 16,
-                if (selected) QlutchTone.ink else QlutchTone.slate,
+                if (selected) Color(0xFF0F172A) else QlutchTone.slate,
                 WelcomeType.notoSemiBold,
                 FontWeight.SemiBold,
             ),
@@ -1495,7 +1495,7 @@ private fun ZooFace(index: Int, prominence: Float) {
                 spotColor = Color(0x1F0F172A),
             )
             .clip(CircleShape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(ring),
     ) {
         Image(
@@ -1636,7 +1636,7 @@ private fun PermissionContactsScreen(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
-                        .background(QlutchTone.white),
+                        .background(cn.com.qlutch.app.ui.qlutchSurface()),
                 ) {
                     PermissionLine("开启通讯录", "帮你找到也在用的同学", contacts) { onContacts(!contacts) }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(QlutchTone.line))
@@ -1672,7 +1672,7 @@ private fun PermissionLine(title: String, body: String, checked: Boolean, onTogg
             Modifier.size(40.dp).clip(CircleShape).background(QlutchTone.slot),
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (title.contains("通讯录")) "人" else "铃", style = qlutchText(14, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold))
+            Text(if (title.contains("通讯录")) "人" else "铃", style = qlutchText(14, Color(0xFF0F172A), WelcomeType.notoSemiBold, FontWeight.SemiBold))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = qlutchText(16, QlutchTone.ink, WelcomeType.notoSemiBold, FontWeight.SemiBold, TextAlign.Start, 22))
@@ -1708,7 +1708,7 @@ private fun PermissionLocationScreen(onBack: () -> Unit, onContinue: () -> Unit,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     style = qlutchText(
                         FlowLogic.LOCATION_CAPTION_SP,
-                        Color.Black,
+                        cn.com.qlutch.app.ui.qlutchInk(Color.Black),
                         WelcomeType.notoSemiBold,
                         FontWeight.SemiBold,
                         TextAlign.Center,

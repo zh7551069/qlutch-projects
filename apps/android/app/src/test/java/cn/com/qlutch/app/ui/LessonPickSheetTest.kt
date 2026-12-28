@@ -58,7 +58,7 @@ class LessonPickSheetTest {
         assertTrue(sheet.contains("if (goal.isNotBlank()) {"))
         assertTrue(sheet.contains("onClick = { onSend(goal.trim()) }"))
         assertTrue(sheet.contains("contentDescription = \"发送消息\""))
-        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(LessonInk)"))
+        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else LessonInk)"))
         assertTrue(sheet.indexOf("if (goal.isNotBlank()) {") > sheet.indexOf("onClick = { menuOpen = true }"))
         // 间距：搜索胶囊与上方关闭圆钮留 16 设计 px；发送按钮在 44 盒内右下对齐，卡片右/下内边距同为 12
         assertTrue(sheet.contains("Column(Modifier.padding(top = d(16f)), verticalArrangement = Arrangement.spacedBy(d(18f))) {"))
@@ -67,13 +67,13 @@ class LessonPickSheetTest {
         // 「+」号：墨迹 13.3×13.3 设计 px、描边 1.5、圆头、#0F172A；左缘与输入文案左缘对齐（距卡片左 20），
         // 墨迹在 44 盒内中心 y = 29.35 → 底缘距卡片底同为 20（左/底间距一致）
         assertTrue(sheet.contains("Canvas(Modifier.size(d(44f))) {\n                            val k = size.width / 44f\n                            val sw = 1.5f * k\n                            val cx = 6.65f * k\n                            val cy = 29.35f * k\n                            val half = (13.3f - 1.5f) / 2f * k"))
-        assertTrue(sheet.contains("drawLine(LessonInk, Offset(cx - half, cy), Offset(cx + half, cy), sw, cap = StrokeCap.Round)"))
-        assertTrue(sheet.contains("drawLine(LessonInk, Offset(cx, cy - half), Offset(cx, cy + half), sw, cap = StrokeCap.Round)"))
+        assertTrue(sheet.contains("drawLine(plusInk, Offset(cx - half, cy), Offset(cx + half, cy), sw, cap = StrokeCap.Round)"))
+        assertTrue(sheet.contains("drawLine(plusInk, Offset(cx, cy - half), Offset(cx, cy + half), sw, cap = StrokeCap.Round)"))
         assertFalse(sheet.contains("drawPhosphor(PhosphorIcon.Plus, LessonInk)"))
         // 外层 44 触控盒不能 clip(CircleShape)：否则右下对齐的 Ø36 圆钮右下角会被 44 圆形裁掉
         val sendTouch = sheet.substringAfter("if (goal.isNotBlank()) {").substringBefore("contentDescription = \"发送消息\" }")
         assertFalse(sendTouch.contains("clip(CircleShape)"))
-        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(LessonInk)"))
+        assertTrue(sheet.contains("Modifier.size(d(36f)).clip(CircleShape).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else LessonInk)"))
         // 来源菜单右侧线性图标统一 24 设计 px 方盒、2 单位描边、外沿 1..23（22×22）
         val iconFn = sheet.substringAfter("private fun LessonSourceIcon(")
         assertTrue(iconFn.contains("val slot = Modifier.size(d(24f))"))
@@ -97,7 +97,7 @@ class LessonPickSheetTest {
         assertTrue(ios.contains("if !goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {"))
         assertTrue(ios.contains("onSend(goal.trimmingCharacters(in: .whitespacesAndNewlines))"))
         assertTrue(ios.contains(".accessibilityLabel(\"发送消息\")"))
-        assertTrue(ios.contains("Circle()\n                                .fill(lessonInk)\n                                .frame(width: 36 * scale, height: 36 * scale)"))
+        assertTrue(ios.contains("Circle()\n                                .fill(QlutchDarkTheme.active ? QlutchDarkTheme.page : lessonInk)\n                                .frame(width: 36 * scale, height: 36 * scale)"))
         assertTrue(ios.contains("private struct LessonSendArrow: View"))
         assertTrue(ios.contains("private struct LessonPlusMark: View"))
         assertTrue(ios.contains("let sw = 1.5 * k\n            let cx = 6.65 * k\n            let cy = 29.35 * k\n            let half = (13.3 - 1.5) / 2 * k"))

@@ -197,10 +197,10 @@ internal object MeV2Type {
     fun authorNote(w: Float) = meStyle(meSc, FontWeight.Normal, 12, 18, ShellTone.muted, w)
 
     /** 通知页（附件版）：正文 16/21（粗名 + 常规）、说明/副文 15/21、时间 14/20。 */
-    fun noticeName(w: Float) = meStyle(meSc, FontWeight.Bold, 16, 21, MeV2Tone.noticeInk, w)
-    fun noticeRest(w: Float) = meStyle(meSc, FontWeight.Normal, 16, 21, MeV2Tone.noticeInk, w)
-    fun noticeNote(w: Float) = meStyle(meSc, FontWeight.Normal, 15, 21, MeV2Tone.noticeBody, w)
-    fun noticeTime(w: Float) = meStyle(meSc, FontWeight.Normal, 14, 20, MeV2Tone.noticeTime, w)
+    fun noticeName(w: Float) = meStyle(meSc, FontWeight.Bold, 16, 21, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else MeV2Tone.noticeInk, w)
+    fun noticeRest(w: Float) = meStyle(meSc, FontWeight.Normal, 16, 21, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else MeV2Tone.noticeInk, w)
+    fun noticeNote(w: Float) = meStyle(meSc, FontWeight.Normal, 15, 21, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeV2Tone.noticeBody, w)
+    fun noticeTime(w: Float) = meStyle(meSc, FontWeight.Normal, 14, 20, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeV2Tone.noticeTime, w)
 
     /** 表单标签 13 bold 灰、学校空态 20/24。 */
     fun labelSm(w: Float) = meStyle(meSc, FontWeight.Bold, 13, 18, ShellTone.muted, w)
@@ -266,7 +266,12 @@ internal fun MeCard(
         modifier
             .dropShadow(shape, Shadow(radius = 0.dp, spread = 0.dp, offset = DpOffset(0.dp, px(1f)), color = Color(0x080F172A)))
             .clip(shape)
-            .background(Color.White),
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
+            .then(
+                if (cn.com.qlutch.app.ui.qlutchDarkActive()) {
+                    Modifier.border(px(1.5f), cn.com.qlutch.app.ui.QlutchDarkTheme.border, shape)
+                } else Modifier
+            ),
     ) { content() }
 }
 
@@ -366,7 +371,7 @@ internal fun MeToggle(on: Boolean, onChange: (Boolean) -> Unit, contentWidthDp: 
                 .dropShadow(RoundedCornerShape(50), Shadow(radius = 1.dp, offset = DpOffset(0.dp, px(1f)), color = Color(0x290F172A)))
                 .requiredSize(px(MeV2Spec.toggleKnob.toFloat()))
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(cn.com.qlutch.app.ui.qlutchSurface()),
         )
     }
 }
@@ -382,7 +387,7 @@ internal fun MeRadio(selected: Boolean, contentWidthDp: Float) {
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val s = size.width / MeV2Spec.radioSize
-            drawCircle(Color.White, radius = size.width / 2f)
+            drawCircle(if (DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White, radius = size.width / 2f)
             if (selected) {
                 drawCircle(
                     ShellTone.ink,
@@ -459,7 +464,7 @@ internal fun MeField(
             .fillMaxWidth()
             .height(px(heightDp))
             .clip(RoundedCornerShape(px(MeV2Spec.inputRadius.toFloat())))
-            .background(if (gray) MeV2Tone.fieldBg else Color.White)
+            .background(if (gray) MeV2Tone.fieldBg else cn.com.qlutch.app.ui.qlutchSurface())
             .then(
                 if (gray) Modifier else Modifier.border(
                     px(1.5f),
@@ -473,7 +478,7 @@ internal fun MeField(
         if (readOnly) {
             BasicText(
                 if (value.isEmpty()) placeholder else value,
-                style = if (value.isEmpty()) MeV2Type.inputHint(contentWidthDp) else MeV2Type.inputValue(contentWidthDp),
+                style = if (value.isEmpty()) meStyle(meSc, FontWeight.Normal, 16, 22, if (!gray && cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeV2Tone.placeholder, contentWidthDp) else MeV2Type.inputValue(contentWidthDp),
                 maxLines = if (singleLine) 1 else 8,
             )
         } else {
@@ -486,7 +491,7 @@ internal fun MeField(
                     cursorBrush = SolidColor(ShellTone.ink),
                     decorationBox = { inner ->
                         if (value.isEmpty()) {
-                            Text(placeholder, style = MeV2Type.inputHint(contentWidthDp), maxLines = 1)
+                            Text(placeholder, style = meStyle(meSc, FontWeight.Normal, 16, 22, if (!gray && cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else MeV2Tone.placeholder, contentWidthDp), maxLines = 1)
                         } else {
                             inner()
                         }
@@ -738,7 +743,7 @@ internal val meNoticeDemoItems = listOf(
 /** 通知页固定顶栏（参考附件）：白底渐变（[Color.White] → 透明）。 */
 @Composable
 internal fun MeNoticeTopBar(title: String, contentWidthDp: Float, onBack: () -> Unit) {
-    MeGradientTopBar(title, contentWidthDp, onBack, Color.White)
+    MeGradientTopBar(title, contentWidthDp, onBack, cn.com.qlutch.app.ui.qlutchSurface())
 }
 
 /**
@@ -770,7 +775,7 @@ internal fun MeGradientTopBar(title: String, contentWidthDp: Float, onBack: () -
             )
             Text(
                 title,
-                style = publicText(17f * scale, PublicTone.ink, PublicBold),
+                style = publicText(17f * scale, cn.com.qlutch.app.ui.qlutchInk(PublicTone.ink), PublicBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -799,17 +804,17 @@ internal fun MeNoticeRow(
     showDivider: Boolean = true,
 ) {
     fun px(designPx: Float) = meDesignDp(designPx, contentWidthDp).dp
-    Column(Modifier.fillMaxWidth().background(Color.White)) {
+    Column(Modifier.fillMaxWidth().background(cn.com.qlutch.app.ui.qlutchSurface())) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = px(16f), vertical = px(20f)),
             verticalAlignment = Alignment.Top,
         ) {
             if (item.state == MeNoticeState.FollowBack) {
                 Box(
-                    Modifier.requiredSize(px(36f)).clip(CircleShape).background(Color(0xFFF1F4F9)),
+                    Modifier.requiredSize(px(36f)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF1F4F9))),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(20f)), MeV2Tone.noticeInk)
+                    PublicIconMark(PublicIcon.Bell, Modifier.requiredSize(px(20f)), cn.com.qlutch.app.ui.qlutchInk(MeV2Tone.noticeInk))
                 }
             } else {
                 PublicRasterImage(item.avatar, Modifier.requiredSize(px(36f)).clip(CircleShape))
@@ -867,10 +872,11 @@ internal fun MeNoticeRow(
                         .width(px(127.5f))
                         .height(px(40.2f))
                         .clip(RoundedCornerShape(px(20.1f)))
-                        .background(MeV2Tone.navy),
+                        .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else MeV2Tone.navy)
+                        .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(px(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(px(20.1f))) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("回关", style = meStyle(meSc, FontWeight.Bold, 15, 20, Color.White, contentWidthDp))
+                    Text("回关", style = meStyle(meSc, FontWeight.Bold, 15, 20, if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, contentWidthDp))
                 }
                 MeNoticeState.FollowRequest -> MeNoticeIconButton(
                     PublicRaster.WaveHand, 24f, 24f, contentWidthDp, onWave,
@@ -911,8 +917,8 @@ private fun MeNoticeIconButton(
             .then(modifier)
             .requiredSize(px(40.2f))
             .clip(CircleShape)
-            .background(Color.White)
-            .border(px(1.5f), MeV2Tone.fieldBorder, CircleShape),
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
+            .border(px(1.5f), cn.com.qlutch.app.ui.qlutchBorder(MeV2Tone.fieldBorder), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         PublicRasterImage(raster, Modifier.requiredSize(px(glyphWPx), px(glyphHPx)))

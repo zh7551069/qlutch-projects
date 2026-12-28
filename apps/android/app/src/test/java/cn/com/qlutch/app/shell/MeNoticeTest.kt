@@ -42,10 +42,10 @@ class MeNoticeTest {
         val swiftPage = repoFile("apps/ios/Qlutch/Shell/MeHomePage.swift").readText()
         // 通知页顶栏：通栏（返回钮贴左 16）+ 白→透明竖向渐变，叠在滚动列之上（固定），滚动列 68 占位。
         assertTrue(kt.contains("internal fun MeNoticeTopBar(title: String, contentWidthDp: Float, onBack: () -> Unit)"))
-        assertTrue(kt.contains("MeGradientTopBar(title, contentWidthDp, onBack, Color.White)"))
+        assertTrue(kt.contains("MeGradientTopBar(title, contentWidthDp, onBack, cn.com.qlutch.app.ui.qlutchSurface())"))
         assertTrue(kt.contains("Brush.verticalGradient(listOf(background, background.copy(alpha = 0f)))"))
         assertTrue(swift.contains("struct MeNoticeTopBar: View"))
-        assertTrue(swift.contains("MeGradientTopBar(title: title, onBack: onBack, background: Color.white)"))
+        assertTrue(swift.contains("MeGradientTopBar(title: title, onBack: onBack, background: QlutchDarkTheme.surface(Color.white))"))
         assertTrue(swift.contains("LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)"))
         assertTrue(ktPage.contains("if (place == MePlace.Notice) MeNoticeTopBar(navTitle, width, navBack)"))
         assertTrue(swiftPage.contains("MeNoticeTopBar(title: navTitle, onBack: navBack)"))

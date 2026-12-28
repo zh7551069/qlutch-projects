@@ -301,9 +301,10 @@ struct FlowView: View {
             PromptRow(title: "先给自己起个昵称")
             TextField("", text: $nickname)
                 .font(qlutchFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(QlutchTone.ink)
                 .padding(.horizontal, 20)
                 .frame(height: 50)
-                .background(QlutchTone.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(Capsule())
                 .overlay(Capsule().stroke(QlutchTone.line, lineWidth: 1))
                 .padding(.horizontal, 16)
@@ -429,7 +430,7 @@ struct FlowView: View {
         .frame(width: side, height: side)
         .clipShape(Circle())
         .padding(ring)
-        .background(QlutchTone.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(Circle())
         .shadow(color: QlutchTone.ink.opacity(0.12 * prominence), radius: 10 * prominence, y: 8 * prominence)
         .opacity(AvatarMotion.alpha(prominence))
@@ -493,7 +494,7 @@ struct FlowView: View {
             Rectangle().fill(QlutchTone.line).frame(height: 1)
             permLine("开启消息通知", "到点提醒你学习，别把计划忘了", notices) { notices.toggle() }
         }
-        .background(QlutchTone.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(QlutchTone.line, lineWidth: 1))
         .padding(.horizontal, 16)
@@ -503,6 +504,7 @@ struct FlowView: View {
     private func permLine(_ title: String, _ body: String, _ checked: Bool, _ toggle: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {
             Text(title.contains("通讯录") ? "人" : "铃")
+                .foregroundStyle(QlutchDarkTheme.active ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) : Color.primary)
                 .frame(width: 40, height: 40)
                 .background(QlutchTone.slot)
                 .clipShape(Circle())
@@ -525,7 +527,7 @@ struct FlowView: View {
             bundledImage("perm_location", 358, 186)
             Text("定位只用来找附近的学校或同学")
                 .font(qlutchFont("NotoSansSC-Medium", FlowLogic.locationCaptionSize))
-                .foregroundStyle(Color.black)
+                .foregroundStyle(QlutchDarkTheme.ink(Color.black))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16)
@@ -691,7 +693,7 @@ struct FlowView: View {
                 .scrollContentBackground(.hidden)
                 .padding(12)
                 .frame(height: 220)
-                .background(QlutchTone.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(RoundedRectangle(cornerRadius: 22))
                 .overlay(RoundedRectangle(cornerRadius: 22).stroke(QlutchTone.line, lineWidth: 1))
                 .padding(.horizontal, 16)
@@ -878,7 +880,7 @@ struct FlowView: View {
         Button(action: action) {
             Text(label)
                 .font(qlutchFont("NotoSansSC-Medium", 16))
-                .foregroundStyle(selected ? QlutchTone.ink : QlutchTone.slate)
+                .foregroundStyle(selected ? Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255) : QlutchTone.slate)
                 .padding(.horizontal, 22)
                 .frame(height: 40)
                 .background(
@@ -898,7 +900,7 @@ struct FlowView: View {
                 }
                 Text(label)
                     .font(qlutchFont("NotoSansSC-Medium", 16))
-                    .foregroundStyle(QlutchTone.ink)
+                    .foregroundStyle(Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255))
             }
             .frame(maxWidth: .infinity)
             .frame(height: 50)

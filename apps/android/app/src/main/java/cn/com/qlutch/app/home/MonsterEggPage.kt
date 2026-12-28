@@ -56,7 +56,7 @@ fun MonsterEggPage(
             }
         }.getOrNull()
     }
-    val paper = Color(0xFFF7F7F8)
+    val paper = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFFF7F7F8)
     val ink = Color(0xFF1C1F33)
     val muted = Color(0xFF6B7280)
     val navy = Color(0xFF1C1F33)
@@ -77,11 +77,11 @@ fun MonsterEggPage(
                         .padding(start = d(16f))
                         .size(d(36f))
                         .clip(CircleShape)
-                        .background(Color(0xFFE8E8EE))
+                        .background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFE8E8EE))).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), CircleShape) else Modifier)
                         .clickable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("×", color = Color(0xFF1C1F33), fontSize = spx(22f), fontWeight = FontWeight.Bold)
+                    Text("×", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1C1F33)), fontSize = spx(22f), fontWeight = FontWeight.Bold)
                 }
             }
             Column(
@@ -93,16 +93,16 @@ fun MonsterEggPage(
                 verticalArrangement = Arrangement.Center,
             ) {
                 if (holdingEgg) {
-                    Text("You found a", color = ink, fontSize = spx(16f), fontWeight = FontWeight.Medium)
+                    Text("You found a", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = spx(16f), fontWeight = FontWeight.Medium)
                     Text(
                         "Monster egg",
-                        color = ink,
+                        color = cn.com.qlutch.app.ui.qlutchInk(ink),
                         fontSize = spx(34f),
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = d(6f), bottom = d(28f)),
                     )
                 } else {
-                    Text("Monster egg", color = ink, fontSize = spx(34f), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = d(28f)))
+                    Text("Monster egg", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = spx(34f), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = d(28f)))
                 }
                 if (eggBitmap != null) {
                     Image(
@@ -120,8 +120,8 @@ fun MonsterEggPage(
                         .fillMaxWidth()
                         .shadow(d(8f), RoundedCornerShape(d(18f)))
                         .clip(RoundedCornerShape(d(18f)))
-                        .background(Color.White)
-                        .border(d(1f), Color(0xFFE8E8EE), RoundedCornerShape(d(18f)))
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
+                        .border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E8EE)), RoundedCornerShape(d(18f)))
                         .padding(d(16f)),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(12f))) {
@@ -142,14 +142,14 @@ fun MonsterEggPage(
                             }
                         }
                         Column(Modifier.weight(1f)) {
-                            Text("Keep going!", color = ink, fontSize = spx(17f), fontWeight = FontWeight.Bold)
+                            Text("Keep going!", color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = spx(17f), fontWeight = FontWeight.Bold)
                             val body = if (holdingEgg) {
                                 val n = max(0, remainingQuestions)
                                 "Answer " + n + " more questions to hatch your egg!"
                             } else {
                                 "Answer questions to find your egg!"
                             }
-                            Text(body, color = muted, fontSize = spx(14f), modifier = Modifier.padding(top = d(4f)))
+                            Text(body, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontSize = spx(14f), modifier = Modifier.padding(top = d(4f)))
                         }
                     }
                 }

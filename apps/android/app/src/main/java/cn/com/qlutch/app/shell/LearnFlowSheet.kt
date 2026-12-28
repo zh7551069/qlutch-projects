@@ -101,7 +101,7 @@ internal fun LearnFlowCard(onDismiss: () -> Unit, content: @Composable ColumnSco
                 .width((358f * scale).dp)
                 .shadow(18.dp, RoundedCornerShape(32.dp))
                 .clip(RoundedCornerShape(32.dp))
-                .background(ShellTone.white)
+                .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                 .animateContentSize(tween(300))
                 .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -126,7 +126,7 @@ internal fun TallFlowCard(onDismiss: () -> Unit, content: @Composable ColumnScop
                 .height((heightDp * 0.8f).dp)
                 .shadow(18.dp, RoundedCornerShape(32.dp))
                 .clip(RoundedCornerShape(32.dp))
-                .background(ShellTone.white)
+                .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                 .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
@@ -175,7 +175,7 @@ private fun LearnModeRow(title: String, subtitle: String, art: String, selected:
             .fillMaxWidth()
             .height(75.dp)
             .clip(shape)
-            .background(if (selected) ShellTone.mint else ShellTone.white)
+            .background(if (selected) ShellTone.mint else cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .border(if (selected) 2.dp else 1.5.dp, if (selected) ShellTone.mintLine else ShellTone.line, shape)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -183,8 +183,8 @@ private fun LearnModeRow(title: String, subtitle: String, art: String, selected:
     ) {
         ShellImage(art, Modifier.size(48.dp))
         Column {
-            Text(title, color = ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp)
-            Text(subtitle, color = ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
+            Text(title, color = if (selected) androidx.compose.ui.graphics.Color(0xFF20244A) else ShellTone.ink, fontFamily = shellBold, fontSize = 17.sp)
+            Text(subtitle, color = if (selected) androidx.compose.ui.graphics.Color(0xFF5B6185) else ShellTone.muted, fontFamily = shellRegular, fontSize = 13.sp)
         }
     }
 }
@@ -197,7 +197,7 @@ private fun MoreModesRow(onClick: () -> Unit) {
             .fillMaxWidth()
             .height(52.dp)
             .clip(shape)
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .border(1.5.dp, ShellTone.line, shape),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -215,7 +215,7 @@ private fun LockedPracticeRow(onClick: () -> Unit) {
             .fillMaxWidth()
             .height(79.dp)
             .clip(shape)
-            .background(ShellTone.chip)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip))
             .border(1.5.dp, ShellTone.line, shape)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -488,7 +488,7 @@ private fun RepeatCard(title: String, count: Int, selected: Boolean, onClick: ()
             .width(236.dp)
             .height(92.dp)
             .clip(shape)
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .border(if (selected) 2.dp else 1.5.dp, if (selected) ShellTone.mintLine else ShellTone.line, shape)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -1,10 +1,14 @@
 import SwiftUI
 
 enum ShellTone {
-    static let page = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
-    static let ink = Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)
-    static let muted = Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255)
-    static let line = Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255)
+    private static let pageLight = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    private static let inkLight = Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)
+    private static let mutedLight = Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255)
+    private static let lineLight = Color(red: 228 / 255, green: 232 / 255, blue: 245 / 255)
+    static var page: Color { QlutchDarkTheme.page(pageLight) }
+    static var ink: Color { QlutchDarkTheme.ink(inkLight) }
+    static var muted: Color { QlutchDarkTheme.muted(mutedLight) }
+    static var line: Color { QlutchDarkTheme.border(lineLight) }
     static let brand = Color(red: 108 / 255, green: 92 / 255, blue: 231 / 255)
     static let mint = Color(red: 228 / 255, green: 250 / 255, blue: 245 / 255)
     static let mintLine = Color(red: 0 / 255, green: 191 / 255, blue: 166 / 255)
@@ -201,7 +205,7 @@ struct ShellKeyboard: View {
                 .font(qlutchFont("NotoSansSC-Medium", 14))
                 .foregroundStyle(done ? Color.white : ShellTone.ink)
                 .frame(minWidth: label.count > 1 ? 44 : 32, minHeight: 42)
-                .background(done ? ShellTone.brand : (alt ? ShellTone.keyAlt : Color.white))
+                .background(done ? ShellTone.brand : (alt ? ShellTone.keyAlt : QlutchDarkTheme.surface(Color.white)))
                 .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
@@ -258,7 +262,7 @@ struct ShellActionMenu: View {
         }
         .frame(width: 210)
         .padding(.vertical, 6)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: Color.black.opacity(0.12), radius: 12, y: 6)
     }
@@ -305,7 +309,7 @@ struct PlusMenu: View {
         }
         .frame(width: 280)
         .padding(.vertical, 6)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .shadow(color: Color.black.opacity(0.16), radius: 16, y: 8)
     }
@@ -322,7 +326,7 @@ struct FilterChip: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 36)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(Capsule())
             .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
         }
@@ -356,7 +360,7 @@ struct IconButton: View {
             if let kind = circleIconKind(for: mark) {
                 CircleIconMark(kind: kind)
             } else {
-                Text(mark).font(.system(size: 16)).foregroundStyle(PublicTone.ink)
+                Text(mark).font(.system(size: 16)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
             }
         }
     }
@@ -376,7 +380,10 @@ struct PageFab: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().fill(ShellTone.button)
+                Circle().fill(QlutchDarkTheme.active ? QlutchDarkTheme.page : ShellTone.button)
+                if QlutchDarkTheme.active {
+                    Circle().stroke(QlutchDarkTheme.primaryStroke, lineWidth: 2)
+                }
                 PageFabPlus()
                     .stroke(Color.white, style: StrokeStyle(lineWidth: PageFabSpec.plusStroke, lineCap: .round))
                     .frame(width: PageFabSpec.plusInk - PageFabSpec.plusStroke, height: PageFabSpec.plusInk - PageFabSpec.plusStroke)

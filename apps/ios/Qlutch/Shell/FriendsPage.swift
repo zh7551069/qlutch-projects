@@ -243,7 +243,7 @@ struct FriendsPage: View {
                         Text("打招呼").font(qlutchFont("NotoSansSC-Medium", 13)).foregroundStyle(ShellTone.ink)
                     }
                     .padding(.leading, 10).padding(.trailing, 14).frame(height: 36)
-                    .background(Color.white).clipShape(Capsule())
+                    .background(QlutchDarkTheme.surface(Color.white)).clipShape(Capsule())
                     .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
                 }.buttonStyle(.plain)
             } else {
@@ -298,7 +298,7 @@ struct FriendsPage: View {
         ShellSheet(onDismiss: { go(.entry) }, title: "给学习组起个名") {
             HStack {
                 Button { go(.emoji) } label: {
-                    Text(emoji).font(.system(size: 22)).frame(width: 44, height: 44).background(ShellTone.chip).clipShape(Circle())
+                    Text(emoji).font(.system(size: 22)).frame(width: 44, height: 44).background(QlutchDarkTheme.surface(ShellTone.chip)).clipShape(Circle())
                 }.buttonStyle(.plain)
                 ShellSearchField(placeholder: "学习组名称（选填）", text: $groupName)
             }
@@ -355,8 +355,8 @@ struct FriendsPage: View {
                     Text("13:54").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted)
                     Text("今天").font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(ShellTone.muted).padding(.vertical, 8)
                     ForEach(messages, id: \.message_id) { message in
-                        Text(message.body).font(qlutchFont("NotoSansSC-Regular", 16)).padding(.horizontal, 14).padding(.vertical, 10)
-                            .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
+                        Text(message.body).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).padding(.horizontal, 14).padding(.vertical, 10)
+                            .background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 16))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Text("15:05").font(qlutchFont("NotoSansSC-Regular", 11)).foregroundStyle(ShellTone.muted).frame(maxWidth: .infinity, alignment: .leading)
@@ -419,7 +419,7 @@ struct FriendsPage: View {
         Button(action: action) {
             Text(label).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.ink)
                 .padding(.horizontal, 14).frame(height: 36)
-                .background(Color.white).clipShape(Capsule())
+                .background(QlutchDarkTheme.surface(Color.white)).clipShape(Capsule())
                 .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
         }.buttonStyle(.plain)
     }
@@ -429,7 +429,7 @@ struct FriendsPage: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     IconButton(mark: "‹") { go(.chat) }
-                    Text(conversationTitle).font(qlutchFont("NotoSansSC-SemiBold", 17))
+                    Text(conversationTitle).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 }.frame(height: 56)
                 fileBlock("每日测验", "设置每日测验", "设置") {
                     Task {
@@ -449,7 +449,7 @@ struct FriendsPage: View {
             Text(empty).font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(ShellTone.muted)
             Button(action, action: tap).font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(ShellTone.brand).buttonStyle(.plain)
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private var quizSheet: some View {
@@ -490,7 +490,7 @@ struct FriendsPage: View {
     private var shareSheet: some View {
         ShellSheet(tall: true, onDismiss: { go(.chat) }, onClose: { go(.chat) }, title: "选择知识包") {
             HStack {
-                Text("以").font(qlutchFont("NotoSansSC-Regular", 15))
+                Text("以").font(qlutchFont("NotoSansSC-Regular", 15)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 pill(permission) { permissionOpen.toggle() }
                 Spacer()
                 Button("分享") {
@@ -507,7 +507,7 @@ struct FriendsPage: View {
                 VStack(alignment: .leading) {
                     Button("查看权限") { permission = "查看权限"; permissionOpen = false }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
                     Button("编辑权限") { permission = "编辑权限"; permissionOpen = false }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                }.background(ShellTone.chip).clipShape(RoundedRectangle(cornerRadius: 12))
+                }.background(QlutchDarkTheme.surface(ShellTone.chip)).clipShape(RoundedRectangle(cornerRadius: 12))
             }
             ForEach(packs, id: \.pack_id) { pack in
                 Button {

@@ -265,7 +265,7 @@ struct PackHomePage: View {
         }
         .padding(.leading, 0).padding(.trailing, 8)
         .frame(height: 94)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .padding(.horizontal, 16)
         .padding(.vertical, 5)
@@ -280,7 +280,7 @@ struct PackHomePage: View {
             filterRow
             ForEach(publicRows) { deck in deckRow(deck) }
             if !subject.isEmpty {
-                Text("官方知识包").font(qlutchFont("NotoSansSC-SemiBold", 16)).padding(.horizontal, 16).padding(.top, 8)
+                Text("官方知识包").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).padding(.horizontal, 16).padding(.top, 8)
                 ForEach(officialRows.filter { $0.badges.isEmpty || $0.badges.contains(subject) }) { deck in deckRow(deck) }
             }
         }
@@ -301,7 +301,7 @@ struct PackHomePage: View {
                 FilterChip(label: "科目") { open(.subject) }
                 FilterChip(label: "学校") { open(.school) }
             }.padding(.horizontal, 16)
-            Text("官方知识包").font(qlutchFont("NotoSansSC-SemiBold", 16)).padding(.horizontal, 16)
+            Text("官方知识包").font(qlutchFont("NotoSansSC-SemiBold", 16)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).padding(.horizontal, 16)
             ForEach(officialRows) { deck in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(deck.title).font(qlutchFont("NotoSansSC-SemiBold", 16))
@@ -311,7 +311,7 @@ struct PackHomePage: View {
                     }
                 }
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 20))
+                .background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 20))
                 .padding(.horizontal, 16)
             }
         }

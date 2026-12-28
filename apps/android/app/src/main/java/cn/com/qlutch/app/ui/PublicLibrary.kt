@@ -225,7 +225,7 @@ internal fun PublicRasterImage(
             contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
         )
     } else {
-        Box(modifier.clip(RoundedCornerShape(8.dp)).background(PublicTone.ghost))
+        Box(modifier.clip(RoundedCornerShape(8.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)))
     }
 }
 
@@ -240,7 +240,7 @@ internal fun ZooFace(slug: String?, modifier: Modifier = Modifier) {
             contentScale = ContentScale.Crop,
         )
     } else {
-        Box(modifier.background(PublicTone.ghost))
+        Box(modifier.background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)))
     }
 }
 
@@ -258,7 +258,7 @@ private const val MOMENT_ADD_FACE_D =
     "M 8.38 13.929 C 8.749 14.515 9.259 14.997 9.863 15.331 C 10.467 15.665 11.146 15.84 11.835 15.84 C 12.525 15.84 13.204 15.665 13.808 15.331 C 14.412 14.997 14.922 14.515 15.291 13.929 M 8.964 9.824 L 8.974 9.824 M 13.841 9.824 L 13.85 9.824 M 18.211 2.983 L 18.211 8.847 M 15.291 5.915 L 21.131 5.915"
 
 @Composable
-internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tint: Color = PublicTone.ink) {
+internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tint: Color = qlutchInk(PublicTone.ink)) {
     Canvas(modifier) {
         val s = size.minDimension
         val stroke = Stroke(width = s * (1.5f / 24f), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -338,7 +338,7 @@ internal fun CircleIconButton(
 ) {
     val d = { px: Float -> designDp(px, scale) }
     val shape = CircleShape
-    val fill = if (style == CircleIconStyle.Default) PublicTone.white else PublicTone.ghost
+    val fill = if (style == CircleIconStyle.Default) qlutchSurface() else qlutchSurface(PublicTone.ghost)
     Box(modifier.size(d(diameter))) {
         Box(
             Modifier
@@ -353,10 +353,11 @@ internal fun CircleIconButton(
                 ),
         ) {
             if (style == CircleIconStyle.Default && showEdge) {
+                val edge = qlutchBorder(CircleIconEdge)
                 Canvas(Modifier.fillMaxSize()) {
                     val stroke = size.minDimension * (1.5f / diameter)
                     drawCircle(
-                        color = CircleIconEdge,
+                        color = edge,
                         radius = size.minDimension / 2f - stroke / 2f,
                         style = Stroke(width = stroke),
                     )
@@ -524,8 +525,8 @@ internal fun SearchCapsule(
         )
     }
     val placeholderColor = Color(metrics.placeholderRgb)
-    val textColor = Color(metrics.textRgb)
-    val edge = if (showEdge) Modifier.border(d(1f), Color(metrics.insetRgb), shape) else Modifier
+    val textColor = qlutchInk(Color(metrics.textRgb))
+    val edge = if (showEdge) Modifier.border(d(1f), qlutchBorder(Color(metrics.insetRgb)), shape) else Modifier
     val fieldStyle = publicText(metrics.font * scale, textColor, PublicRegular, TextAlign.Start)
     val drawDismiss = searchCapsuleMountsDismiss(onDismiss != null, showDismiss)
     val mountsSubmit = searchCapsuleMountsSubmit(submitState, text)
@@ -550,7 +551,7 @@ internal fun SearchCapsule(
                     ),
                 )
                 .clip(shape)
-                .background(PublicTone.white)
+                .background(qlutchSurface())
                 .then(edge)
                 .padding(start = d(metrics.paddingX), end = d(endPad)),
             verticalAlignment = Alignment.CenterVertically,
@@ -609,7 +610,8 @@ internal fun SearchCapsule(
                     Modifier
                         .size(d(side))
                         .clip(CircleShape)
-                        .background(Color(0xFF12182C))
+                        .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF12182C))
+                        .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, CircleShape) else Modifier)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -661,7 +663,7 @@ internal fun SectionHeader(
     ) {
         Text(
             title,
-            style = publicText(17f * scale, PublicTone.ink, PublicBold, TextAlign.Start, 24f * scale),
+            style = publicText(17f * scale, qlutchInk(PublicTone.ink), PublicBold, TextAlign.Start, 24f * scale),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -715,10 +717,12 @@ internal fun ActionButton(
     val d = { px: Float -> designDp(px, scale) }
     val height = d(heightPx)
     val shape = RoundedCornerShape(height / 2)
+    val dark = qlutchDarkActive()
     val textColor = when {
+        type == ActionButtonType.Primary && dark -> QlutchDarkTheme.ink
         type == ActionButtonType.Primary -> PublicTone.white
-        !enabled -> PublicTone.muted
-        else -> PublicTone.ink
+        !enabled -> (if (dark) QlutchDarkTheme.muted else PublicTone.muted)
+        else -> (if (dark) QlutchDarkTheme.ink else PublicTone.ink)
     }
     var plate = modifier.height(height)
     // 横向内边距放在底色之后，落在按钮底色内部（此前在底色之前，hugWidth 时内边距跑到底色外面，按钮左右没有留白）。
@@ -732,26 +736,34 @@ internal fun ActionButton(
     }
     plate = when (type) {
         ActionButtonType.Primary -> {
-            val fill = if (enabled) PublicTone.navy else PublicTone.disabledFill
-            val shadowed = if (enabled) {
-                plate.dropShadow(
-                    shape,
-                    Shadow(
-                        radius = d(20f),
-                        spread = 0.dp,
-                        offset = DpOffset(0.dp, d(8f)),
-                        color = PublicTone.navy,
-                        alpha = 0.16f,
-                    ),
-                )
+            if (dark) {
+                val fill = if (enabled) QlutchDarkTheme.page else PublicTone.disabledFill
+                val edged = plate.clip(shape).background(fill)
+                if (enabled) edged.border(d(2f), QlutchDarkTheme.primaryStroke, shape) else edged
             } else {
-                plate
+                val fill = if (enabled) PublicTone.navy else PublicTone.disabledFill
+                val shadowed = if (enabled) {
+                    plate.dropShadow(
+                        shape,
+                        Shadow(
+                            radius = d(20f),
+                            spread = 0.dp,
+                            offset = DpOffset(0.dp, d(8f)),
+                            color = PublicTone.navy,
+                            alpha = 0.16f,
+                        ),
+                    )
+                } else {
+                    plate
+                }
+                shadowed.clip(shape).background(fill)
             }
-            shadowed.clip(shape).background(fill)
         }
         ActionButtonType.Secondary -> {
-            val filled = plate.clip(shape).background(PublicTone.white)
-            if (showEdge) filled.border(d(1.5f), PublicTone.line, shape) else filled
+            val fill = if (dark) QlutchDarkTheme.page else PublicTone.white
+            val edge = if (dark) QlutchDarkTheme.border else PublicTone.line
+            val filled = plate.clip(shape).background(fill)
+            if (showEdge) filled.border(d(1.5f), edge, shape) else filled
         }
         ActionButtonType.Text -> plate
     }
@@ -828,8 +840,8 @@ internal fun ResourceChip(
                     ),
                 )
                 .clip(shape)
-                .background(PublicTone.white)
-                .border(d(1.5f), PublicTone.line, shape)
+                .background(qlutchSurface())
+                .border(d(1.5f), qlutchBorder(PublicTone.line), shape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -843,7 +855,7 @@ internal fun ResourceChip(
             Box(Modifier.size(d(24f)), contentAlignment = Alignment.Center) {
                 if (icon != null) icon() else ChipGlyph(resolved, Modifier.fillMaxSize())
             }
-            Text(value, style = publicText(13f * scale, PublicTone.ink, PublicBold), maxLines = 1)
+            Text(value, style = publicText(13f * scale, qlutchInk(PublicTone.ink), PublicBold), maxLines = 1)
         }
         if (resourceChipShowsBadge(badge)) {
             Box(
@@ -896,7 +908,7 @@ internal fun PublicAvatar(
     var face = Modifier
         .size(d(size.content))
         .clip(clip)
-        .background(PublicTone.white)
+        .background(qlutchSurface())
     if (onClick != null) {
         face = face.clickable(
             interactionSource = remember { MutableInteractionSource() },
@@ -923,8 +935,8 @@ internal fun PublicAvatar(
                     .size(d(22f))
                     .shadow(d(1f), CircleShape)
                     .clip(CircleShape)
-                    .background(PublicTone.white)
-                    .border(d(1.5f), PublicTone.line, CircleShape)
+                    .background(qlutchSurface())
+                    .border(d(1.5f), qlutchBorder(PublicTone.line), CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

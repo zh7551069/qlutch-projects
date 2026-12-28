@@ -78,7 +78,8 @@ private fun themeColor(state: CourseLogic.State): Color = runCatching {
     Color(android.graphics.Color.parseColor(state.accentColor.ifBlank { "#6C5CE7" }))
 }.getOrDefault(ThemeFallback)
 private val Theme get() = ThemeFallback
-private val ContentBg = Color(0xFFFFFFFE)
+private val ContentBg: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFFFFFFFE)
 private val Ink = Color(0xFF0F172A)
 private val Muted = Color(0xFF64748B)
 private val Lavender = Color(0xFFF4F0FF)
@@ -87,7 +88,9 @@ private val WrongText = Color(0xFFB23A52)
 private val CorrectFill = Color(0xFFD8F8EF)
 private val CorrectStroke = Color(0xFF00BFA6)
 private val CorrectText = Color(0xFF007D68)
-private val PageGray = Color(0xFFF3F4F8)
+private val pageGrayLight = Color(0xFFF3F4F8)
+private val PageGray: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageGrayLight
 private val CardLine = Color(0xFFE6E7E9)
 
 internal object CoursePhosphorBold {
@@ -229,7 +232,7 @@ private fun OutlineScreen(
     val visible = CourseLogic.outlineVisibleSteps(state)
     val hidden = CourseLogic.remainingHiddenCount(state)
     val canStart = CourseLogic.canStartCourse(state) && !starting && !regenerating && !deleting
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)) {
         if (state.screen == CourseLogic.Screen.OutlineGenerating) {
         // 生成中页面与 5bccd908 一致。
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = d(16f))) {
@@ -238,7 +241,7 @@ private fun OutlineScreen(
                 CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) {
                     CircleIconMark(if (generating) CircleIconKind.Back else CircleIconKind.Close, Modifier.fillMaxSize())
                 }
-                Text(if (generating) "课程内容" else "课程", Modifier.weight(1f), color = Ink, fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                Text(if (generating) "课程内容" else "课程", Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 CircleIconButton(
                     onClick = {
                         if (!generating) onChange(state.copy(showMoreMenu = !state.showMoreMenu, showDeleteConfirm = false))
@@ -249,12 +252,12 @@ private fun OutlineScreen(
                 ) { CircleIconMark(CircleIconKind.More, Modifier.fillMaxSize()) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(state.courseTitle, color = Ink, fontSize = (26f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+                Text(state.courseTitle, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (26f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(d(8f)))
                 if (state.screen == CourseLogic.Screen.OutlineGenerating) {
                     // 生成中与 5bccd908 一致：标题旁铅笔空点按，不进入编辑。
                     CircleIconButton(onClick = {}, scale = scale, diameter = 28f, iconSize = 16f, showEdge = false, style = CircleIconStyle.Ghost) {
-                        CircleIconMark(CircleIconKind.Edit, Modifier.fillMaxSize(), tint = Muted)
+                        CircleIconMark(CircleIconKind.Edit, Modifier.fillMaxSize(), tint = cn.com.qlutch.app.ui.qlutchMuted(Muted))
                     }
                 } else {
                     CircleIconButton(
@@ -271,7 +274,7 @@ private fun OutlineScreen(
                         CircleIconMark(
                             if (state.editingOutline) CircleIconKind.Close else CircleIconKind.Edit,
                             Modifier.fillMaxSize(),
-                            tint = Muted,
+                            tint = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                         )
                     }
                 }
@@ -286,7 +289,7 @@ private fun OutlineScreen(
         // 章节页（OutlineDone）：课程标题和铅笔放进滚动内容，向上滑进固定页头一带时按 Bridge 帧 02 变淡为 rgb(217,219,224)。
         val outlineScroll = rememberScrollState()
         val titleFade = (outlineScroll.value / (72f * scale * androidx.compose.ui.platform.LocalDensity.current.density)).coerceIn(0f, 1f)
-        val titleColor = androidx.compose.ui.graphics.lerp(Ink, Color(0xFFD9DBE0), titleFade)
+        val titleColor = androidx.compose.ui.graphics.lerp(cn.com.qlutch.app.ui.qlutchInk(Ink), Color(0xFFD9DBE0), titleFade)
         Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Column(Modifier.fillMaxSize().padding(horizontal = d(16f))) {
                 Column(
@@ -311,20 +314,20 @@ private fun OutlineScreen(
                             CircleIconMark(
                                 if (state.editingOutline) CircleIconKind.Close else CircleIconKind.Edit,
                                 Modifier.fillMaxSize(),
-                                tint = Muted,
+                                tint = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                             )
                         }
                     }
                     Spacer(Modifier.height(d(6f)))
                     visible.forEach { step ->
                         val checked = step.originalIndex !in state.uncheckedOriginalIndexes
-                        val borderColor = if (state.editingOutline) themeColor(state) else CardLine
+                        val borderColor = if (state.editingOutline) themeColor(state) else cn.com.qlutch.app.ui.qlutchBorder(CardLine)
                         val borderW = if (state.editingOutline) 2f else 1f
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(d(14f)))
-                                .background(Color.White)
+                                .background(cn.com.qlutch.app.ui.qlutchSurface())
                                 .border(d(borderW), borderColor, RoundedCornerShape(d(14f)))
                                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
                                     if (state.editingOutline) {
@@ -339,15 +342,15 @@ private fun OutlineScreen(
                             Column(Modifier.weight(1f)) {
                                 Text("步骤 " + step.index, color = themeColor(state), fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(d(4f)))
-                                Text(step.title, color = Ink, fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold)
+                                Text(step.title, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold)
                             }
                             if (state.editingOutline) {
                                 Box(
                                     Modifier
                                         .size(d(22f))
                                         .clip(RoundedCornerShape(d(6f)))
-                                        .background(if (checked) themeColor(state) else Color.White)
-                                        .border(d(1.5f), if (checked) themeColor(state) else CardLine, RoundedCornerShape(d(6f))),
+                                        .background(if (checked) themeColor(state) else cn.com.qlutch.app.ui.qlutchSurface())
+                                        .border(d(1.5f), if (checked) themeColor(state) else cn.com.qlutch.app.ui.qlutchBorder(CardLine), RoundedCornerShape(d(6f))),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (checked) {
@@ -355,7 +358,8 @@ private fun OutlineScreen(
                                     }
                                 }
                             } else {
-                                Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.CaretRight, Muted) }
+                                val caretMuted = cn.com.qlutch.app.ui.qlutchMuted(Muted)
+                                Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.CaretRight, caretMuted) }
                             }
                         }
                     }
@@ -448,12 +452,12 @@ private fun OutlineScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = d(12f)),
                 )
             }
-            Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = d(16f))) {
+            Column(Modifier.fillMaxWidth().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(horizontal = d(16f))) {
             Row(Modifier.fillMaxWidth().padding(vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
                 CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) {
                     CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
                 }
-                Text("课程", Modifier.weight(1f), color = Ink, fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                Text("课程", Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 CircleIconButton(
                     onClick = {
                         onChange(state.copy(showMoreMenu = !state.showMoreMenu, showDeleteConfirm = false))
@@ -481,8 +485,8 @@ private fun OutlineScreen(
                         .statusBarsPadding()
                         .padding(top = d(52f), end = d(16f))
                         .clip(RoundedCornerShape(d(14f)))
-                        .background(Color.White)
-                        .border(d(1f), CardLine, RoundedCornerShape(d(14f)))
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
+                        .border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(CardLine), RoundedCornerShape(d(14f)))
                         .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},
                 ) {
                     Row(
@@ -506,11 +510,11 @@ private fun OutlineScreen(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(d(20f)))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .padding(d(20f)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("删除这个会话？课程内容会一起删除，删除后无法恢复。", color = Ink, fontSize = (15f * scale).sp, textAlign = TextAlign.Center)
+                    Text("删除这个会话？课程内容会一起删除，删除后无法恢复。", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (15f * scale).sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(d(16f)))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(d(10f))) {
                         ActionButton(
@@ -699,15 +703,15 @@ private fun LessonScreen(state: CourseLogic.State, scale: Float, onClose: () -> 
                                         .weight(1f)
                                         .focusRequester(askFocus)
                                         .clip(RoundedCornerShape(d(27f)))
-                                        .background(Color.White)
-                                        .border(d(1.5f), Color(0xFFE4E8F5), RoundedCornerShape(d(27f)))
+                                        .background(cn.com.qlutch.app.ui.qlutchSurface())
+                                        .border(d(1.5f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), RoundedCornerShape(d(27f)))
                                         .padding(horizontal = d(20f), vertical = d(14f)),
-                                    textStyle = TextStyle(color = Ink, fontSize = (14f * scale).sp),
+                                    textStyle = TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp),
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                                     keyboardActions = KeyboardActions(onSend = { sendExplainAsk() }),
                                     decorationBox = { inner ->
-                                        if (state.askDraft.isEmpty()) Text("提个问题…", color = Muted, fontSize = (14f * scale).sp)
+                                        if (state.askDraft.isEmpty()) Text("提个问题…", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = (14f * scale).sp)
                                         inner()
                                     },
                                 )
@@ -863,13 +867,13 @@ private fun CourseTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit, onSt
         Row(
             Modifier
                 .clip(RoundedCornerShape(999.dp))
-                .background(if (scrolledUnder) Color(0xFFF1F2F5) else Color.White)
+                .background(if (scrolledUnder) Color(0xFFF1F2F5) else cn.com.qlutch.app.ui.qlutchSurface())
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onStepClick)
                 .padding(horizontal = d(12f), vertical = d(8f)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d(6f)),
         ) {
-            val stepTint = Ink
+            val stepTint = if (scrolledUnder) Ink else cn.com.qlutch.app.ui.qlutchInk(Ink)
             Box(Modifier.size(d(16f))) { CourseFilledIcon(CourseFramePaths.ROUTE, stepTint) }
             Text("步骤 " + stepIndex, color = stepTint, fontSize = (14f * scale).sp, fontWeight = FontWeight.SemiBold)
             Canvas(Modifier.size(d(14f))) { drawPhosphor(PhosphorIcon.CaretDown, stepTint) }
@@ -884,10 +888,10 @@ private fun LightTopBar(stepIndex: Int, scale: Float, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = d(12f), vertical = d(4f)), verticalAlignment = Alignment.CenterVertically) {
         CircleIconButton(onClick = onClose, scale = scale, diameter = 36f, iconSize = 18f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) }
         Spacer(Modifier.weight(1f))
-        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}).padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), RoundedCornerShape(999.dp)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}).padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically) {
             CourseStrokeIcon(CourseFramePaths.STACK, Color(0xFF5B6185), 14f, 14f, scale)
             Spacer(Modifier.width(d(6f)))
-            Text("第 " + stepIndex + " 步", color = Color(0xFF20244A), fontSize = (13f * scale).sp, fontWeight = FontWeight.Medium)
+            Text("第 " + stepIndex + " 步", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)), fontSize = (13f * scale).sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.width(d(6f)))
             Canvas(Modifier.size(d(12f))) { drawPhosphor(PhosphorIcon.CaretDown, Color(0xFF5B6185)) }
         }
@@ -914,19 +918,19 @@ private fun CourseStatsCapsule(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(d(18f)))
-            .background(Color.White)
-            .border(d(1f), CardLine, RoundedCornerShape(d(18f)))
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
+            .border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(CardLine), RoundedCornerShape(d(18f)))
             .padding(horizontal = d(12f), vertical = d(10f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(d(10f)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(4f))) {
             if (keyBmp != null) Image(keyBmp, null, Modifier.size(d(18f)))
-            Text(keys.toString(), color = Ink, fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text(keys.toString(), color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(4f))) {
             if (heartBmp != null) Image(heartBmp, null, Modifier.size(d(18f)))
-            Text(hearts.toString(), color = Ink, fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text(hearts.toString(), color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (13f * scale).sp, fontWeight = FontWeight.SemiBold)
         }
         Box(Modifier.weight(1f).height(d(6f)).clip(RoundedCornerShape(d(3f))).background(Color(0xFFE4E8F5))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(RoundedCornerShape(d(3f))).background(Color(0xFF6C5CE7)))
@@ -934,7 +938,7 @@ private fun CourseStatsCapsule(
         if (xpBmp != null) Image(xpBmp, null, Modifier.size(d(18f)))
         Text(
             CourseLogic.xpLabel(xp),
-            color = if (xp > 0) Color(0xFF059669) else Muted,
+            color = if (xp > 0) Color(0xFF059669) else cn.com.qlutch.app.ui.qlutchMuted(Muted),
             fontSize = (13f * scale).sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -970,13 +974,13 @@ private fun StepExplainBody(state: CourseLogic.State, scale: Float, onChange: (C
 @Composable
 private fun ConversationChip(label: String, scale: Float, onClick: (() -> Unit)? = null) {
     val d = { px: Float -> designDp(px, scale) }
-    var m = Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(999.dp))
+    var m = Modifier.clip(RoundedCornerShape(999.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), RoundedCornerShape(999.dp))
     if (onClick != null) m = m.clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick)
-    val iconColor = Color(0xFF5B6185)
+    val iconColor = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5B6185))
     Row(m.padding(horizontal = d(12f), vertical = d(8f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(5f))) {
         when (label) {
             "更多细节" -> CourseStrokeIcon(CourseFramePaths.LINES, iconColor, 14f, 14f, scale)
-            "讲解" -> CourseStrokeIcon(CourseFramePaths.BUBBLE_SQUARE, Color(0xFF20244A), 14f, 14f, scale)
+            "讲解" -> CourseStrokeIcon(CourseFramePaths.BUBBLE_SQUARE, cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)), 14f, 14f, scale)
             "提问" -> CourseStrokeIcon(CourseFramePaths.BUBBLE_SQUARE, iconColor, 14f, 14f, scale)
         }
         Text(label, color = iconColor, fontSize = (13f * scale).sp, fontWeight = FontWeight.Medium)
@@ -991,7 +995,7 @@ private fun AiExplainBlock(text: String, scale: Float) {
     Column(Modifier.fillMaxWidth().padding(top = d(2f))) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
             Image(avatar, null, Modifier.size(d(24f)).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            Text("Qlutch AI", color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold)
+            Text("Qlutch AI", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             CourseCopyIcon(scale)
         }
@@ -999,7 +1003,7 @@ private fun AiExplainBlock(text: String, scale: Float) {
         val checkId = "course-check"
         Text(
             buildAnnotatedString { append(text); append(" "); appendInlineContent(checkId, "✓") },
-            color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp,
+            color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp,
             inlineContent = mapOf(checkId to InlineTextContent(Placeholder((14f * scale).sp, (14f * scale).sp, PlaceholderVerticalAlign.TextCenter)) {
                 CourseStrokeIcon(CourseFramePaths.CHECK, Color(0xFF00BFA6), 14f, 18f, scale)
             }),
@@ -1049,7 +1053,7 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
             Modifier.padding(horizontal = d(16f), vertical = d(12f)),
         )
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = d(16f), end = d(16f), top = d(10f)), verticalArrangement = Arrangement.spacedBy(d(12f))) {
-            Text(CourseLogic.conversationIntro, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+            Text(CourseLogic.conversationIntro, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(
                     if (state.askUser.isBlank()) CourseLogic.conversationUser else state.askUser, color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.Medium,
@@ -1059,18 +1063,18 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
             Column(Modifier.fillMaxWidth().padding(top = d(2f))) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                     Image(painterResource(R.drawable.ai_chat_avatar), null, Modifier.size(d(24f)).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                    Text("Qlutch AI", color = Ink, fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold)
+                    Text("Qlutch AI", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     CourseCopyIcon(scale)
                 }
                 Spacer(Modifier.height(d(8f)))
-                Text(if (state.askReplied) state.askLead else CourseLogic.conversationReplyLead, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                Text(if (state.askReplied) state.askLead else CourseLogic.conversationReplyLead, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
                 Spacer(Modifier.height(d(14f)))
                 val bullets = if (state.askReplied) state.askBullets else CourseLogic.conversationBullets
                 bullets.forEach { (lead, rest) ->
                     Row(Modifier.padding(start = d(6f))) {
-                        Text("•  ", color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
-                        Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(lead) }; append(rest) }, color = Ink, fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                        Text("•  ", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
+                        Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(lead) }; append(rest) }, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp, lineHeight = (22f * scale).sp)
                     }
                 }
             }
@@ -1103,20 +1107,20 @@ private fun ConversationScreen(state: CourseLogic.State, scale: Float, onClose: 
         if (input) {
             LaunchedEffect(Unit) { focus.requestFocus() }
             Row(Modifier.fillMaxWidth().padding(start = d(12f), end = d(12f), top = d(8f), bottom = d(8f)).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(d(22f))).background(Color.White).border(d(1f), Color(0xFFE4E8F5), RoundedCornerShape(d(22f))).padding(horizontal = d(14f), vertical = d(10f))) {
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(d(22f))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F5)), RoundedCornerShape(d(22f))).padding(horizontal = d(14f), vertical = d(10f))) {
                     BasicTextField(
                         value = state.askDraft,
                         onValueChange = { onChange(state.copy(askDraft = it)) },
                         modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                        textStyle = TextStyle(color = Ink, fontSize = (14f * scale).sp),
+                        textStyle = TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (14f * scale).sp),
                         singleLine = true,
                         decorationBox = { inner ->
-                            if (state.askDraft.isEmpty()) Text(CourseLogic.askPlaceholder, color = Color(0xFF9298BC), fontSize = (14f * scale).sp)
+                            if (state.askDraft.isEmpty()) Text(CourseLogic.askPlaceholder, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF9298BC)), fontSize = (14f * scale).sp)
                             inner()
                         },
                     )
                 }
-                CircleIconButton(onClick = { if (state.askDraft.isBlank()) onChange(CourseLogic.closeAskInput(state)) else sendAsk() }, scale = scale, diameter = 36f, iconSize = 16f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize(), tint = Muted) }
+                CircleIconButton(onClick = { if (state.askDraft.isBlank()) onChange(CourseLogic.closeAskInput(state)) else sendAsk() }, scale = scale, diameter = 36f, iconSize = 16f) { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize(), tint = cn.com.qlutch.app.ui.qlutchMuted(Muted)) }
             }
         } else {
             CourseBottomBar(state, scale, onChange, accessToken, packId)
@@ -1410,10 +1414,10 @@ private fun QuizBody(
 @Composable
 private fun QuizTool(label: String, icon: androidx.compose.ui.graphics.ImageBitmap?, scale: Float, modifier: Modifier, active: Boolean = false, muted: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
-    Row(modifier.height(d(44f)).clip(RoundedCornerShape(999.dp)).alpha(if (muted) 0.4f else 1f).background(if (active) Color(0xFFEFEBFF) else Color.White).border(d(1.5f), if (active) Theme else CardLine, RoundedCornerShape(999.dp)).clickable(enabled = enabled, indication = null, interactionSource = remember { MutableInteractionSource() }, role = Role.Button, onClick = onClick).padding(horizontal = d(10f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+    Row(modifier.height(d(44f)).clip(RoundedCornerShape(999.dp)).alpha(if (muted) 0.4f else 1f).background(if (active) cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFEFEBFF)) else cn.com.qlutch.app.ui.qlutchSurface()).border(d(1.5f), if (active) Theme else CardLine, RoundedCornerShape(999.dp)).clickable(enabled = enabled, indication = null, interactionSource = remember { MutableInteractionSource() }, role = Role.Button, onClick = onClick).padding(horizontal = d(10f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         if (icon != null) Image(icon, null, Modifier.size(d(18f)))
         Spacer(Modifier.width(d(4f)))
-        Text(label, color = if (active) Theme else Ink, fontSize = (13f * scale).sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = if (active) Theme else cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (13f * scale).sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -1478,9 +1482,9 @@ private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (C
                     scale = scale,
                     diameter = 36f,
                     iconSize = 20f,
-                ) { CourseFilledIcon(CourseFramePaths.BUBBLE_DOTS, Color(0xFF20244A)) }
+                ) { CourseFilledIcon(CourseFramePaths.BUBBLE_DOTS, cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A))) }
             } else {
-                CircleIconButton(onClick = { onChange(CourseLogic.openAskFollowup(state)) }, scale = scale, diameter = 36f, iconSize = 16f) { CourseStrokeIcon(CourseFramePaths.BUBBLE_SQUARE, Color(0xFF20244A), 16f, 14f, scale) }
+                CircleIconButton(onClick = { onChange(CourseLogic.openAskFollowup(state)) }, scale = scale, diameter = 36f, iconSize = 16f) { CourseStrokeIcon(CourseFramePaths.BUBBLE_SQUARE, cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)), 16f, 14f, scale) }
             }
         } else {
             Spacer(Modifier.weight(1f))
@@ -1497,11 +1501,12 @@ private fun CourseBottomBar(state: CourseLogic.State, scale: Float, onChange: (C
 private fun BoldArrowIcon(left: Boolean) {
     val pathData = if (left) CoursePhosphorBold.ARROW_ARC_LEFT else CoursePhosphorBold.ARROW_ARC_RIGHT
     val vectorPath = remember(pathData) { PathParser().parsePathString(pathData).toPath() }
+    val arrowColor = cn.com.qlutch.app.ui.qlutchInk(Color.Black)
     Canvas(Modifier.fillMaxSize()) {
         val s = size.minDimension / 256f
         translate(left = (size.width - 256f * s) / 2f, top = (size.height - 256f * s) / 2f) {
             scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
-                drawPath(path = vectorPath, color = Color.Black)
+                drawPath(path = vectorPath, color = arrowColor)
             }
         }
     }
@@ -1546,7 +1551,7 @@ private fun CourseFilledIcon(pathData: String, color: Color) {
 
 @Composable
 private fun CourseCopyIcon(scale: Float) {
-    CourseStrokeIcon(CourseFramePaths.COPY_FRONT, Color(0xFF9298BC), 14f, 14f, scale, extraPath = CourseFramePaths.COPY_BACK)
+    CourseStrokeIcon(CourseFramePaths.COPY_FRONT, cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF9298BC)), 14f, 14f, scale, extraPath = CourseFramePaths.COPY_BACK)
 }
 
 @Composable
@@ -1566,19 +1571,19 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = d(22f), topEnd = d(22f)))
-                .background(Color.White)
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}
                 .navigationBarsPadding()
                 .padding(horizontal = d(16f), vertical = d(12f)),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("课程", Modifier.weight(1f), color = Ink, fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                Text("课程", Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (17f * scale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 CircleIconButton(onClick = { onChange(state.copy(showStepPicker = false)) }, scale = scale, diameter = 32f, iconSize = 16f) {
                     CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize())
                 }
             }
-            Text("课程", color = Muted, fontSize = (12f * scale).sp, fontWeight = FontWeight.SemiBold)
-            Text(state.courseTitle, color = Ink, fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
+            Text("课程", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = (12f * scale).sp, fontWeight = FontWeight.SemiBold)
+            Text(state.courseTitle, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(d(12f)))
             Column(verticalArrangement = Arrangement.spacedBy(d(8f)), modifier = Modifier.heightIn(max = d(420f)).verticalScroll(rememberScrollState())) {
                 steps.forEach { step ->
@@ -1587,12 +1592,12 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
                     val bg = when {
                         learned -> Color(0xFFE8F8F2)
                         current -> Color(0xFFF1F3F9)
-                        else -> Color.White
+                        else -> cn.com.qlutch.app.ui.qlutchSurface()
                     }
                     val border = when {
                         learned -> Color(0xFF00BFA6)
                         current -> Color.Transparent
-                        else -> CardLine
+                        else -> cn.com.qlutch.app.ui.qlutchBorder(CardLine)
                     }
                     Row(
                         Modifier
@@ -1608,12 +1613,13 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text("步骤 " + step.index, color = themeColor(state), fontSize = (12f * scale).sp, fontWeight = FontWeight.SemiBold)
-                            Text(step.title, color = Ink, fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold)
+                            Text(step.title, color = if (learned || current) Ink else cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (15f * scale).sp, fontWeight = FontWeight.SemiBold)
                         }
                         if (learned) {
                             Text("✓", color = Color(0xFF00BFA6), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
                         } else if (!current) {
-                            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.CaretRight, Muted) }
+                            val caretMuted = cn.com.qlutch.app.ui.qlutchMuted(Muted)
+                            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.CaretRight, caretMuted) }
                         }
                     }
                 }

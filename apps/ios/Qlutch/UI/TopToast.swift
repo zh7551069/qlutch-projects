@@ -310,7 +310,7 @@ private struct TopToastCard: View {
     let scale: CGFloat
     let settled: Bool
     let onHeight: (CGFloat) -> Void
-    private var ink: Color { Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) }
+    private var ink: Color { QlutchDarkTheme.ink(Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)) }
 
     var body: some View {
         let manual = notice.mode == .manual
@@ -319,7 +319,7 @@ private struct TopToastCard: View {
             TopToastBadge(kind: notice.kind, scale: scale)
             Text(notice.message)
                 .font(qlutchFont("NotoSansSC-SemiBold", TopToastLogic.px(TopToastLogic.font, scale)))
-                .foregroundStyle(ink)
+                .foregroundStyle(QlutchDarkTheme.ink(ink))
                 .lineSpacing(TopToastLogic.px(TopToastLogic.line - TopToastLogic.font, scale))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -338,7 +338,7 @@ private struct TopToastCard: View {
         .padding(.bottom, TopToastLogic.px(TopToastLogic.padBottom, scale))
         .padding(.leading, TopToastLogic.px(TopToastLogic.padStart, scale))
         .padding(.trailing, TopToastLogic.px(TopToastLogic.padEnd, scale))
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: TopToastLogic.px(TopToastLogic.radius, scale), style: .continuous))
         .shadow(
             color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.12),
@@ -402,7 +402,7 @@ private struct TopToastBadge: View {
 
 private struct TopToastClose: View {
     let scale: CGFloat
-    private var ink: Color { Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) }
+    private var ink: Color { QlutchDarkTheme.ink(Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255)) }
     var body: some View {
         ZStack(alignment: .topLeading) {
             TopToastMark(data: TopToastLogic.closeAPath, viewWidth: 10, viewHeight: 10, left: 3.25, top: 3.25, width: 9.5, height: 9.5, stroke: TopToastLogic.closeStroke, fill: false, color: ink, scale: scale)

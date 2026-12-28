@@ -82,7 +82,26 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val ShopBg = Color(0xFFF2F5F7)
-private val ShopInk = Color(0xFF1C2146)
+private val ShopInkLight = Color(0xFF1C2146)
+
+@Composable
+private fun shopInkColor(): Color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else ShopInkLight
+
+@Composable
+private fun shopSurface(): Color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White
+
+@Composable
+private fun shopBorder(light: Color): Color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.border else light
+
+@Composable
+private fun shopMutedColor(): Color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else ShopMuted
+
+@Composable
+private fun shopPrimaryFill(light: Color = ShopNavy): Color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else light
+
+@Composable
+private fun shopPrimaryText(light: Color = Color.White): Color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else light
+
 private val ShopMuted = Color(0xFF6B7388)
 private val ShopLine = Color(0xFFE7EBF2)
 private val ShopNavy = Color(0xFF12162A)
@@ -103,8 +122,17 @@ private enum class ShopScreen { Home, Chest, Decks }
 private fun ShopImage(name: String, modifier: Modifier) {
     val context = LocalContext.current
     val bitmap = remember(name) {
-        runCatching { context.assets.open("shop/$name.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+        runCatching {
+            context.assets.open("shop/$name.png").use { stream ->
+                val opts = BitmapFactory.Options().apply {
+                    inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+                    inPremultiplied = true
+                }
+                BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
+            }
+        }.getOrNull()
     }
+    // Keep PNG alpha so shop_dark handle hole stays hollow over card/sheet paint.
     if (bitmap != null) Image(bitmap, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)
     else Box(modifier)
 }
@@ -239,7 +267,7 @@ internal fun ShopFlow(
     }
 
     CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.merge(TextStyle(fontFamily = ShopFont))) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(ShopBg).statusBarsPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShopBg).statusBarsPadding()) {
         val scale = publicContentScale(maxWidth.value)
         val d = { px: Float -> designDp(px, scale) }
         when (screen) {
@@ -435,20 +463,20 @@ private fun ShopHome(
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(d(68f)).padding(start = d(16f), end = d(16f), top = d(16f))) {
             Box(
-                Modifier.size(d(40f)).clip(CircleShape).background(Color.White).border(d(1f), Color(0xFFE4E8F0), CircleShape).then(rememberQuietClick(onBack)).align(Alignment.CenterStart),
+                Modifier.size(d(40f)).clip(CircleShape).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), CircleShape).then(rememberQuietClick(onBack)).align(Alignment.CenterStart),
                 contentAlignment = Alignment.Center,
             ) {
                 ShopImage("shop_back", Modifier.size(d(7f), d(13f)))
             }
-            Text("商城", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+            Text("商城", color = shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
             if (snapshot != null) {
                 Row(
-                    Modifier.align(Alignment.CenterEnd).height(d(36f)).clip(RoundedCornerShape(d(18f))).background(Color.White).border(d(1f), Color(0xFFE4E8F0), RoundedCornerShape(d(18f))).padding(start = d(6f), end = d(12f)),
+                    Modifier.align(Alignment.CenterEnd).height(d(36f)).clip(RoundedCornerShape(d(18f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(18f))).padding(start = d(6f), end = d(12f)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(6f)),
                 ) {
                     ShopImage("shop_coin", Modifier.size(d(24f)))
-                    Text(ShopRules.formatCoins(snapshot.coins), color = ShopInk, fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
+                    Text(ShopRules.formatCoins(snapshot.coins), color = shopInkColor(), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -461,13 +489,13 @@ private fun ShopHome(
             val quests = ShopRules.visibleQuests(snapshot.quests)
             val claimable = ShopRules.claimableCount(snapshot.quests)
             Row(Modifier.fillMaxWidth().padding(start = d(16f), end = d(16f), top = d(20f), bottom = d(10f)), verticalAlignment = Alignment.CenterVertically) {
-                Text("每日任务", color = ShopInk, fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                Text("每日任务", color = shopInkColor(), fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
                 Row(
-                    Modifier.height(d(36f)).clip(RoundedCornerShape(d(18f))).background(Color.White).border(d(1f), Color(0xFFE6EAF1), RoundedCornerShape(d(18f))).then(rememberQuietClick(onClaimAll)).padding(horizontal = d(14f)),
+                    Modifier.height(d(36f)).clip(RoundedCornerShape(d(18f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE6EAF1))), RoundedCornerShape(d(18f))).then(rememberQuietClick(onClaimAll)).padding(horizontal = d(14f)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(d(8f)),
                 ) {
-                    Text("全部领取", color = ShopInk, fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
+                    Text("全部领取", color = shopInkColor(), fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
                     if (claimable > 0) Badge(claimable, scale)
                 }
             }
@@ -477,24 +505,24 @@ private fun ShopHome(
 
             SectionTitle("神秘宝箱", scale)
             Column(
-                Modifier.padding(horizontal = d(16f)).fillMaxWidth().clip(RoundedCornerShape(d(24f))).background(Color.White).border(d(1f), ShopLine, RoundedCornerShape(d(24f))).padding(d(16f)),
+                Modifier.padding(horizontal = d(16f)).fillMaxWidth().clip(RoundedCornerShape(d(24f))).background(shopSurface()).border(d(1f), shopBorder(ShopLine), RoundedCornerShape(d(24f))).padding(d(16f)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.fillMaxWidth().height(d(150f)), contentAlignment = Alignment.Center) {
                     ShopImage("shop_chest", Modifier.size(d(140f), d(138f)))
                     Box(
-                        Modifier.align(Alignment.BottomCenter).offset(x = d(36f), y = d(-6f)).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(Color.White).border(d(1f), Color(0xFFE4E8F0), RoundedCornerShape(d(14f))).padding(horizontal = d(8f)),
+                        Modifier.align(Alignment.BottomCenter).offset(x = d(36f), y = d(-6f)).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(14f))).padding(horizontal = d(8f)),
                         contentAlignment = Alignment.Center,
-                    ) { Text(snapshot.chestCount.toString(), color = ShopInk, fontSize = (14f * scale).sp, fontWeight = FontWeight.Black) }
+                    ) { Text(snapshot.chestCount.toString(), color = shopInkColor(), fontSize = (14f * scale).sp, fontWeight = FontWeight.Black) }
                 }
-                Text("神秘宝箱", color = ShopInk, fontSize = (18f * scale).sp, fontWeight = FontWeight.Black)
+                Text("神秘宝箱", color = shopInkColor(), fontSize = (18f * scale).sp, fontWeight = FontWeight.Black)
                 Spacer(Modifier.height(d(12f)))
                 if (ShopRules.chestButtonOpens(snapshot.chestCount)) {
                     Box(
-                        Modifier.fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(ShopNavy).then(rememberQuietClick(onChestOpen)),
+                        Modifier.fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(shopPrimaryFill()).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(26f))) else Modifier).then(rememberQuietClick(onChestOpen)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("打开", color = Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                        Text("打开", color = shopPrimaryText(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                         Box(Modifier.align(Alignment.CenterEnd).padding(end = d(16f))) { Badge(snapshot.chestCount, scale) }
                     }
                 } else {
@@ -503,7 +531,7 @@ private fun ShopHome(
                         idle = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
                                 ShopImage("shop_coin", Modifier.size(d(22f)))
-                                Text(ShopRules.formatCoins(snapshot.chestPrice), color = ShopInk, fontSize = (16f * scale).sp, fontWeight = FontWeight.Black)
+                                Text(ShopRules.formatCoins(snapshot.chestPrice), color = shopInkColor(), fontSize = (16f * scale).sp, fontWeight = FontWeight.Black)
                             }
                         },
                         holdingLabel = null,
@@ -546,7 +574,7 @@ private fun ShopHome(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                         ShopImage("shop_invite_icon", Modifier.size(d(18.75f), d(13.76f)))
-                        Text("邀请好友", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                        Text("邀请好友", color = ShopInkLight, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -615,24 +643,24 @@ private fun Badge(count: Int, scale: Float) {
 @Composable
 private fun SectionTitle(title: String, scale: Float) {
     val d = { px: Float -> designDp(px, scale) }
-    Text(title, color = ShopInk, fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = d(16f), top = d(20f), bottom = d(10f)))
+    Text(title, color = shopInkColor(), fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = d(16f), top = d(20f), bottom = d(10f)))
 }
 
 @Composable
 private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Unit, justClaimed: Boolean = false) {
     val d = { px: Float -> designDp(px, scale) }
     val claimable = quest.status == "claimable" && !justClaimed
-    Column(Modifier.width(d(326f)).clip(RoundedCornerShape(d(24f))).background(Color.White).border(d(1f), ShopLine, RoundedCornerShape(d(24f))).padding(d(16f))) {
+    Column(Modifier.width(d(326f)).clip(RoundedCornerShape(d(24f))).background(shopSurface()).border(d(1f), shopBorder(ShopLine), RoundedCornerShape(d(24f))).padding(d(16f))) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(12f))) {
             Box(Modifier.size(d(68f), d(72f))) {
                 ShopImage("shop_quest_coin", Modifier.size(d(68f)))
-                Box(Modifier.offset(x = d(17f), y = d(54f)).clip(RoundedCornerShape(d(10f))).background(Color.White).border(d(1f), Color(0xFFE4E8F0), RoundedCornerShape(d(10f))).padding(horizontal = d(6f))) {
-                    Text(quest.rewardCoins.toString(), color = ShopInk, fontSize = (12f * scale).sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.offset(x = d(17f), y = d(54f)).clip(RoundedCornerShape(d(10f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(10f))).padding(horizontal = d(6f))) {
+                    Text(quest.rewardCoins.toString(), color = shopInkColor(), fontSize = (12f * scale).sp, fontWeight = FontWeight.Bold)
                 }
             }
             Column {
-                Text(quest.title, color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Black)
-                Text("获得 " + quest.rewardCoins + " 金币！", color = ShopMuted, fontSize = (14f * scale).sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = d(4f)))
+                Text(quest.title, color = shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Black)
+                Text("获得 " + quest.rewardCoins + " 金币！", color = shopMutedColor(), fontSize = (14f * scale).sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = d(4f)))
             }
         }
         val ratio = if (quest.target <= 0) 0f else (quest.progress.toFloat() / quest.target).coerceIn(0f, 1f)
@@ -646,13 +674,20 @@ private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Un
         val label = if (justClaimed) "已领取" else ShopRules.questButton(quest)
         if (label.isNotEmpty()) Box(
             Modifier.padding(top = d(12f)).fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f)))
-                .background(if (justClaimed) Color(0xFFA7ADC8) else if (claimable) ShopNavy else Color.White)
-                .then(if (claimable || justClaimed) Modifier else Modifier.border(d(1f), Color(0xFFE1E6F0), RoundedCornerShape(d(26f))))
+                .background(if (justClaimed) Color(0xFFA7ADC8) else if (claimable) shopPrimaryFill() else shopSurface())
+                .then(
+                    when {
+                        cn.com.qlutch.app.ui.qlutchDarkActive() && claimable && !justClaimed -> Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(26f)))
+                        cn.com.qlutch.app.ui.qlutchDarkActive() && !claimable && !justClaimed -> Modifier.border(d(1.5f), cn.com.qlutch.app.ui.QlutchDarkTheme.border, RoundedCornerShape(d(26f)))
+                        claimable || justClaimed -> Modifier
+                        else -> Modifier.border(d(1f), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E6F0)), RoundedCornerShape(d(26f)))
+                    },
+                )
                 .then(rememberQuietClick { onQuest(quest) }),
             contentAlignment = Alignment.Center,
         ) {
             Box {
-                Text(label, color = if (claimable || justClaimed) Color.White else ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                Text(label, color = if (justClaimed) Color.White else if (claimable) shopPrimaryText() else shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                 if (claimable) {
                     Box(Modifier.align(Alignment.TopEnd).offset(x = d(10f), y = -d(10f))) { Badge(1, scale) }
                 }
@@ -665,26 +700,26 @@ private fun QuestCard(quest: ShopQuest, scale: Float, onQuest: (ShopQuest) -> Un
 private fun SkuCard(sku: ShopSku, scale: Float, onClick: () -> Unit) {
     val d = { px: Float -> designDp(px, scale) }
     Column(
-        Modifier.width(d(173f)).clip(RoundedCornerShape(d(22f))).background(Color.White).border(d(1f), ShopLine, RoundedCornerShape(d(22f))).then(rememberQuietClick(onClick)).padding(d(12f)),
+        Modifier.width(d(173f)).clip(RoundedCornerShape(d(22f))).background(shopSurface()).border(d(1f), shopBorder(ShopLine), RoundedCornerShape(d(22f))).then(rememberQuietClick(onClick)).padding(d(12f)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().height(d(96f)), contentAlignment = Alignment.Center) {
             ShopImage(ShopRules.productImage(sku.product), Modifier.size(d(78f)))
-            Box(Modifier.align(Alignment.BottomEnd).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(Color.White).border(d(1f), Color(0xFFE4E8F0), RoundedCornerShape(d(14f))).padding(horizontal = d(7f)), contentAlignment = Alignment.Center) {
-                Text("×" + sku.quantity, color = Color(0xFF3A4258), fontSize = (13f * scale).sp, fontWeight = FontWeight.Black)
+            Box(Modifier.align(Alignment.BottomEnd).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(14f))).padding(horizontal = d(7f)), contentAlignment = Alignment.Center) {
+                Text("×" + sku.quantity, color = shopInkColor(), fontSize = (13f * scale).sp, fontWeight = FontWeight.Black)
             }
         }
         val egg = ShopRules.eggLabel(sku.product)
-        if (egg.isNotEmpty()) Text(egg, color = ShopInk, fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(4f)))
-        if (sku.product == "monster_slot") Text("怪兽栏位", color = ShopInk, fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(4f)))
+        if (egg.isNotEmpty()) Text(egg, color = shopInkColor(), fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(4f)))
+        if (sku.product == "monster_slot") Text("怪兽栏位", color = shopInkColor(), fontSize = (14f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(4f)))
         Row(
-            Modifier.padding(top = d(10f)).fillMaxWidth().height(d(40f)).clip(RoundedCornerShape(d(20f))).background(Color.White).border(d(1f), Color(0xFFE4E8F0), RoundedCornerShape(d(20f))),
+            Modifier.padding(top = d(10f)).fillMaxWidth().height(d(40f)).clip(RoundedCornerShape(d(20f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(20f))),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             ShopImage("shop_coin", Modifier.size(d(22f)))
             Spacer(Modifier.width(d(6f)))
-            Text(sku.price?.let { ShopRules.formatCoins(it) } ?: "", color = ShopInk, fontSize = (16f * scale).sp, fontWeight = FontWeight.Black)
+            Text(sku.price?.let { ShopRules.formatCoins(it) } ?: "", color = shopInkColor(), fontSize = (16f * scale).sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -752,7 +787,7 @@ private fun HoldButton(
             )
         }
         when {
-            purchased -> Text("已购买", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+            purchased -> Text("已购买", color = shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
             busy -> Text("购买中...", color = Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
             holding && holdingLabel != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                 ShopImage("shop_coin", Modifier.size(d(22f)))
@@ -778,10 +813,10 @@ private fun DarkModeCard(snapshot: ShopSnapshot, scale: Float, buyDark: suspend 
             HoldButton(
                 scale = scale,
                 idle = {
-                    if (snapshot.darkModePurchased) Text("已购买", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                    if (snapshot.darkModePurchased) Text("已购买", color = shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                     else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                         ShopImage("shop_coin", Modifier.size(d(22f)))
-                        Text(snapshot.darkModePrice.toString() + " · 购买", color = ShopInk, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.darkModePrice.toString() + " · 购买", color = shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                     }
                 },
                 holdingLabel = "长按购买...",
@@ -793,7 +828,7 @@ private fun DarkModeCard(snapshot: ShopSnapshot, scale: Float, buyDark: suspend 
                 price = snapshot.darkModePrice,
             )
         }
-        ShopImage("shop_dark", Modifier.align(Alignment.TopEnd).size(d(96f), d(110f)))
+        ShopImage("shop_dark", Modifier.align(Alignment.TopEnd).padding(top = d(4f), end = d(4f)).size(d(64f), d(74f)))
     }
 }
 
@@ -811,18 +846,18 @@ private fun PurchaseSheet(
     Box(Modifier.fillMaxSize()) {
         PublicScrim(onDismiss = { if (!buying) onDismiss() }, dismissEnabled = !buying)
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = d(28f), topEnd = d(28f))).background(Color.White).padding(start = d(20f), end = d(20f), top = d(16f), bottom = d(28f)),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = d(28f), topEnd = d(28f))).background(shopSurface()).padding(start = d(20f), end = d(20f), top = d(16f), bottom = d(28f)),
         ) {
             Box(Modifier.fillMaxWidth().height(d(204f)).padding(top = d(36f)), contentAlignment = Alignment.Center) {
                 ShopImage(ShopRules.productImage(sku.product), Modifier.size(d(140f)))
                 Box(
-                    Modifier.align(Alignment.BottomEnd).padding(end = d(108f), bottom = d(10f)).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(Color.White).border(d(1f), Color(0xFFE4E8F0), RoundedCornerShape(d(14f))).padding(horizontal = d(7f)),
+                    Modifier.align(Alignment.BottomEnd).padding(end = d(108f), bottom = d(10f)).height(d(28f)).clip(RoundedCornerShape(d(14f))).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), RoundedCornerShape(d(14f))).padding(horizontal = d(7f)),
                     contentAlignment = Alignment.Center,
-                ) { Text("×" + sku.quantity, color = Color(0xFF3A4258), fontSize = (13f * scale).sp, fontWeight = FontWeight.Black) }
+                ) { Text("×" + sku.quantity, color = shopInkColor(), fontSize = (13f * scale).sp, fontWeight = FontWeight.Black) }
             }
-            Text(ShopRules.productBlurb(sku.product), color = ShopInk, fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = d(10f), start = d(4f), end = d(4f)))
+            Text(ShopRules.productBlurb(sku.product), color = shopInkColor(), fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = d(10f), start = d(4f), end = d(4f)))
             if (sku.product == "egg_common" || sku.product == "egg_rare") {
-                Text("每枚蛋获得 12 只普通怪兽中任意一只的概率相同", color = ShopMuted, fontSize = (14f * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = d(6f)))
+                Text("每枚蛋获得 12 只普通怪兽中任意一只的概率相同", color = shopMutedColor(), fontSize = (14f * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = d(6f)))
             }
             Spacer(Modifier.height(d(18f)))
             if (notEnough) {
@@ -831,21 +866,21 @@ private fun PurchaseSheet(
                 }
             } else {
                 Box(
-                    Modifier.fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(if (buying) Color(0xFF3A4158) else ShopNavy).then(if (buying) Modifier else rememberQuietClick(onBuy)),
+                    Modifier.fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(if (buying) Color(0xFF3A4158) else shopPrimaryFill()).then(if (!buying && cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(26f))) else Modifier).then(if (buying) Modifier else rememberQuietClick(onBuy)),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (buying) {
                         cn.com.qlutch.app.ui.ActionButton(ActionButtonType.Primary, "花费", onBuy, loading = true, scale = scale, widthPx = 350f)
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
-                            Text("花费", color = Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                            Text("花费", color = if (buying) Color.White else shopPrimaryText(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                             ShopImage("shop_coin", Modifier.size(d(22f)))
-                            Text(sku.price?.let { ShopRules.formatCoins(it) } ?: "", color = Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
+                            Text(sku.price?.let { ShopRules.formatCoins(it) } ?: "", color = shopPrimaryText(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
-            Text("不用了", color = Color(0xFF3D4568), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = d(16f)).then(if (buying) Modifier else rememberQuietClick(onDismiss)))
+            Text("不用了", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF3D4568), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = d(16f)).then(if (buying) Modifier else rememberQuietClick(onDismiss)))
         }
     }
 }
@@ -885,7 +920,7 @@ private fun ChestOpenPage(prize: ShopPrize?, scale: Float, onContinue: () -> Uni
     val d = { px: Float -> designDp(px, scale) }
     var step by remember { mutableIntStateOf(0) }
     BackHandler(onBack = onContinue)
-    Box(Modifier.fillMaxSize().background(ShopBg).then(rememberQuietClick {
+    Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShopBg).then(rememberQuietClick {
         if (step < 3) {
             step = ShopRules.nextChestStep(step)
             when (step) {
@@ -904,10 +939,10 @@ private fun ChestOpenPage(prize: ShopPrize?, scale: Float, onContinue: () -> Uni
         }
     })) {
         Column(Modifier.fillMaxWidth().padding(top = d(78f)), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("你获得了", color = ShopInk, fontSize = (22f * scale).sp, fontWeight = FontWeight.Black)
-            Text("神秘宝箱", color = ShopInk, fontSize = (40f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = d(6f)))
+            Text("你获得了", color = shopInkColor(), fontSize = (22f * scale).sp, fontWeight = FontWeight.Black)
+            Text("神秘宝箱", color = shopInkColor(), fontSize = (40f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = d(6f)))
             if (step < 3) {
-                Text(if (step >= 2) "稀有" else "普通", color = Color(0xFF6A7483), fontSize = (18f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(10f)))
+                Text(if (step >= 2) "稀有" else "普通", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF6A7483)), fontSize = (18f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = d(10f)))
             }
             Box(Modifier.fillMaxWidth().height(d(if (step >= 3) 370f else if (step >= 2) 336f else 250f)).padding(top = d(if (step >= 3) 70f else 86f)), contentAlignment = Alignment.Center) {
                 when {
@@ -931,20 +966,20 @@ private fun ChestOpenPage(prize: ShopPrize?, scale: Float, onContinue: () -> Uni
                         ShopImage(if (step >= 2) "shop_chevron_rare" else "shop_chevron", Modifier.size(d(16f), d(9f)).graphicsLayer { rotationZ = 180f })
                     }
                 }
-                Text(if (step >= 2) "继续点击！" else "点击打开宝箱", color = Color(0xFF6A7483), fontSize = (16f * scale).sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = d(12f)))
+                Text(if (step >= 2) "继续点击！" else "点击打开宝箱", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF6A7483)), fontSize = (16f * scale).sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = d(12f)))
             } else {
                 Row(Modifier.padding(top = d(8f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(8f))) {
                     if (prize == null || prize.kind == "coins") ShopImage("shop_coin", Modifier.size(d(22f)))
                     else ShopImage(ShopRules.productImage(prize.item), Modifier.size(d(28f)))
-                    Text(ShopRules.prizeText(prize), color = ShopInk, fontSize = (28f * scale).sp, fontWeight = FontWeight.Black)
+                    Text(ShopRules.prizeText(prize), color = shopInkColor(), fontSize = (28f * scale).sp, fontWeight = FontWeight.Black)
                 }
             }
         }
         if (step >= 3) {
             Box(
-                Modifier.align(Alignment.BottomCenter).padding(start = d(16f), end = d(16f), bottom = d(28f)).fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(ShopNavy).then(rememberQuietClick(onContinue)),
+                Modifier.align(Alignment.BottomCenter).padding(start = d(16f), end = d(16f), bottom = d(28f)).fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(shopPrimaryFill()).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(26f))) else Modifier).then(rememberQuietClick(onContinue)),
                 contentAlignment = Alignment.Center,
-            ) { Text("继续", color = Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold) }
+            ) { Text("继续", color = shopPrimaryText(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -979,11 +1014,11 @@ private fun SelectDecksPage(
             ShopShareSubmit.clear()
         }
     }
-    Column(Modifier.fillMaxSize().background(ShopBg)) {
+    Column(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else ShopBg)) {
         Box(Modifier.fillMaxWidth().height(d(68f)).padding(top = d(8f))) {
-            Text("选择卡组", color = ShopInk, fontSize = (18f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.Center))
+            Text("选择卡组", color = shopInkColor(), fontSize = (18f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.Center))
             Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(40f)).clip(CircleShape).background(Color.White).border(d(1f), Color(0xFFE4E8F0), CircleShape).then(rememberQuietClick(onClose)),
+                Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(40f)).clip(CircleShape).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), CircleShape).then(rememberQuietClick(onClose)),
                 contentAlignment = Alignment.Center,
             ) { ShopImage("shop_close", Modifier.size(d(12f))) }
         }
@@ -998,7 +1033,7 @@ private fun SelectDecksPage(
                 fillWidth = true,
             )
         }
-        Text("我的卡组", color = ShopInk, fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = d(16f), top = d(22f), bottom = d(12f)))
+        Text("我的卡组", color = shopInkColor(), fontSize = (22f * scale).sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = d(16f), top = d(22f), bottom = d(12f)))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = d(16f))) {
             val rows = packs.orEmpty().filter { ShopRules.matchesQuery(it.title, query) }
             rows.forEach { pack ->
@@ -1015,7 +1050,7 @@ private fun SelectDecksPage(
                         scale = scale,
                     )
                     Box(
-                        Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(24f)).clip(RoundedCornerShape(d(7f))).background(if (on) ShopNavy else Color.White).border(d(1f), if (on) ShopNavy else Color(0xFFC9D0DE), RoundedCornerShape(d(7f))).then(rememberQuietClick {
+                        Modifier.align(Alignment.CenterEnd).padding(end = d(16f)).size(d(24f)).clip(RoundedCornerShape(d(7f))).background(if (on) shopPrimaryFill() else shopSurface()).border(d(1f), if (on) shopBorder(ShopNavy) else shopBorder(Color(0xFFC9D0DE)), RoundedCornerShape(d(7f))).then(rememberQuietClick {
                             if (on) selected.remove(pack.pack_id) else selected.add(pack.pack_id)
                         }),
                         contentAlignment = Alignment.Center,
@@ -1028,7 +1063,7 @@ private fun SelectDecksPage(
         }
         val enabled = ShopRules.shareEnabled(selected.size) && packs != null
         Box(
-            Modifier.padding(start = d(16f), end = d(16f), bottom = d(24f)).fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(if (enabled) ShopNavy else Color(0xFFA7ADC8)).then(
+            Modifier.padding(start = d(16f), end = d(16f), bottom = d(24f)).fillMaxWidth().height(d(52f)).clip(RoundedCornerShape(d(26f))).background(if (enabled) shopPrimaryFill() else Color(0xFFA7ADC8)).then(if (enabled && cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(26f))) else Modifier).then(
                 if (!enabled) Modifier else rememberQuietClick {
                     val chosen = selected.mapNotNull { id -> packs?.firstOrNull { it.pack_id == id } }
                     if (chosen.isEmpty() || chosen.size != selected.size) return@rememberQuietClick
@@ -1045,7 +1080,7 @@ private fun SelectDecksPage(
                 },
             ),
             contentAlignment = Alignment.Center,
-        ) { Text("分享卡组", color = Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold) }
+        ) { Text("分享卡组", color = if (enabled) shopPrimaryText() else Color.White, fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold) }
     }
 }
 

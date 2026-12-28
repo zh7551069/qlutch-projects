@@ -16,7 +16,7 @@ struct StreakReminderPage: View {
             VStack(spacing: 0) {
                 Text("\(streakCount) 天连胜！")
                     .font(.system(size: 34 * scale, weight: .heavy))
-                    .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                    .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
                     .padding(.top, 72 * scale)
                 Image(StreakTierName.imageName(tier))
                     .resizable().scaledToFit()
@@ -24,7 +24,7 @@ struct StreakReminderPage: View {
                     .padding(.top, 16 * scale)
                 Text(StreakTierName.zh(tier))
                     .font(.system(size: 15 * scale, weight: .bold))
-                    .foregroundStyle(Color(red: 15/255, green: 23/255, blue: 42/255))
+                    .foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
                     .padding(.top, 8 * scale)
                 StreakJumpAnimation(scale: scale)
                     .padding(.top, 20 * scale)
@@ -39,14 +39,14 @@ struct StreakReminderPage: View {
                             .frame(width: 24 * scale, height: 24 * scale)
                         Text("分享连胜")
                             .font(.system(size: 16 * scale, weight: .bold))
-                            .foregroundStyle(Color(red: 32/255, green: 36/255, blue: 74/255))
+                            .foregroundStyle(QlutchDarkTheme.ink(Color(red: 32/255, green: 36/255, blue: 74/255)))
                     }
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
-                        .background(Color.white)
+                        .background(QlutchDarkTheme.surface(Color.white))
                         .overlay(
                             RoundedRectangle(cornerRadius: 26 * scale)
-                                .stroke(Color(red: 228/255, green: 232/255, blue: 245/255), lineWidth: 1.5)
+                                .stroke(QlutchDarkTheme.border(Color(red: 228/255, green: 232/255, blue: 245/255)), lineWidth: 1.5)
                         )
                         .clipShape(RoundedRectangle(cornerRadius: 26 * scale))
                 }
@@ -55,11 +55,12 @@ struct StreakReminderPage: View {
                 Button(action: onContinue) {
                     Text("继续")
                         .font(.system(size: 16 * scale, weight: .bold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : Color.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52 * scale)
-                        .background(Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 15/255, green: 23/255, blue: 42/255))
                         .clipShape(RoundedRectangle(cornerRadius: 26 * scale))
+                        .overlay(RoundedRectangle(cornerRadius: 26 * scale).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16 * scale)
@@ -67,7 +68,7 @@ struct StreakReminderPage: View {
                 .padding(.bottom, 40 * scale)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.white)
+            .background(QlutchDarkTheme.page(Color.white))
         }
     }
 }

@@ -134,13 +134,21 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.mutableFloatStateOf
 
-private val pageBg = Color(0xFFF9FAFC)
-private val titleInk = Color(0xFF0A1018)
-private val cardInk = Color(0xFF111111)
-private val tabMuted = Color(0xFF5D6977)
-private val meta = Color(0xFF6B7280)
-private val sheetSub = Color(0xFF6B7581)
-private val sheetInk = Color(0xFF0F172A)
+private val pageBgLight = Color(0xFFF9FAFC)
+private val pageBg: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageBgLight
+private val titleInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF0A1018)
+private val cardInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF111111)
+private val tabMuted: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF5D6977)
+private val meta: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF6B7280)
+private val sheetSub: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF6B7581)
+private val sheetInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF0F172A)
 private val hairline = Color(0xFFE7E8EA)
 private val youGreen = Color(0xFF166534)
 private val youWash = Color(0xFFE6F9ED)
@@ -151,7 +159,8 @@ private val gold = Color(0xFFF5C451)
 private val goldInk = Color(0xFF8A5A00)
 private val scrim = Color(0x4D000000)
 private val well = Color(0xFFF1F4F9)
-private val ink = Color(0xFF0F172A)
+private val ink: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF0F172A)
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
 private val semi = FontFamily(Font(R.font.noto_sans_sc_semibold, FontWeight.SemiBold))
@@ -685,7 +694,7 @@ private fun DetailNav(
                     Modifier
                         .size(d(40f, scale))
                         .clip(CircleShape)
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .clickable(onClick = onMore),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -744,8 +753,8 @@ private fun OwnerChip(scale: Float) {
             .padding(start = d(16f, scale), top = d(12f, scale))
             .height(d(42.1f, scale))
             .clip(RoundedCornerShape(d(21.05f, scale)))
-            .background(Color.White)
-            .border(d(0.93f, scale), hairline, RoundedCornerShape(d(21.05f, scale)))
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
+            .border(d(0.93f, scale), cn.com.qlutch.app.ui.qlutchBorder(hairline), RoundedCornerShape(d(21.05f, scale)))
             .padding(start = d(8f, scale), end = d(12f, scale)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -946,12 +955,13 @@ private fun BoxScope.LearnBar(
                     heightPx = 44f,
                     hugWidth = true,
                     icon = {
+                        val arrowInk = titleInk
                         Canvas(
                             Modifier
                                 .size(d(18f, scale))
                                 .graphicsLayer { if (currentStepPointsDown) rotationZ = 180f },
                         ) {
-                            drawPhosphor(PhosphorIcon.ArrowUp, titleInk)
+                            drawPhosphor(PhosphorIcon.ArrowUp, arrowInk)
                         }
                     },
                 )
@@ -962,7 +972,8 @@ private fun BoxScope.LearnBar(
                     .size(d(63.76f, scale))
                     .shadow(d(8f, scale), CircleShape)
                     .clip(CircleShape)
-                    .background(titleInk)
+                    .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else titleInk)
+                    .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, CircleShape) else Modifier)
                     .clickable(onClick = onAdd),
                 contentAlignment = Alignment.Center,
             ) {
@@ -974,7 +985,8 @@ private fun BoxScope.LearnBar(
                 .fillMaxWidth()
                 .height(d(50.45f, scale))
                 .clip(RoundedCornerShape(d(25.22f, scale)))
-                .background(titleInk)
+                .background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else titleInk)
+                .then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(d(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(d(25.22f, scale))) else Modifier)
                 .clickable(onClick = onStart),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -982,7 +994,7 @@ private fun BoxScope.LearnBar(
             DetailImage("deck", Modifier.size(d(25.38f, scale), d(16.71f, scale)))
             Text(
                 PackPageLogic.START,
-                color = Color.White,
+                color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White,
                 fontFamily = semi,
                 fontSize = (14f * scale).sp,
                 modifier = Modifier.padding(start = d(8f, scale)),
@@ -1033,7 +1045,7 @@ private fun MaterialsList(
                         .fillMaxWidth()
                         .shadow(d(1f, scale), RoundedCornerShape(d(16f, scale)))
                         .clip(RoundedCornerShape(d(16f, scale)))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .padding(d(16f, scale)),
                 )
             }
@@ -1046,8 +1058,8 @@ private fun MaterialsList(
                     modifier = Modifier
                         .height(d(32.55f, scale))
                         .clip(RoundedCornerShape(d(16.3f, scale)))
-                        .background(Color.White)
-                        .border(d(1f, scale), Color(0xFFE8E9EB), RoundedCornerShape(d(16.3f, scale)))
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
+                        .border(d(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8E9EB)), RoundedCornerShape(d(16.3f, scale)))
                         .clickable(onClick = onExpand)
                         .padding(horizontal = d(18f, scale), vertical = d(7f, scale)),
                 )
@@ -1081,7 +1093,7 @@ private fun EarnCard(scale: Float, onClick: () -> Unit) {
             .height(d(98f, scale))
             .shadow(d(2f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(onClick = onClick)
             .padding(horizontal = d(16f, scale)),
         verticalAlignment = Alignment.CenterVertically,
@@ -1102,7 +1114,7 @@ private fun ActionTile(scale: Float, art: String, label: String, modifier: Modif
             .height(d(96f, scale))
             .shadow(d(2f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -1129,7 +1141,7 @@ private fun HighlightBar(scale: Float, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(d(39.62f, scale))
             .clip(RoundedCornerShape(d(20f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(d(1f, scale), hintLine, RoundedCornerShape(d(20f, scale)))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
@@ -1147,7 +1159,7 @@ private fun NoteCard(scale: Float, title: String, modifier: Modifier) {
             .height(d(124f, scale))
             .shadow(d(1f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(d(12f, scale)),
     ) {
         Text(title, color = cardInk, fontFamily = semi, fontSize = (14f * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1161,11 +1173,11 @@ private fun ImportCard(scale: Float, title: String) {
             .fillMaxWidth()
             .shadow(d(1f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(d(12f, scale)),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(d(110f, scale)).clip(RoundedCornerShape(d(12f, scale))).background(well),
+            Modifier.fillMaxWidth().height(d(110f, scale)).clip(RoundedCornerShape(d(12f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(well)),
             contentAlignment = Alignment.Center,
         ) {
             DetailImage("doc", Modifier.size(d(66f, scale), d(90f, scale)))
@@ -1207,7 +1219,7 @@ private fun BoardList(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(d(96.57f, scale)), contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxSize().clip(CircleShape).background(well))
+                    Box(Modifier.fillMaxSize().clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface(well)))
                     DetailImage("telescope", Modifier.size(d(57.57f, scale)))
                 }
                 Text(PackPageLogic.EMPTY_TITLE, color = cardInk, fontFamily = semi, fontSize = (18f * scale).sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = d(16f, scale)))
@@ -1234,7 +1246,7 @@ private fun LiveCard(scale: Float, onStart: () -> Unit) {
             .height(d(98f, scale))
             .shadow(d(2f, scale), RoundedCornerShape(d(16f, scale)))
             .clip(RoundedCornerShape(d(16f, scale)))
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .padding(horizontal = d(16f, scale)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1251,8 +1263,8 @@ private fun LiveCard(scale: Float, onStart: () -> Unit) {
             modifier = Modifier
                 .height(d(27.86f, scale))
                 .clip(RoundedCornerShape(d(14f, scale)))
-                .background(Color.White)
-                .border(d(1f, scale), liveLine, RoundedCornerShape(d(14f, scale)))
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
+                .border(d(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(liveLine), RoundedCornerShape(d(14f, scale)))
                 .clickable(onClick = onStart)
                 .padding(horizontal = d(16f, scale), vertical = d(5f, scale)),
         )
@@ -1313,7 +1325,7 @@ private fun SharePackButton(scale: Float, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.padding(vertical = d(8f, scale)),
         scale = scale,
-        icon = { GlyphMark(Glyph.Share, PublicTone.ink, Modifier.fillMaxSize()) },
+        icon = { GlyphMark(Glyph.Share, cn.com.qlutch.app.ui.qlutchInk(PublicTone.ink), Modifier.fillMaxSize()) },
     )
 }
 
@@ -1327,7 +1339,7 @@ private fun KnowledgeSheet(scale: Float, onDismiss: () -> Unit, onImport: () -> 
                 .padding(horizontal = d(16.1f, scale))
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(d(30.95f, scale)))
-                .background(Color.White)
+                .background(cn.com.qlutch.app.ui.qlutchSurface())
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(d(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(d(8f, scale)),
@@ -1347,8 +1359,8 @@ private fun SheetRow(scale: Float, art: String, title: String, subtitle: String,
             .fillMaxWidth()
             .heightIn(min = d(94.7f, scale))
             .clip(RoundedCornerShape(d(21.05f, scale)))
-            .background(Color.White)
-            .border(d(1.86f, scale), rowLine, RoundedCornerShape(d(21.05f, scale)))
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
+            .border(d(1.86f, scale), cn.com.qlutch.app.ui.qlutchBorder(rowLine), RoundedCornerShape(d(21.05f, scale)))
             .clickable(onClick = onClick)
             .padding(horizontal = d(16f, scale), vertical = d(12f, scale)),
         verticalAlignment = Alignment.CenterVertically,
@@ -1358,7 +1370,7 @@ private fun SheetRow(scale: Float, art: String, title: String, subtitle: String,
             Text(title, color = sheetInk, fontFamily = semi, fontSize = (18f * scale).sp)
             Text(subtitle, color = sheetSub, fontFamily = regular, fontSize = (14f * scale).sp, maxLines = 2, modifier = Modifier.padding(top = d(2f, scale)))
         }
-        GlyphMark(Glyph.Chevron, Color(0xFF64748B), Modifier.size(d(8.36f, scale), d(15.17f, scale)))
+        GlyphMark(Glyph.Chevron, cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF64748B)), Modifier.size(d(8.36f, scale), d(15.17f, scale)))
     }
 }
 
@@ -1438,7 +1450,7 @@ private fun DetailImage(name: String, modifier: Modifier) {
     if (bitmap != null) {
         Image(bitmap, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)
     } else {
-        Box(modifier.clip(RoundedCornerShape(8.dp)).background(well))
+        Box(modifier.clip(RoundedCornerShape(8.dp)).background(cn.com.qlutch.app.ui.qlutchSurface(well)))
     }
 }
 

@@ -380,10 +380,10 @@ struct RecordPage: View {
         VStack(alignment: .leading, spacing: 0) {
             nav
             VStack(alignment: .leading, spacing: 8) {
-                Text(RecordPageLogic.copyTitle).font(qlutchFont("NotoSansSC-SemiBold", 20)).foregroundStyle(RecordTone.ink)
-                Text(RecordPageLogic.packLine(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
+                Text(RecordPageLogic.copyTitle).font(qlutchFont("NotoSansSC-SemiBold", 20)).foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink))
+                Text(RecordPageLogic.packLine(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(QlutchDarkTheme.muted(RecordTone.slate))
                 if state.frame == .permission {
-                    Text(RecordPageLogic.copyHint).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.muted)
+                    Text(RecordPageLogic.copyHint).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(QlutchDarkTheme.muted(RecordTone.muted))
                 }
                 if RecordPageLogic.showsInsufficient(state) {
                     Text(RecordPageLogic.copyInsufficient)
@@ -394,7 +394,7 @@ struct RecordPage: View {
                         .background(RecordTone.dock, in: RoundedRectangle(cornerRadius: 12))
                 }
                 if state.frame == .failed {
-                    Text(state.notice).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.ink)
+                    Text(state.notice).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink))
                 }
                 Spacer()
             }
@@ -416,7 +416,7 @@ struct RecordPage: View {
                     .padding(.vertical, 8)
                     .background(RecordTone.brand, in: Capsule())
             } else {
-                Text(state.packTitle).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(RecordTone.ink)
+                Text(state.packTitle).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink))
             }
             Spacer()
             if state.frame == .permission {
@@ -456,7 +456,7 @@ struct RecordPage: View {
                     action(RecordPageLogic.copyGenerate, enabled: state.hasAudio) { apply(.generate) }
                 }
                 .padding(8)
-                .background(.white, in: RoundedRectangle(cornerRadius: 28))
+                .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 28))
             case .generating:
                 Text(RecordPageLogic.copyGenerating)
                     .font(qlutchFont("NotoSansSC-Medium", 16))
@@ -466,7 +466,7 @@ struct RecordPage: View {
                     .background(RecordTone.dock, in: RoundedRectangle(cornerRadius: 28))
             case .insufficient, .saved:
                 HStack(spacing: 12) {
-                    Circle().fill(.white).frame(width: 40, height: 40).overlay(Circle().stroke(RecordTone.line, lineWidth: 1))
+                    Circle().fill(QlutchDarkTheme.surface(Color.white)).frame(width: 40, height: 40).overlay(Circle().stroke(QlutchDarkTheme.border(RecordTone.line), lineWidth: 1))
                     action(RecordPageLogic.copyAgain, enabled: true) { apply(.again(UUID().uuidString)) }
                 }
             case .failed:
@@ -490,17 +490,17 @@ struct RecordPage: View {
             title: AnyView(
                 Text(RecordPageLogic.copySheetTitle)
                     .font(qlutchFont("NotoSansSC-SemiBold", 17))
-                    .foregroundStyle(RecordTone.ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink))
                     .frame(maxWidth: .infinity, alignment: .center)
             )
         ) {
             VStack(alignment: .leading, spacing: 16) {
-                Text(RecordPageLogic.permissionCopy(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(RecordTone.ink)
+                Text(RecordPageLogic.permissionCopy(state.packTitle)).font(qlutchFont("NotoSansSC-Regular", 16)).foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink))
                 if state.denied {
-                    Text(RecordPageLogic.copySettings).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(RecordTone.slate)
+                    Text(RecordPageLogic.copySettings).font(qlutchFont("NotoSansSC-Regular", 14)).foregroundStyle(QlutchDarkTheme.muted(RecordTone.slate))
                     Button("去设置打开") { apply(.settings) }.font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(RecordTone.brand)
                 }
-                Text(RecordPageLogic.copyPrivacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(RecordTone.muted).frame(maxWidth: .infinity)
+                Text(RecordPageLogic.copyPrivacy).font(qlutchFont("NotoSansSC-Regular", 12)).foregroundStyle(QlutchDarkTheme.muted(RecordTone.muted)).frame(maxWidth: .infinity)
                 action(RecordPageLogic.copyContinue, enabled: true) { apply(.continueTap) }
                 ActionButton(type: .Text, label: RecordPageLogic.copyLater, scale: scale, action: { apply(.later) })
                     .frame(maxWidth: .infinity)
@@ -514,11 +514,11 @@ struct RecordPage: View {
             Color.clear.contentShape(Rectangle()).onTapGesture { apply(.dismissMenu) }
             VStack(spacing: 0) {
                 menuRow(RecordPageLogic.copyQuiz) { apply(.quiz) }
-                Rectangle().fill(RecordTone.line).frame(height: 1)
+                Rectangle().fill(QlutchDarkTheme.border(RecordTone.line)).frame(height: 1)
                 menuRow(RecordPageLogic.copyDelete) { apply(.delete) }
             }
             .frame(width: 220)
-            .background(.white, in: RoundedRectangle(cornerRadius: 16))
+            .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16))
             .padding(.top, 64)
             .padding(.trailing, 16)
         }
@@ -534,7 +534,7 @@ struct RecordPage: View {
 
     private func menuRow(_ label: String, onClick: @escaping () -> Void) -> some View {
         Button(action: onClick) {
-            Text(label).font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(RecordTone.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
+            Text(label).font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(QlutchDarkTheme.ink(RecordTone.ink)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
         }
     }
 
@@ -625,7 +625,8 @@ private extension RecordState {
 }
 
 private enum RecordTone {
-    static let page = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    private static let pageLight = Color(red: 246 / 255, green: 248 / 255, blue: 255 / 255)
+    static var page: Color { QlutchDarkTheme.page(pageLight) }
     static let ink = Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
     static let muted = Color(red: 124 / 255, green: 132 / 255, blue: 143 / 255)
     static let slate = Color(red: 100 / 255, green: 116 / 255, blue: 139 / 255)

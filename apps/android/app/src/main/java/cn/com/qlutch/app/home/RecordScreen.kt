@@ -60,7 +60,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val page = Color(0xFFF6F8FF)
+private val pageLight = Color(0xFFF6F8FF)
+private val page: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight
 private val ink = Color(0xFF0F172A)
 private val muted = Color(0xFF7C848F)
 private val slate = Color(0xFF64748B)
@@ -176,10 +178,10 @@ internal fun RecordPage(
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             NavBar(state, { apply(RecordEvent.Back) }, { apply(RecordEvent.OpenMenu) })
             Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(RecordPageLogic.COPY_TITLE, color = ink, fontSize = 20.sp, fontFamily = WelcomeType.notoExtraBold, fontWeight = FontWeight.Bold)
-                Text(RecordPageLogic.packLine(state.packTitle), color = slate, fontSize = 14.sp, fontFamily = WelcomeType.notoRegular)
+                Text(RecordPageLogic.COPY_TITLE, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 20.sp, fontFamily = WelcomeType.notoExtraBold, fontWeight = FontWeight.Bold)
+                Text(RecordPageLogic.packLine(state.packTitle), color = cn.com.qlutch.app.ui.qlutchMuted(slate), fontSize = 14.sp, fontFamily = WelcomeType.notoRegular)
                 if (state.frame == RecordFrame.Permission) {
-                    Text(RecordPageLogic.COPY_HINT, color = muted, fontSize = 16.sp, fontFamily = WelcomeType.notoRegular)
+                    Text(RecordPageLogic.COPY_HINT, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontSize = 16.sp, fontFamily = WelcomeType.notoRegular)
                 }
                 if (RecordPageLogic.showsInsufficient(state)) {
                     Text(
@@ -192,9 +194,9 @@ internal fun RecordPage(
                     )
                 }
                 if (state.frame == RecordFrame.Failed) {
-                    Text(state.notice, color = ink, fontSize = 16.sp, lineHeight = 24.sp, fontFamily = WelcomeType.notoRegular)
+                    Text(state.notice, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, lineHeight = 24.sp, fontFamily = WelcomeType.notoRegular)
                     if (state.denied) {
-                        Text(RecordPageLogic.COPY_SETTINGS, color = slate, fontSize = 14.sp, fontFamily = WelcomeType.notoRegular)
+                        Text(RecordPageLogic.COPY_SETTINGS, color = cn.com.qlutch.app.ui.qlutchMuted(slate), fontSize = 14.sp, fontFamily = WelcomeType.notoRegular)
                     }
                 }
             }
@@ -209,7 +211,7 @@ internal fun RecordPage(
                 title = {
                     Text(
                         RecordPageLogic.COPY_SHEET_TITLE,
-                        color = ink,
+                        color = cn.com.qlutch.app.ui.qlutchInk(ink),
                         fontSize = 17.sp,
                         fontFamily = WelcomeType.notoExtraBold,
                         fontWeight = FontWeight.Bold,
@@ -219,12 +221,12 @@ internal fun RecordPage(
                 },
             ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(RecordPageLogic.permissionCopy(state.packTitle), color = ink, fontSize = 16.sp, lineHeight = 24.sp, fontFamily = WelcomeType.notoRegular)
+                Text(RecordPageLogic.permissionCopy(state.packTitle), color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, lineHeight = 24.sp, fontFamily = WelcomeType.notoRegular)
                 if (state.denied) {
-                    Text(RecordPageLogic.COPY_SETTINGS, color = slate, fontSize = 14.sp, lineHeight = 20.sp, fontFamily = WelcomeType.notoRegular)
+                    Text(RecordPageLogic.COPY_SETTINGS, color = cn.com.qlutch.app.ui.qlutchMuted(slate), fontSize = 14.sp, lineHeight = 20.sp, fontFamily = WelcomeType.notoRegular)
                     Text("去设置打开", color = brand, fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold, modifier = Modifier.noRipple { apply(RecordEvent.Settings) })
                 }
-                Text(RecordPageLogic.COPY_PRIVACY, color = muted, fontSize = 12.sp, fontFamily = WelcomeType.notoRegular, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(RecordPageLogic.COPY_PRIVACY, color = cn.com.qlutch.app.ui.qlutchMuted(muted), fontSize = 12.sp, fontFamily = WelcomeType.notoRegular, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(brand).noRipple { apply(RecordEvent.Continue) }, contentAlignment = Alignment.Center) {
                     Text(RecordPageLogic.COPY_CONTINUE, color = Color.White, fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
                 }
@@ -242,10 +244,10 @@ internal fun RecordPage(
         if (state.menu) {
             Box(Modifier.fillMaxSize().noRipple { apply(RecordEvent.DismissMenu) })
             Column(
-                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 16.dp).width(220.dp).clip(RoundedCornerShape(16.dp)).background(Color.White),
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 16.dp).width(220.dp).clip(RoundedCornerShape(16.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()),
             ) {
                 MenuRow(RecordPageLogic.COPY_QUIZ) { apply(RecordEvent.Quiz) }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(cn.com.qlutch.app.ui.qlutchBorder(line)))
                 MenuRow(RecordPageLogic.COPY_DELETE) { apply(RecordEvent.Delete) }
             }
         }
@@ -266,9 +268,9 @@ private fun NavBar(state: RecordState, onBack: () -> Unit, onMore: () -> Unit) {
                     Text(RecordPageLogic.COPY_SEGMENT, color = Color.White, fontSize = 13.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
                 }
             } else if (state.frame != RecordFrame.Permission) {
-                Text(state.packTitle, color = ink, fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
+                Text(state.packTitle, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
             } else {
-                Text(state.packTitle, color = ink, fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
+                Text(state.packTitle, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 16.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
             }
         }
         if (state.frame == RecordFrame.Permission) {
@@ -285,7 +287,7 @@ private fun Footer(state: RecordState, onEvent: (RecordEvent) -> Unit) {
         when (state.frame) {
             RecordFrame.Capture -> {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White).padding(8.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
@@ -317,7 +319,7 @@ private fun Footer(state: RecordState, onEvent: (RecordEvent) -> Unit) {
             }
             RecordFrame.Insufficient, RecordFrame.Saved -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).border(1.dp, line, RoundedCornerShape(20.dp)))
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(cn.com.qlutch.app.ui.qlutchSurface()).border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(line), RoundedCornerShape(20.dp)))
                     Action(RecordPageLogic.COPY_AGAIN, true, Modifier.weight(1f)) { onEvent(RecordEvent.Again(java.util.UUID.randomUUID().toString())) }
                 }
             }
@@ -344,7 +346,7 @@ private fun Action(label: String, enabled: Boolean, modifier: Modifier = Modifie
 @Composable
 private fun MenuRow(label: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().noRipple(onClick).padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = ink, fontSize = 15.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
+        Text(label, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontSize = 15.sp, fontFamily = WelcomeType.notoSemiBold, fontWeight = FontWeight.SemiBold)
     }
 }
 

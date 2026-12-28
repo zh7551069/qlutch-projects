@@ -120,7 +120,7 @@ struct PublicScrim: View {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion || Date().timeIntervalSince(origin) * 1000 >= PublicSheetSpec.settleMs)) { timeline in
             let elapsed = reduceMotion ? PublicSheetSpec.settleMs : min(PublicSheetSpec.settleMs, timeline.date.timeIntervalSince(origin) * 1000)
             let layer = publicScrimLayerAlpha(elapsedMs: elapsed, reduceMotion: reduceMotion)
-            Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
+            (QlutchDarkTheme.active ? QlutchDarkTheme.scrim : Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255))
                 .opacity(0.4)
                 .opacity(layer)
                 .ignoresSafeArea()
@@ -175,7 +175,7 @@ struct PublicSheet<Content: View>: View {
                 let maxContent = max(0, maxSheet - chrome)
                 let minContent = max(0, (minSheet ?? 0) - chrome)
                 ZStack(alignment: .bottom) {
-                    Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255)
+                    (QlutchDarkTheme.active ? QlutchDarkTheme.scrim : Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255))
                         .opacity(0.4)
                         .opacity(layer)
                         .ignoresSafeArea()
@@ -189,7 +189,7 @@ struct PublicSheet<Content: View>: View {
                     )
                         .frame(width: PublicSheetSpec.width * scale)
                         .padding(.bottom, bottomInset)
-                        .background(Color.white, in: sheetShape(scale))
+                        .background(QlutchDarkTheme.surface(Color.white), in: sheetShape(scale))
                         .clipShape(sheetShape(scale))
                         .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.14), radius: 20 * scale / 2, x: 0, y: -6 * scale)
                         .background(alignment: .center) {
@@ -318,15 +318,15 @@ struct MomentReactionSheet: View {
     var body: some View {
         PublicSheet(
             onDismiss: onDismiss,
-            title: AnyView(Text("添加表情").font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(PublicTone.ink))
+            title: AnyView(Text("添加表情").font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink)))
         ) {
             HStack(spacing: 12 * scale) {
                 ForEach(reactions, id: \.self) { asset in
                     PublicRasterImage(asset: asset)
                         .frame(width: 32 * scale, height: 32 * scale)
                         .frame(width: 48 * scale, height: 48 * scale)
-                        .background(PublicTone.white, in: Capsule())
-                        .overlay(Capsule().stroke(PublicTone.line, lineWidth: 1.5))
+                        .background(QlutchDarkTheme.surface(PublicTone.white), in: Capsule())
+                        .overlay(Capsule().stroke(QlutchDarkTheme.border(PublicTone.line), lineWidth: 1.5))
                         .contentShape(Capsule())
                         .onTapGesture { onPick(asset) }
                 }

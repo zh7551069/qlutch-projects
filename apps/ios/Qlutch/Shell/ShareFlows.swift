@@ -99,7 +99,7 @@ struct ShareActionRow: View {
                 Button { onTap(kind) } label: {
                     VStack(spacing: 8 * scale) {
                         ZStack {
-                            Circle().fill(highlighted ? ShellTone.mintLine : ShellTone.chip)
+                            Circle().fill(highlighted ? ShellTone.mintLine : QlutchDarkTheme.surface(ShellTone.chip))
                             ShareIconMark(
                                 kind: shareGlyph(kind),
                                 tint: highlighted ? .white : ShellTone.ink,
@@ -251,7 +251,7 @@ struct QrCard: View {
                     .scaledToFit()
                     .frame(width: 200 * scale, height: 200 * scale)
             } else {
-                Text("空").font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(ShellTone.muted)
+                Text("空").font(qlutchFont("NotoSansSC-Regular", 14 * scale)).foregroundStyle(Color(red: 91 / 255, green: 97 / 255, blue: 133 / 255))
             }
         }
         .frame(maxWidth: .infinity)
@@ -301,7 +301,7 @@ struct PackShareCard: View {
         .padding(.trailing, 16 * scale)
         .frame(maxWidth: .infinity)
         .frame(height: 76 * scale)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16 * scale))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16 * scale))
         .clipShape(RoundedRectangle(cornerRadius: 16 * scale))
         .overlay(RoundedRectangle(cornerRadius: 16 * scale).strokeBorder(ShellTone.line, lineWidth: 1 * scale))
     }
@@ -328,7 +328,7 @@ struct PackSharePanel: View {
             .padding(.vertical, 8 * scale)
         }
         .padding(12 * scale)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 24 * scale))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 24 * scale))
         .overlay(RoundedRectangle(cornerRadius: 24 * scale).strokeBorder(ShellTone.line, lineWidth: 1 * scale))
         .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.09), radius: 8 * scale, x: 0, y: 0)
         .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.06), radius: 12 * scale, x: 0, y: 2)
@@ -349,7 +349,7 @@ struct SharePersonRow: View {
                 .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
                 .foregroundStyle(ShellTone.ink)
                 .frame(width: 44 * scale, height: 44 * scale)
-                .background(ShellTone.chip, in: Circle())
+                .background(QlutchDarkTheme.surface(ShellTone.chip), in: Circle())
             VStack(alignment: .leading, spacing: 2 * scale) {
                 Text(person.name)
                     .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
@@ -370,7 +370,7 @@ struct SharePersonRow: View {
                     .lineLimit(1)
                     .padding(.horizontal, 18 * scale)
                     .frame(height: 34 * scale)
-                    .background(Color.white, in: Capsule())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
                     .overlay(Capsule().strokeBorder(ShellTone.line, lineWidth: 1.5 * scale))
             }
             .buttonStyle(.plain)
@@ -426,7 +426,7 @@ struct ShareToSheet: View {
                     .foregroundStyle(ShellTone.ink)
                     .padding(.horizontal, 16 * scale)
                     .frame(height: 34 * scale)
-                    .background(Color.white, in: Capsule())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
                     .overlay(Capsule().strokeBorder(ShellTone.line, lineWidth: 1.5 * scale))
                 }
                 .buttonStyle(.plain)
@@ -439,7 +439,7 @@ struct ShareToSheet: View {
                             VStack(spacing: 8 * scale) {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 14 * scale)
-                                        .fill(item.green ? Color(red: 0 / 255, green: 191 / 255, blue: 166 / 255) : ShellTone.chip)
+                                        .fill(item.green ? Color(red: 0 / 255, green: 191 / 255, blue: 166 / 255) : QlutchDarkTheme.surface(ShellTone.chip))
                                     Image(systemName: item.symbol)
                                         .font(.system(size: 24 * scale, weight: .medium))
                                         .foregroundStyle(item.green ? Color.white : ShellTone.ink)
@@ -760,7 +760,7 @@ struct FindFriendsPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, (PublicSheetSpec.padX + 16) * scale)
             .padding(.vertical, 8 * scale)
-            .background(Color(red: 244 / 255, green: 246 / 255, blue: 251 / 255))
+            .background(QlutchDarkTheme.surface(Color(red: 244 / 255, green: 246 / 255, blue: 251 / 255)))
             .padding(.top, 8 * scale)
     }
 
@@ -772,7 +772,7 @@ struct FindFriendsPage: View {
             }
             .padding(.horizontal, 16 * scale)
             .frame(height: 40 * scale)
-            .background(Color.white, in: Capsule())
+            .background(QlutchDarkTheme.surface(Color.white), in: Capsule())
             .overlay(Capsule().strokeBorder(ShellTone.line, lineWidth: 1 * scale))
         }
         .buttonStyle(.plain)

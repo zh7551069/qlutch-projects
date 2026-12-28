@@ -72,13 +72,13 @@ fun PublicReadingLoadingPage(
                 androidx.compose.material3.Text(
                     FlowLogic.WAIT_FOOTNOTE,
                     modifier = Modifier.width(358.dp),
-                    style = qlutchText(16, QlutchTone.slate, WelcomeType.notoSemiBold, FontWeight.SemiBold, lineSp = 22),
+                    style = qlutchText(16, qlutchMuted(QlutchTone.slate), WelcomeType.notoSemiBold, FontWeight.SemiBold, lineSp = 22),
                 )
                 WaitMeter(FlowLogic.waitMeterFraction())
                 if (statusText.isNotEmpty()) {
                     androidx.compose.material3.Text(
                         statusText,
-                        style = qlutchText(13, QlutchTone.footer, WelcomeType.notoRegular, FontWeight.Normal),
+                        style = qlutchText(13, qlutchMuted(QlutchTone.footer), WelcomeType.notoRegular, FontWeight.Normal),
                     )
                 }
             }

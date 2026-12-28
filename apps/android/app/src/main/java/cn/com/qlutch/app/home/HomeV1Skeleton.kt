@@ -25,7 +25,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.com.qlutch.app.ui.SkeletonBlock
 
-private val homeSkeletonPage = Color(0xFFF2F5F7)
+private val homeSkeletonPageLight = Color(0xFFF2F5F7)
+private val homeSkeletonPage: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else homeSkeletonPageLight
 
 /**
  * 首页首屏数据（/v1/home 等）返回前的骨架屏：按首页实际模块与几何占位，

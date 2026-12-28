@@ -109,13 +109,18 @@ import cn.com.qlutch.app.shell.WalletCoinsCenter
  * Scale is computed once from the screen width and passed down.
  */
 
-private val page = Color(0xFFF2F5F7)
-private val ink = Color(0xFF121727)
-private val inkSoft = Color(0xFF131723)
-private val meta = Color(0xFF3C434C)
-private val seeAll = Color(0xFF161925)
-private val placeholder = Color(0xFF6A7483)
-private val paper = Color(0xFFFFFFFF)
+private val ink: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF121727)
+private val inkSoft: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF131723)
+private val meta: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF3C434C)
+private val seeAll: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF161925)
+private val placeholder: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF6A7483)
+private val paper: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFFFFFFFF)
 private val cardShadow = Color(0xFF121727)
 private val lime = Color(0xFFA3E636)
 private val indigo = Color(0xFF818CF8)
@@ -126,8 +131,10 @@ private val badgePurple = Color(0xFF7B3BEA)
 private val fabGround = Color(0xFF10172A)
 private val hairline = Color(0xFFE5E8ED)
 private val dotInk = Color(0xFF121729)
-private val liveTitleInk = Color(0xFF10152B)
-private val liveMetaInk = Color(0xFF6C7580)
+private val liveTitleInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color(0xFF10152B)
+private val liveMetaInk: Color
+    @androidx.compose.runtime.Composable get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.muted else Color(0xFF6C7580)
 private val liveDot = Color(0xFF17A34C)
 private val regular = FontFamily(Font(R.font.noto_sans_sc_regular))
 private val medium = FontFamily(Font(R.font.noto_sans_sc_medium, FontWeight.Medium))
@@ -142,6 +149,8 @@ private const val PACK_MENU_NOTE = "知识包操作只留入口，管理面板�
 private data class V1Slide(val title: String, val meta: String, val image: String, val id: String = "", val percent: Int = 0, val kind: String = "pack", val courseId: String = "", val nodeId: String = "", val sessionId: String = "")
 
 private data class V1Pack(val id: String, val title: String, val meta: String, val bar: Color, val progressPercent: Int)
+
+private val pageLight = Color(0xFFF2F5F7)
 
 @Composable
 internal fun HomeV1Screen(
@@ -281,7 +290,7 @@ internal fun HomeV1Screen(
     }
     val coins = if (view.origin == HomeRules.ORIGIN_SERVER && view.coins != HomeRules.PLACEHOLDER) view.coins else HomeV1Spec.COIN_PLACEHOLDER
     val streak = remember(accessToken) { SavedStreak.read(context, accessToken) }
-    Box(Modifier.fillMaxSize().background(page)) {
+    Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight)) {
         val scroll = rememberScrollState()
         Box(
             Modifier
@@ -512,7 +521,7 @@ internal fun HomeV1Screen(
             Modifier
                 .align(Alignment.TopCenter)
                 .width(d(HomeV1Spec.WIDTH))
-                .background(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f))))
+                .background(Brush.verticalGradient(listOf(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight, (if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight).copy(alpha = 0f))))
                 .padding(bottom = d(10f)),
         ) {
             TopBand(scale, coins, streak, onMenu = { drawer = true }, onOpenStreakCalendar = onOpenStreakCalendar, onOpenShop = onOpenShop)
@@ -549,7 +558,7 @@ internal fun HomeV1Screen(
                                 Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
-                                    .background(PublicTone.ghost),
+                                    .background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 PublicIconMark(PublicIcon.Share, Modifier.size(d(20f)))
@@ -565,7 +574,7 @@ internal fun HomeV1Screen(
                                 Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
-                                    .background(PublicTone.ghost),
+                                    .background(cn.com.qlutch.app.ui.qlutchSurface(PublicTone.ghost)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 PublicIconMark(PublicIcon.Settings, Modifier.size(d(20f)))
@@ -624,7 +633,7 @@ internal fun HomeV1Screen(
         }
         val digging = mining
         if (digging != null) {
-            Box(Modifier.fillMaxSize().background(page)) {
+            Box(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else pageLight)) {
                 WaitScreen(
                     jobId = digging.jobId,
                     generation = digging.generation,
@@ -1088,7 +1097,7 @@ private fun MenuDots(modifier: Modifier) {
 
 @Composable
 private fun PlusMark(modifier: Modifier) {
-    Canvas(modifier) { drawPhosphor(PhosphorIcon.Plus, dotInk) }
+    Canvas(modifier) { drawPhosphor(PhosphorIcon.Plus, if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else dotInk) }
 }
 
 @Composable

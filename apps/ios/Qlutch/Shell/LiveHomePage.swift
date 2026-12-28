@@ -139,7 +139,7 @@ struct LiveHomePage: View {
             ShellPrimaryButton(label: LiveHomeRules.startChallenge, icon: AnyView(PublicRasterImage(asset: .joystick))) { TopToastCenter.shared.showCapsule(ShellCopy.pending) }
         }
         .padding(16)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .padding(.horizontal, 16)
     }
@@ -153,7 +153,7 @@ struct LiveHomePage: View {
                         PublicIconMark(icon: .Refresh, tint: ShellTone.ink)
                             .frame(width: 21.3, height: 21.3)
                             .frame(width: 32, height: 32)
-                            .background(Color.white)
+                            .background(QlutchDarkTheme.surface(Color.white))
                             .clipShape(Circle())
                             .overlay(Circle().stroke(ShellTone.line, lineWidth: 1.5))
                     }
@@ -228,7 +228,7 @@ struct LiveHomePage: View {
                                 .foregroundStyle(ShellTone.ink)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 35)
-                                .background(Color.white)
+                                .background(QlutchDarkTheme.surface(Color.white))
                                 .clipShape(Capsule())
                                 .overlay(Capsule().stroke(ShellTone.line, lineWidth: 1.5))
                                 .buttonStyle(.plain)
@@ -237,7 +237,7 @@ struct LiveHomePage: View {
                         .padding(.top, 13)
                         .padding(.bottom, 14)
                         .frame(width: cardW, alignment: .leading)
-                        .background(Color.white)
+                        .background(QlutchDarkTheme.surface(Color.white))
                         .clipShape(RoundedRectangle(cornerRadius: 20))
                     }
                 }
@@ -260,17 +260,17 @@ struct LiveHomePage: View {
                         ShellAsset(name: art).frame(width: 28, height: 28)
                     }
                     ShellAsset(name: LiveHomeRules.portrait(row.name), crop: true).frame(width: 40, height: 40).clipShape(Circle())
-                    Text(row.name).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(ShellTone.ink)
+                    Text(row.name).font(qlutchFont("NotoSansSC-SemiBold", 15)).foregroundStyle(row.selfRow ? Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255) : ShellTone.ink)
                     Spacer()
                     Text(LiveHomeRules.experienceText())
                         .font(qlutchFont("NotoSansSC-SemiBold", 12))
                         .foregroundStyle(row.selfRow ? Color.white : ShellTone.ink)
                         .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(row.selfRow ? ShellTone.mintLine : ShellTone.chip)
+                        .background(row.selfRow ? ShellTone.mintLine : QlutchDarkTheme.surface(ShellTone.chip))
                         .clipShape(Capsule())
                 }
                 .padding(12)
-                .background(row.selfRow ? ShellTone.mint : Color.white)
+                .background(row.selfRow ? ShellTone.mint : QlutchDarkTheme.surface(Color.white))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             ShellSecondaryButton(label: "查找好友") { ShareFlowCenter.shared.openFind() }
@@ -307,7 +307,7 @@ struct LiveHomePage: View {
             }
             .frame(maxWidth: .infinity)
             .padding(16)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             Button { TopToastCenter.shared.showCapsule(ShellCopy.pending) } label: {
                 HStack {
@@ -319,7 +319,7 @@ struct LiveHomePage: View {
                     Spacer()
                 }
                 .padding(14)
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }.buttonStyle(.plain)
         }
@@ -338,7 +338,7 @@ struct LiveHomePage: View {
                 Text("›").foregroundStyle(ShellTone.muted)
             }
             .padding(14)
-            .background(Color.white)
+            .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)

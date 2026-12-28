@@ -65,13 +65,13 @@ internal fun ExplainAction(
     selected: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val border = if (selected) Color(0xFF6C5CE7) else Color(0xFFE0E5F2)
+    val border = if (selected) Color(0xFF6C5CE7) else cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F2))
     val borderWidth = if (selected) 1.5f else 1f
     Row(
         modifier
             .height((48f * scale).dp)
             .clip(RoundedCornerShape((16f * scale).dp))
-            .background(if (selected) Color(0xFFECE9FF) else Color.White)
+            .background(if (selected) Color(0xFFECE9FF) else cn.com.qlutch.app.ui.qlutchSurface())
             .border((borderWidth * scale).dp, border, RoundedCornerShape((16f * scale).dp))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy((6f * scale).dp, Alignment.CenterHorizontally),
@@ -80,7 +80,7 @@ internal fun ExplainAction(
         ExplainMark(glyph, Modifier.size((16f * scale).dp))
         Text(
             label,
-            color = if (selected) Color(0xFF6C5CE7) else Color(0xFF20244A),
+            color = if (selected) Color(0xFF6C5CE7) else cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)),
             fontSize = (13f * scale).sp,
             fontFamily = explainSemi,
         )

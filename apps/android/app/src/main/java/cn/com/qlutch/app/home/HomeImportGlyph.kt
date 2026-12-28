@@ -22,12 +22,12 @@ internal object HomeImportGlyph {
 internal enum class HomeQuickIcon { File, Photo, More }
 
 @Composable
-internal fun HomeImportPlusMark(modifier: Modifier = Modifier, tint: Color = PublicTone.navy) {
+internal fun HomeImportPlusMark(modifier: Modifier = Modifier, tint: Color = cn.com.qlutch.app.ui.qlutchInk(PublicTone.navy)) {
     Canvas(modifier) { drawPhosphor(PhosphorIcon.Plus, tint) }
 }
 
 @Composable
-internal fun HomeQuickIconMark(kind: HomeQuickIcon, modifier: Modifier = Modifier, tint: Color = PublicTone.navy) {
+internal fun HomeQuickIconMark(kind: HomeQuickIcon, modifier: Modifier = Modifier, tint: Color = cn.com.qlutch.app.ui.qlutchInk(PublicTone.navy)) {
     val icon = when (kind) {
         HomeQuickIcon.File -> PhosphorIcon.TrayArrowUp
         HomeQuickIcon.Photo -> PhosphorIcon.Camera

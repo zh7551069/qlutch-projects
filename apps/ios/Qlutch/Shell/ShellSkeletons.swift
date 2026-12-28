@@ -58,7 +58,7 @@ struct LiveHomeSkeleton: View {
             SkeletonBlock(cornerRadius: 26).frame(height: 52).frame(maxWidth: .infinity)
         }
         .padding(16)
-        .background(Color.white)
+        .background(QlutchDarkTheme.surface(Color.white))
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .padding(.horizontal, 16)
     }
@@ -98,7 +98,7 @@ struct LiveHomeSkeleton: View {
                         .padding(.top, 13)
                         .padding(.bottom, 14)
                         .frame(width: 200)
-                        .background(Color.white)
+                        .background(QlutchDarkTheme.surface(Color.white))
                         .clipShape(RoundedRectangle(cornerRadius: 20))
                     }
                 }
@@ -124,7 +124,7 @@ struct LiveHomeSkeleton: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(Color.white)
+                .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .padding(.vertical, 4)
             }
@@ -185,7 +185,7 @@ struct PackHomeSkeleton: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(height: 78)
-                    .background(Color.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: 24))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 5)
@@ -210,7 +210,7 @@ struct PackHomeSkeleton: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(height: 94)
-                    .background(Color.white)
+                    .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 5)
@@ -281,7 +281,7 @@ struct MeTabSkeleton: View {
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .frame(height: 132, alignment: .topLeading)
-                        .background(Color.white)
+                        .background(QlutchDarkTheme.surface(Color.white))
                         .clipShape(RoundedRectangle(cornerRadius: 18))
                     }
                 }

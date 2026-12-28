@@ -52,7 +52,7 @@ internal fun StreakReminderPage(
     onContinue: () -> Unit,
     onShare: () -> Unit = {},
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)) {
         val scale = publicContentScale(maxWidth.value)
         fun d(px: Float) = designDp(px, scale)
         Column(
@@ -61,14 +61,14 @@ internal fun StreakReminderPage(
         ) {
             Text(
                 text = streakCount.toString() + " 天连胜！",
-                color = Color(0xFF0F172A),
+                color = qlutchInk(Color(0xFF0F172A)),
                 fontSize = (34f * scale).sp,
                 fontWeight = FontWeight.ExtraBold,
             )
             Spacer(Modifier.height(d(16f)))
             Image(painterResource(StreakTier.drawable(tier)), null, Modifier.size(d(56f)), contentScale = ContentScale.Fit)
             Spacer(Modifier.height(d(8f)))
-            Text(StreakTier.zh(tier), color = Color(0xFF0F172A), fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
+            Text(StreakTier.zh(tier), color = qlutchInk(Color(0xFF0F172A)), fontSize = (15f * scale).sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(d(20f)))
             StreakJumpAnimation(scale)
             Spacer(Modifier.height(d(20f)))

@@ -231,7 +231,7 @@ internal fun MaterialsLibraryPane(
         Modifier.fillMaxWidth().padding(start = bridgeDp(16f, scale), end = bridgeDp(16f, scale), top = bridgeDp(16f, scale), bottom = bridgeDp(128f, scale)),
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
-        if (loadFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
+        if (loadFailed) Text("加载失败", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)), fontSize = bridgeSp(14f, scale))
         if (screen == "delete" || screen == "move") {
             cardItems.forEach { card ->
                 val on = card.id in selected
@@ -244,7 +244,7 @@ internal fun MaterialsLibraryPane(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BridgeCircleButton(scale, "back", 46f) { screen = "home" }
                     Spacer(Modifier.width(bridgeDp(8f, scale)))
-                    Text("题卡", color = Color(0xFF081024), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
+                    Text("题卡", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF081024)), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
                 }
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).bridgeCard(scale, 25f).padding(horizontal = bridgeDp(16f, scale)),
@@ -256,15 +256,15 @@ internal fun MaterialsLibraryPane(
                         query,
                         { query = it },
                         modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF101628), fontSize = bridgeSp(16f, scale)),
+                        textStyle = androidx.compose.ui.text.TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(16f, scale)),
                         decorationBox = { inner ->
-                            if (query.isBlank()) Text("搜索题卡…", color = Color(0xFF69778B), fontSize = bridgeSp(16f, scale))
+                            if (query.isBlank()) Text("搜索题卡…", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF69778B)), fontSize = bridgeSp(16f, scale))
                             inner()
                         },
                     )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("题卡 (" + cardItems.size + ")", color = Color(0xFF101628), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text("题卡 (" + cardItems.size + ")", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     BridgeImage("sort", Modifier.size(bridgeDp(18f, scale)))
                 }
                 cardItems.filter { query.isBlank() || it.title.contains(query) }.forEach { card ->
@@ -279,12 +279,12 @@ internal fun MaterialsLibraryPane(
                         BridgeCircleButton(scale, "more", 42f) { noteMenu = true }
                     }
                 }
-                Text(note?.filename?.takeIf { it.isNotBlank() } ?: packTitle, color = Color(0xFF040A1B), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
-                Text(noteText, color = Color(0xFF060A16), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium)
+                Text(note?.filename?.takeIf { it.isNotBlank() } ?: packTitle, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF040A1B)), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
+                Text(noteText, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF060A16)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
                     if (recordState == "idle") {
                         Box(
-                            Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(Color.White).clickable {
+                            Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                 val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
                                 if (granted) {
                                     if (NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
@@ -298,16 +298,16 @@ internal fun MaterialsLibraryPane(
                         ) { BridgeImage("mic", Modifier.size(bridgeDp(24f, scale))) }
                     }
                     Row(
-                        Modifier.weight(1f).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0F172A)).clickable { onOpenCourse("") },
+                        Modifier.weight(1f).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0F172A)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(25f, scale))) else Modifier).clickable { onOpenCourse("") },
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BridgeImage("study-gamepad", Modifier.size(bridgeDp(28f, scale)))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
-                        Text("开始学习", color = Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+                        Text("开始学习", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
                     }
                     Box(
-                        Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(Color.White).clickable {
+                        Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                             val id = note?.material_id ?: return@clickable
                             scope.launch {
                                 val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/$id/polish", accessToken, "{}") }
@@ -320,7 +320,7 @@ internal fun MaterialsLibraryPane(
                 }
                 if (recordState != "idle") {
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color.White).padding(bridgeDp(6f, scale)),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(16f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(bridgeDp(6f, scale)),
                     ) {
                         Column(
                             Modifier.fillMaxWidth().height(bridgeDp(108f, scale)).clip(RoundedCornerShape(bridgeDp(28f, scale))).background(Color(0xFF0F172A)).padding(bridgeDp(10f, scale)),
@@ -328,24 +328,24 @@ internal fun MaterialsLibraryPane(
                         ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 if (recordState == "paused") {
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                         NoteRecorder.resume()
                                         recordState = "recording"
                                     }, contentAlignment = Alignment.Center) { BridgeImage("mic", Modifier.size(bridgeDp(20f, scale))) }
                                     Spacer(Modifier.width(bridgeDp(10f, scale)))
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                         NoteRecorder.discard()
                                         recordSeconds = 0
                                         recordState = "idle"
                                     }, contentAlignment = Alignment.Center) { BridgeImage("trash", Modifier.size(bridgeDp(20f, scale))) }
                                 } else {
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                         NoteRecorder.pause()
                                         recordState = "paused"
                                     }, contentAlignment = Alignment.Center) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(4f, scale))) {
-                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(Color(0xFF0F172A)))
-                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(Color(0xFF0F172A)))
+                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A))))
+                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A))))
                                         }
                                     }
                                 }
@@ -359,7 +359,7 @@ internal fun MaterialsLibraryPane(
                                 Text(String.format("%02d:%02d", recordSeconds / 60, recordSeconds % 60), color = Color.White, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
                             }
                             Box(
-                                Modifier.fillMaxWidth().height(bridgeDp(46f, scale)).clip(RoundedCornerShape(bridgeDp(23f, scale))).background(if (recordState == "paused") Color.White else Color(0xFFE5E7EB)).clickable(enabled = recordState == "paused") {
+                                Modifier.fillMaxWidth().height(bridgeDp(46f, scale)).clip(RoundedCornerShape(bridgeDp(23f, scale))).background(if (recordState == "paused") { if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White } else Color(0xFFE5E7EB)).then(if (recordState == "paused" && cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.border, RoundedCornerShape(bridgeDp(23f, scale))) else Modifier).clickable(enabled = recordState == "paused") {
                                     val noteId = note?.material_id ?: return@clickable
                                     NoteRecorder.stop()
                                     val file = NoteRecorder.file ?: return@clickable
@@ -380,7 +380,7 @@ internal fun MaterialsLibraryPane(
                                 },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("生成笔记", color = if (recordState == "paused") Color(0xFF0F172A) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+                                Text("生成笔记", color = if (recordState == "paused") cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -428,7 +428,7 @@ internal fun MaterialsLibraryPane(
                             ) {
                                 BridgeImage("subdeck-cap", Modifier.width(bridgeDp(20f, scale)).height(bridgeDp(28f, scale)))
                                 Spacer(Modifier.width(bridgeDp(12f, scale)))
-                                Text(deck.title, modifier = Modifier.weight(1f).clickable { onOpenPack(deck.id) }, color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                                Text(deck.title, modifier = Modifier.weight(1f).clickable { onOpenPack(deck.id) }, color = cn.com.qlutch.app.ui.qlutchInk(BridgeInk), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                                 Box(Modifier.size(bridgeDp(24f, scale)).clickable { menuDeck = deck }, contentAlignment = Alignment.Center) {
                                     BridgeImage("more", Modifier.size(bridgeDp(18f, scale)))
                                 }
@@ -449,7 +449,7 @@ internal fun MaterialsLibraryPane(
                         ) {
                             BridgeImage("gamepad", Modifier.size(bridgeDp(26f, scale)))
                             Spacer(Modifier.width(bridgeDp(8f, scale)))
-                            Text("学习收藏题卡", color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                            Text("学习收藏题卡", color = cn.com.qlutch.app.ui.qlutchInk(BridgeInk), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                         }
                     }
                     if (cardItems.isNotEmpty()) {
@@ -461,7 +461,7 @@ internal fun MaterialsLibraryPane(
                                     Modifier.height(bridgeDp(40f, scale)).bridgeCard(scale, 20f).clickable { screen = "cards" }.padding(horizontal = bridgeDp(22f, scale)),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text("查看全部", color = BridgeInk, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold)
+                                    Text("查看全部", color = cn.com.qlutch.app.ui.qlutchInk(BridgeInk), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -481,9 +481,9 @@ internal fun MaterialsLibraryPane(
                                         }
                                     }.padding(bridgeDp(13f, scale)),
                                 ) {
-                                    Text(item.filename?.takeIf { it.isNotBlank() } ?: "未命名", color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Text(item.filename?.takeIf { it.isNotBlank() } ?: "未命名", color = cn.com.qlutch.app.ui.qlutchInk(BridgeInk), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     Spacer(Modifier.height(bridgeDp(8f, scale)))
-                                    Text(noteBodies[item.material_id].orEmpty(), color = Color(0xFF4F6077), fontSize = bridgeSp(12f, scale), maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Text(noteBodies[item.material_id].orEmpty(), color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF4F6077)), fontSize = bridgeSp(12f, scale), maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -497,7 +497,7 @@ internal fun MaterialsLibraryPane(
                                 ) {
                                     ImportThumb(item, accessToken, scale)
                                     Spacer(Modifier.height(bridgeDp(10f, scale)))
-                                    Text(item.filename?.takeIf { it.isNotBlank() } ?: item.content_type, color = Color(0xFF1F242E), fontSize = bridgeSp(16f, scale), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Text(item.filename?.takeIf { it.isNotBlank() } ?: item.content_type, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1F242E)), fontSize = bridgeSp(16f, scale), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -511,7 +511,7 @@ internal fun MaterialsLibraryPane(
                                 ) {
                                     BridgeImage("lesson-cover", Modifier.fillMaxWidth().height(bridgeDp(118f, scale)).clip(RoundedCornerShape(bridgeDp(16f, scale))))
                                     Spacer(Modifier.height(bridgeDp(10f, scale)))
-                                    Text(lesson.title.ifBlank { "未命名" }, color = BridgeInk, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Text(lesson.title.ifBlank { "未命名" }, color = cn.com.qlutch.app.ui.qlutchInk(BridgeInk), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -615,14 +615,14 @@ internal fun MaterialsLibraryPane(
             }
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.BottomCenter) {
                 Column(
-                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || screen == "move" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White)).verticalScroll(rememberScrollState()),
+                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || screen == "move" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
             if (screen == "edit") {
                 val current = edit
                 val dirty = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct) && editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -630,9 +630,9 @@ internal fun MaterialsLibraryPane(
                             val changed = current != null && (editStem != current.stem || editOptions != current.options || editCorrect != current.correct)
                             if (changed) confirmExitEdit = true else screen = "home"
                         }
-                        Text("编辑题卡", modifier = Modifier.weight(1f), color = Color.Black, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text("编辑题卡", modifier = Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Color.Black), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Box(
-                            Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(Color.White).clickable(enabled = dirty) {
+                            Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable(enabled = dirty) {
                                 val saved = edit ?: return@clickable
                                 scope.launch {
                                     val payload = JSONObject().put("card_type", saved.type).put("stem", editStem)
@@ -651,32 +651,32 @@ internal fun MaterialsLibraryPane(
                     }
                     if (current?.type == "single_choice") {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = bridgeDp(20f, scale)).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFFF1F4F9)).padding(bridgeDp(5f, scale)),
+                            Modifier.fillMaxWidth().padding(horizontal = bridgeDp(20f, scale)).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF1F4F9))).padding(bridgeDp(5f, scale)),
                         ) {
                             listOf("text" to "文本题", "choice" to "选择题").forEach { (mode, label) ->
                                 val on = editMode == mode
                                 Box(
-                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(bridgeDp(20f, scale))).background(if (on) Color.White else Color.Transparent).clickable { editMode = mode },
+                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(bridgeDp(20f, scale))).background(if (on) cn.com.qlutch.app.ui.qlutchSurface(Color.White) else Color.Transparent).clickable { editMode = mode },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(label, color = if (on) Color(0xFF161E2E) else Color(0xFF738094), fontSize = bridgeSp(14f, scale), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                                    Text(label, color = if (on) cn.com.qlutch.app.ui.qlutchInk(Color(0xFF161E2E)) else Color(0xFF738094), fontSize = bridgeSp(14f, scale), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
                                 }
                             }
                         }
                     }
-                    Text("正面", color = Color(0xFF0F2034), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
-                    BasicTextField(editStem, { editStem = it }, textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF080C16), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth().padding(vertical = bridgeDp(8f, scale)))
-                    Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(Color(0xFFE8EBEF)))
-                    Text("背面", color = Color(0xFF0F2034), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
+                    Text("正面", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F2034)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
+                    BasicTextField(editStem, { editStem = it }, textStyle = androidx.compose.ui.text.TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF080C16)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth().padding(vertical = bridgeDp(8f, scale)))
+                    Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE8EBEF))))
+                    Text("背面", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F2034)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.SemiBold)
                     if (current?.type == "single_choice" && editMode == "text") {
                         val correctId = editCorrect.firstOrNull()
                         val back = editOptions.firstOrNull { it.first == correctId }?.second ?: ""
                         BasicTextField(back, { value ->
                             editOptions = editOptions.map { if (it.first == correctId) it.first to value else it }
-                        }, textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF080C16), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth().padding(vertical = bridgeDp(8f, scale)))
+                        }, textStyle = androidx.compose.ui.text.TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF080C16)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth().padding(vertical = bridgeDp(8f, scale)))
                     } else if (current?.type == "true_false") {
                         Row(
-                            Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(12f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(12f, scale))).padding(bridgeDp(2f, scale)),
+                            Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(12f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F0)), RoundedCornerShape(bridgeDp(12f, scale))).padding(bridgeDp(2f, scale)),
                         ) {
                             editOptions.forEach { option ->
                                 val on = option.first in editCorrect
@@ -684,20 +684,20 @@ internal fun MaterialsLibraryPane(
                                     Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(bridgeDp(10f, scale))).background(if (on) Color(0xFFDBE8FC) else Color.Transparent).clickable { editCorrect = listOf(option.first) },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(option.second, color = if (on) Color(0xFF2959D6) else Color(0xFF59667A), fontSize = bridgeSp(16f, scale), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                                    Text(option.second, color = if (on) Color(0xFF2959D6) else cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF59667A)), fontSize = bridgeSp(16f, scale), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
                                 }
                             }
                         }
                     } else if (current?.type == "multiple_choice") {
                         val apply = editOptions.filter { it.first in editCorrect }
                         val deny = editOptions.filter { it.first !in editCorrect }
-                        Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
-                            Text("适用 (" + apply.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                        Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFEDF0F7))).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
+                            Text("适用 (" + apply.size + ")", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1A2133)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                         }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5EBF2)), RoundedCornerShape(bridgeDp(18f, scale)))) {
                             apply.forEach { option ->
                                 Row(Modifier.fillMaxWidth().padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)), verticalAlignment = Alignment.CenterVertically) {
-                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF292E3D), fontSize = bridgeSp(15f, scale)))
+                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF292E3D)), fontSize = bridgeSp(15f, scale)))
                                     BridgeImage("minus", Modifier.size(bridgeDp(22f, scale)).clickable(enabled = editOptions.size > 2) {
                                         editOptions = editOptions.filter { it.first != option.first }
                                         editCorrect = editCorrect.filter { it != option.first }
@@ -707,18 +707,18 @@ internal fun MaterialsLibraryPane(
                         }
                         val canAdd = editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
                         Box(
-                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (canAdd) Color.White else Color(0xFFE5EBF2)).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
+                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (canAdd) cn.com.qlutch.app.ui.qlutchSurface() else cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5EBF2))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F0)), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
                                 editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
                             },
                             contentAlignment = Alignment.Center,
-                        ) { Text("添加选项", color = if (canAdd) Color(0xFF141A29) else Color(0xFF738094), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
-                        Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
-                            Text("不适用 (" + deny.size + ")", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                        ) { Text("添加选项", color = if (canAdd) cn.com.qlutch.app.ui.qlutchInk(Color(0xFF141A29)) else Color(0xFF738094), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
+                        Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(16f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFEDF0F7))).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
+                            Text("不适用 (" + deny.size + ")", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1A2133)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                         }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5EBF2)), RoundedCornerShape(bridgeDp(18f, scale)))) {
                             deny.forEach { option ->
                                 Row(Modifier.fillMaxWidth().padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)), verticalAlignment = Alignment.CenterVertically) {
-                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFF292E3D), fontSize = bridgeSp(15f, scale)))
+                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF292E3D)), fontSize = bridgeSp(15f, scale)))
                                     BridgeImage("minus", Modifier.size(bridgeDp(22f, scale)).clickable(enabled = editOptions.size > 2) {
                                         editOptions = editOptions.filter { it.first != option.first }
                                     })
@@ -729,18 +729,18 @@ internal fun MaterialsLibraryPane(
                         val correctId = editCorrect.firstOrNull()
                         val back = editOptions.firstOrNull { it.first == correctId }?.second ?: ""
                         if (current?.type == "single_choice") {
-                            Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(17f, scale))).background(Color(0xFFEDF0F7)).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
-                                Text(editOptions.size.toString() + " 个选项", color = Color(0xFF1A2133), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                            Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(bridgeDp(17f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFEDF0F7))).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(6f, scale))) {
+                                Text(editOptions.size.toString() + " 个选项", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1A2133)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                             }
                         }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), Color(0xFFE5EBF2), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE5EBF2)), RoundedCornerShape(bridgeDp(18f, scale)))) {
                             editOptions.forEach { option ->
                                 val on = option.first in editCorrect
                                 Row(
-                                    Modifier.fillMaxWidth().background(if (on) Color(0xFFDFF6E8) else Color.White).padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)),
+                                    Modifier.fillMaxWidth().background(if (on) Color(0xFFDFF6E8) else cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(14f, scale), vertical = bridgeDp(12f, scale)),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = if (on) Color(0xFF387A57) else Color(0xFF2E3342), fontSize = bridgeSp(15f, scale)))
+                                    BasicTextField(option.second, { value -> editOptions = editOptions.map { if (it.first == option.first) it.first to value else it } }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(color = if (on) Color(0xFF387A57) else cn.com.qlutch.app.ui.qlutchInk(Color(0xFF2E3342)), fontSize = bridgeSp(15f, scale)))
                                     if (on) BridgeImage("check-circle", Modifier.size(bridgeDp(22f, scale)))
                                     else BridgeImage("minus", Modifier.size(bridgeDp(22f, scale)).clickable(enabled = editOptions.size > 2) {
                                         editOptions = editOptions.filter { it.first != option.first }
@@ -751,11 +751,11 @@ internal fun MaterialsLibraryPane(
                         }
                         val canAdd = editStem.isNotBlank() && editOptions.all { it.second.isNotBlank() }
                         Box(
-                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E5F0), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
+                            Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E5F0)), RoundedCornerShape(bridgeDp(25f, scale))).clickable(enabled = canAdd) {
                                 editOptions = editOptions + (("opt_" + (editOptions.size + 1)) to "")
                             },
                             contentAlignment = Alignment.Center,
-                        ) { Text("添加选项", color = if (canAdd) Color(0xFF141A29) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
+                        ) { Text("添加选项", color = if (canAdd) cn.com.qlutch.app.ui.qlutchInk(Color(0xFF141A29)) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold) }
                         if (back.isBlank()) Spacer(Modifier.height(0.dp))
                     }
                 }
@@ -763,17 +763,17 @@ internal fun MaterialsLibraryPane(
             if (screen == "move-target") {
                 BridgeSheetHeader("选择卡组", scale, { screen = "home"; selected = emptySet() })
                 Row(
-                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
                     Spacer(Modifier.width(bridgeDp(10f, scale)))
-                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF000007)), decorationBox = { inner ->
-                        if (deckQuery.isBlank()) Text("搜索我的卡组", color = Color(0xFF4E6078), fontSize = bridgeSp(16f, scale))
+                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000007))), decorationBox = { inner ->
+                        if (deckQuery.isBlank()) Text("搜索我的卡组", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF4E6078)), fontSize = bridgeSp(16f, scale))
                         inner()
                     })
                 }
-                Text("正在移动 " + selected.size + " 张", color = Color(0xFF5C6878), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
+                Text("正在移动 " + selected.size + " 张", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5C6878)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 decks.filter { it.id != packId && (deckQuery.isBlank() || it.title.contains(deckQuery)) }.forEach { deck ->
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
@@ -793,29 +793,29 @@ internal fun MaterialsLibraryPane(
                             Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFB933C)))
                         }
                         Spacer(Modifier.width(bridgeDp(16f, scale)))
-                        Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                        Text(deck.title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000006)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     }
                 }
             }
             if (screen == "pick-parent") {
                 BridgeSheetHeader("选择卡组", scale, { screen = "subdeck" })
                 Row(
-                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(Color.White).border(bridgeDp(1f, scale), Color(0xFFECEDF0), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
                     Spacer(Modifier.width(bridgeDp(10f, scale)))
-                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), decorationBox = { inner ->
-                        if (deckQuery.isBlank()) Text("搜索我的卡组", color = Color(0xFF6B798D), fontSize = bridgeSp(16f, scale))
+                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))), decorationBox = { inner ->
+                        if (deckQuery.isBlank()) Text("搜索我的卡组", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF6B798D)), fontSize = bridgeSp(16f, scale))
                         inner()
                     })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BridgeImage("folder-plus", Modifier.size(bridgeDp(18f, scale)))
                     Spacer(Modifier.width(bridgeDp(12f, scale)))
-                    Text("我的卡组", color = Color(0xFF000007), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text("我的卡组", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000007)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                 }
-                if (deckPickFailed) Text("加载失败", color = Color(0xFF0F172A), fontSize = bridgeSp(14f, scale))
+                if (deckPickFailed) Text("加载失败", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)), fontSize = bridgeSp(14f, scale))
                 else decks.filter { deckQuery.isBlank() || it.title.contains(deckQuery) }.forEach { deck ->
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
@@ -831,18 +831,18 @@ internal fun MaterialsLibraryPane(
                             Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFB933C)))
                         }
                         Spacer(Modifier.width(bridgeDp(16f, scale)))
-                        Text(deck.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                        Text(deck.title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000006)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     }
                 }
             }
             if (screen == "subdeck") {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
                     BridgeSheetHeader("添加子卡组", scale, { screen = "home" })
                     Row(
-                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).border(bridgeDp(1f, scale), Color(0xFFDBE0E8), RoundedCornerShape(bridgeDp(20f, scale))).clickable {
+                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFDBE0E8)), RoundedCornerShape(bridgeDp(20f, scale))).clickable {
                             screen = "pick-parent"
                             scope.launch {
                                 val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/catalog/mine", accessToken) }
@@ -857,19 +857,19 @@ internal fun MaterialsLibraryPane(
                         }.padding(horizontal = bridgeDp(16f, scale)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("位于：", color = Color(0xFF737A8C), fontSize = bridgeSp(15f, scale))
+                        Text("位于：", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737A8C)), fontSize = bridgeSp(15f, scale))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
                         Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFA943D)))
                         Spacer(Modifier.width(bridgeDp(8f, scale)))
-                        Text(parentTitle, modifier = Modifier.weight(1f), color = Color(0xFF121726), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(parentTitle, modifier = Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726)), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, maxLines = 1)
                         BridgeImage("caret-down", Modifier.size(bridgeDp(16f, scale)))
                     }
-                    Text("卡组名称", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                    Text("卡组名称", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1F2433)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                     BasicTextField(
                         subdeckName,
                         { subdeckName = it },
-                        modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = Color(0xFF121726)),
+                        modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))),
                         decorationBox = { inner ->
                             if (subdeckName.isBlank()) Text("例如：酶", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
                             inner()
@@ -879,7 +879,8 @@ internal fun MaterialsLibraryPane(
                         BasicTextField(
                             value,
                             { next -> extraNames = extraNames.toMutableList().also { it[index] = next } },
-                            modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))),
+                            modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)),
                             decorationBox = { inner ->
                                 if (value.isBlank()) Text("例如：酶", color = Color(0xFF9EA6B2), fontSize = bridgeSp(16f, scale))
                                 inner()
@@ -890,9 +891,9 @@ internal fun MaterialsLibraryPane(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("plus", Modifier.size(bridgeDp(14f, scale)))
                         Spacer(Modifier.width(bridgeDp(4f, scale)))
-                        Text("再添加一个", color = if (anotherOn) Color(0xFF627088) else Color(0xFFB0B4BA), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(enabled = anotherOn) { extraNames = extraNames + "" })
+                        Text("再添加一个", color = if (anotherOn) cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF627088)) else Color(0xFFB0B4BA), fontSize = bridgeSp(15f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(enabled = anotherOn) { extraNames = extraNames + "" })
                     }
-                    Text("颜色", color = Color(0xFF1F2433), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
+                    Text("颜色", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF1F2433)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
                         listOf(0xFFFB933C, 0xFFFBBF23, 0xFFA3E636, 0xFF2DD4C0, 0xFF38BDF8, 0xFF818CF8, 0xFFC085FD, 0xFFF472B6).forEachIndexed { index, swatch ->
                             Box(Modifier.size(bridgeDp(56f, scale)).clickable { subdeckColour = index }, contentAlignment = Alignment.Center) {
@@ -942,23 +943,23 @@ internal fun MaterialsLibraryPane(
                 }
             }
     deckEdit?.let { deck ->
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)), verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
             BridgeSheetHeader("编辑", scale, { deckEdit = null })
-            BasicTextField(deckEditName, { deckEditName = it }, modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), Color(0xFFE0E3E8), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
-            Box(Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(Color(0xFF0B1220)).clickable {
+            BasicTextField(deckEditName, { deckEditName = it }, textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))), modifier = Modifier.fillMaxWidth().height(bridgeDp(48f, scale)).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE0E3E8)), RoundedCornerShape(bridgeDp(24f, scale))).padding(horizontal = bridgeDp(20f, scale), vertical = bridgeDp(12f, scale)))
+            Box(Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0B1220)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(25f, scale))) else Modifier).clickable {
                 scope.launch {
                     val body = JSONObject().put("title", deckEditName.trim()).toString()
                     val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("PATCH", "/v1/knowledge/packs/" + deck.id, accessToken, body) }
                     if (MaterialsLibraryRemote.ok(res.first)) { deckEdit = null; reload() }
                 }
             }, contentAlignment = Alignment.Center) {
-                Text("保存", color = Color.White, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+                Text("保存", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
             }
         }
     }
     deckMove?.let { deck ->
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
             BridgeSheetHeader("选择卡组", scale, { deckMove = null })
@@ -975,7 +976,7 @@ internal fun MaterialsLibraryPane(
                 ) {
                     Box(Modifier.size(bridgeDp(16f, scale)).clip(RoundedCornerShape(bridgeDp(4f, scale))).background(Color(0xFFFB933C)))
                     Spacer(Modifier.width(bridgeDp(16f, scale)))
-                    Text(target.title, color = Color(0xFF000006), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text(target.title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000006)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -999,13 +1000,13 @@ internal fun MaterialsLibraryPane(
                 }
             if (screen == "move") {
                 Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
                     BridgeSheetHeader("移动题卡", scale, { screen = "home"; selected = emptySet() })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("已选 " + selected.size.toString(), color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
-                        Text("全选", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
+                        Text("已选 " + selected.size.toString(), color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF596770)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                        Text("全选", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F1729)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
                     }
                     BridgePrimaryButton("移动", scale, enabled = selected.isNotEmpty(), color = Color(0xFF0B1220)) {
                         screen = "move-target"
@@ -1018,13 +1019,13 @@ internal fun MaterialsLibraryPane(
             }
             if (screen == "delete") {
                 Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(Color.White).padding(bridgeDp(16f, scale)),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
                     BridgeSheetHeader("删除题卡", scale, { screen = "home"; selected = emptySet() })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("已选 " + selected.size.toString(), color = Color(0xFF596770), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
-                        Text("全选", color = Color(0xFF0F1729), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
+                        Text("已选 " + selected.size.toString(), color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF596770)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                        Text("全选", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F1729)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
                     }
                     BridgePrimaryButton("删除", scale, enabled = selected.isNotEmpty(), color = Color(0xFFDB2626), icon = "trash") {
                         scope.launch {

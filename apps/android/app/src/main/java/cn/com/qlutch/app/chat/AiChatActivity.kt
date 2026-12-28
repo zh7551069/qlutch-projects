@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import android.graphics.Rect
 import android.view.ViewTreeObserver
 import androidx.compose.ui.graphics.Brush
@@ -126,7 +128,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
-private val PageBg = Color(0xFFF6F8FF)
+private val PageBgLight = Color(0xFFF6F8FF)
+private val PageBg: Color
+    get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else PageBgLight
 private val Ink = Color(0xFF0F172A)
 private val Muted = Color(0xFF64748B)
 private val CardLine = Color(0xFFE4E8F5)
@@ -146,6 +150,13 @@ class AiChatActivity : ComponentActivity() {
         val lessonCourseId = intent.getStringExtra(EXTRA_COURSE_ID).orEmpty()
         setContent {
             QlutchSurface {
+                val dark = cn.com.qlutch.app.ui.qlutchDarkActive()
+                val view = LocalView.current
+                SideEffect {
+                    val window = (view.context as ComponentActivity).window
+                    // Dark theme: light status bar icons. Off: restore dark icons. Do not change navigation bar.
+                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
+                }
                 AiChatScreen(
                     fromFlow = fromFlow,
                     photoPaths = paths,
@@ -831,7 +842,7 @@ internal fun AiChatScreen(
                                     Modifier
                                         .size(64.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(Color.White)
+                                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                                         .clickable { previewPath = path },
                                 ) {
                                     if (bmp != null) {
@@ -1050,7 +1061,7 @@ internal fun AiChatScreen(
                         AiChatAvatarHeader(waiting = false, scale = scale)
                         Text(
                             "我们来学习 " + state.packName + "！",
-                            color = Ink,
+                            color = cn.com.qlutch.app.ui.qlutchInk(Ink),
                             fontSize = (16f * scale).sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -1059,8 +1070,8 @@ internal fun AiChatScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color.White)
-                                .border(1.dp, CardLine, RoundedCornerShape(16.dp))
+                                .background(cn.com.qlutch.app.ui.qlutchSurface())
+                                .border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(CardLine), RoundedCornerShape(16.dp))
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -1076,7 +1087,7 @@ internal fun AiChatScreen(
                                 )
                                 Text(
                                     "正在生成题卡",
-                                    color = Ink,
+                                    color = cn.com.qlutch.app.ui.qlutchInk(Ink),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1087,20 +1098,20 @@ internal fun AiChatScreen(
                                     val elapsed = ((nowMs - startedAt) / 1000L).coerceAtLeast(0L)
                                     Text(
                                         AiChatLogic.elapsedLabel(elapsed),
-                                        color = Muted,
+                                        color = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                                         fontSize = 13.sp,
                                         maxLines = 1,
                                     )
                                 }
                                 Text(
                                     if (stopping) "停止中…" else "停止",
-                                    color = if (stopping) Muted else Ink,
+                                    color = if (stopping) cn.com.qlutch.app.ui.qlutchMuted(Muted) else cn.com.qlutch.app.ui.qlutchInk(Ink),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(14.dp))
-                                        .border(1.dp, CardLine, RoundedCornerShape(14.dp))
+                                        .border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(CardLine), RoundedCornerShape(14.dp))
                                         .clickable(enabled = !stopping) {
                                             stopRequested = true
                                             stopping = true
@@ -1112,13 +1123,13 @@ internal fun AiChatScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0xFFF2F4FA))
+                                    .background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF2F4FA)))
                                     .padding(horizontal = 14.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
                                     AiChatLogic.thinkingHeadline(state),
-                                    color = Ink,
+                                    color = cn.com.qlutch.app.ui.qlutchInk(Ink),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     lineHeight = 20.sp,
@@ -1129,19 +1140,19 @@ internal fun AiChatScreen(
                                         verticalAlignment = Alignment.Top,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        Text("✓", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("✓", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                         Text(
                                             step.text,
-                                            color = Muted,
+                                            color = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                                             fontSize = 13.sp,
                                             lineHeight = 19.sp,
                                         )
                                     }
                                 }
                                 if (state.generatedCount > 0 || state.latestCardTitle.isNotBlank()) {
-                                    Text(AiChatLogic.progressLabel(state.generatedCount, state.failedCount), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(AiChatLogic.progressLabel(state.generatedCount, state.failedCount), color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     if (state.latestCardTitle.isNotBlank()) {
-                                        Text("最近生成：" + state.latestCardTitle, color = Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text("最近生成：" + state.latestCardTitle, color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -1150,7 +1161,7 @@ internal fun AiChatScreen(
                             if (state.phase == AiChatLogic.Phase.MapReady) {
                         Text(
                             "我们来学习 " + state.packName + "！",
-                            color = Ink,
+                            color = cn.com.qlutch.app.ui.qlutchInk(Ink),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -1158,7 +1169,7 @@ internal fun AiChatScreen(
                         if (backgroundGenerating > 0) {
                             Text(
                                 "其余 " + backgroundGenerating + " 个知识点正在后台继续生成题卡，可先查看知识包",
-                                color = Muted,
+                                color = cn.com.qlutch.app.ui.qlutchMuted(Muted),
                                 fontSize = 13.sp,
                             )
                         }
@@ -1180,14 +1191,14 @@ internal fun AiChatScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (card.enabled) Color.White else Color(0xFFF3F4F6))
-                                .border(1.dp, CardLine, RoundedCornerShape(14.dp))
+                                .background(if (card.enabled) cn.com.qlutch.app.ui.qlutchSurface() else Color(0xFFF3F4F6))
+                                .border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(CardLine), RoundedCornerShape(14.dp))
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
                                 AiChatLogic.FAIL_GENERATE,
-                                color = if (card.enabled) Ink else Muted,
+                                color = if (card.enabled) cn.com.qlutch.app.ui.qlutchInk(Ink) else Muted,
                                 fontSize = 15.sp,
                             )
                             ActionButton(
@@ -1217,11 +1228,11 @@ internal fun AiChatScreen(
                                     bubble.text,
                                     modifier = Modifier
                                         .background(
-                                            if (bubble.fromUser) Ink else Color.White,
+                                            if (bubble.fromUser) Ink else cn.com.qlutch.app.ui.qlutchSurface(),
                                             RoundedCornerShape(12.dp),
                                         )
                                         .padding(12.dp),
-                                    color = if (bubble.fromUser) Color.White else Ink,
+                                    color = if (bubble.fromUser) Color.White else cn.com.qlutch.app.ui.qlutchInk(Ink),
                                 )
                             }
                         }
@@ -1286,12 +1297,12 @@ internal fun AiChatScreen(
                 scale = scale,
                 modifier = Modifier.align(Alignment.CenterStart),
             ) {
-                PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize(), PublicTone.ink)
+                PublicIconMark(PublicIcon.Back, Modifier.fillMaxSize(), cn.com.qlutch.app.ui.qlutchInk(PublicTone.ink))
             }
             Text(
                 "聊天",
                 modifier = Modifier.align(Alignment.Center),
-                color = Ink,
+                color = cn.com.qlutch.app.ui.qlutchInk(Ink),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -1302,12 +1313,12 @@ internal fun AiChatScreen(
                     Modifier
                         .size(designDp(40f, scale))
                         .clip(CircleShape)
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .clickable(onClick = { showMore = true }),
                     contentAlignment = Alignment.Center,
                 ) {
                     PackMoreDots(
-                        tint = Ink,
+                        tint = cn.com.qlutch.app.ui.qlutchInk(Ink),
                         dot = designDp(PACK_DOTS_DOT, scale),
                         pitch = designDp(PACK_DOTS_PITCH, scale),
                         modifier = Modifier.size(designDp(PACK_DOTS_BOX, scale)),
@@ -1360,7 +1371,7 @@ internal fun AiChatScreen(
                 ) {
                     Text(
                         "新知识包名称",
-                        color = Color(0xFF324150),
+                        color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF324150)),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -1379,7 +1390,7 @@ internal fun AiChatScreen(
                 onDismiss = { showGear = false },
                 onClose = { showGear = false },
                 title = {
-                    Text("保存到知识包", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("保存到知识包", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 },
                 footer = {
                     ActionButton(
@@ -1394,7 +1405,7 @@ internal fun AiChatScreen(
                     )
                 },
             ) {
-                Text("新知识包名称", color = Muted, fontSize = 13.sp)
+                Text("新知识包名称", color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 SaveNameField(
                     value = state.packName,
@@ -1430,10 +1441,10 @@ internal fun AiChatScreen(
                         value = state.gear.aiNote,
                         onValueChange = { state = state.copy(gear = state.gear.copy(aiNote = it)) },
                         modifier = Modifier.fillMaxWidth().height(96.dp),
-                        placeholder = { Text("可填写希望关注的主题等补充说明", color = Muted) },
+                        placeholder = { Text("可填写希望关注的主题等补充说明", color = cn.com.qlutch.app.ui.qlutchMuted(Muted)) },
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = cn.com.qlutch.app.ui.qlutchSurface(),
+                            unfocusedContainerColor = cn.com.qlutch.app.ui.qlutchSurface(),
                             focusedIndicatorColor = CardLine,
                             unfocusedIndicatorColor = CardLine,
                         ),
@@ -1473,11 +1484,11 @@ internal fun AiChatScreen(
                 Column(
                     Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface())
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(AiChatLogic.DELETE_CONFIRM, color = Ink, fontSize = 16.sp)
+                    Text(AiChatLogic.DELETE_CONFIRM, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 16.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         ActionButton(
                             type = ActionButtonType.Secondary,
@@ -1613,7 +1624,7 @@ private fun AiChatAvatarHeader(waiting: Boolean, scale: Float) {
                 modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
                 contentScale = ContentScale.Fit,
             )
-            Text("Qlutch AI", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("Qlutch AI", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         if (waiting) {
             PublicMorphLoading(scale = scale, modifier = Modifier.padding(start = 7.dp))
@@ -1628,8 +1639,8 @@ private fun AiChatMoreMenu(scale: Float, onDelete: () -> Unit) {
         Modifier
             .width((210f * scale).dp)
             .clip(shape)
-            .background(Color.White)
-            .border(1.dp, Color(0xFFEDEEF2), shape),
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
+            .border(1.dp, cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFEDEEF2)), shape),
     ) {
         Row(
             Modifier
@@ -1644,7 +1655,7 @@ private fun AiChatMoreMenu(scale: Float, onDelete: () -> Unit) {
                 .padding(horizontal = (16f * scale).dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("删除聊天", color = Ink, fontSize = (16f * scale).sp, modifier = Modifier.weight(1f))
+            Text("删除聊天", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = (16f * scale).sp, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -1669,7 +1680,7 @@ private fun ShareNoteRow(packName: String, scale: Float) {
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(name) }
                 append(" 的幻灯片！")
             },
-            color = Ink,
+            color = cn.com.qlutch.app.ui.qlutchInk(Ink),
             fontSize = (15f * scale).sp,
             modifier = Modifier.weight(1f),
         )
@@ -1689,7 +1700,7 @@ private fun SaveNameField(
             .fillMaxWidth()
             .height(48.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFFFAFAFA))
+            .background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFFAFAFA)))
             .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1697,10 +1708,10 @@ private fun SaveNameField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.weight(1f),
-            textStyle = TextStyle(color = Ink, fontSize = 15.sp),
+            textStyle = TextStyle(color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 15.sp),
             singleLine = true,
             decorationBox = { inner ->
-                if (value.isEmpty()) Text(placeholder, color = Muted, fontSize = 15.sp)
+                if (value.isEmpty()) Text(placeholder, color = cn.com.qlutch.app.ui.qlutchMuted(Muted), fontSize = 15.sp)
                 inner()
             },
         )
@@ -1742,7 +1753,7 @@ private fun SaveSheetHeader(
                     modifier = Modifier.size(24.dp),
                 )
             }
-            Text("保存题卡到", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("保存题卡到", color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         CircleIconButton(onClick = onSettings, scale = scale) {
             CircleIconMark(CircleIconKind.Settings, Modifier.fillMaxSize())
@@ -1753,7 +1764,7 @@ private fun SaveSheetHeader(
 @Composable
 private fun GearSwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(label, color = cn.com.qlutch.app.ui.qlutchInk(Ink), fontSize = 15.sp, modifier = Modifier.weight(1f))
         Switch(
             checked = on,
             onCheckedChange = onChange,
@@ -1778,7 +1789,7 @@ private fun ModeCard(
             .fillMaxWidth()
             .height((76f * scale).dp)
             .clip(shape)
-            .background(if (selected) SelectedFill else Color.White)
+            .background(if (selected) SelectedFill else cn.com.qlutch.app.ui.qlutchSurface())
             .border(
                 width = if (selected) (2f * scale).dp else (1.5f * scale).dp,
                 color = if (selected) SelectedStroke else CardLine,
@@ -1798,13 +1809,13 @@ private fun ModeCard(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2f * scale).dp)) {
             Text(
                 title,
-                color = Color(0xFF20244A),
+                color = if (selected) Color(0xFF20244A) else cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)),
                 fontSize = (17f * scale).sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = (24f * scale).sp,
             )
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, color = NoteMuted, fontSize = (13f * scale).sp)
+                Text(subtitle, color = if (selected) NoteMuted else cn.com.qlutch.app.ui.qlutchMuted(NoteMuted), fontSize = (13f * scale).sp)
             }
         }
     }
@@ -2128,7 +2139,7 @@ private fun SessionCourseCard(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(onClick = onOpen)
             .padding(horizontal = (14f * scale).dp, vertical = (12f * scale).dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2137,7 +2148,7 @@ private fun SessionCourseCard(
         cn.com.qlutch.app.ui.FacetedProgressRing(size = (52f * scale).dp, progress = progress, showsLabel = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((2f * scale).dp)) {
             Text("分步课程", color = Color(0xFF8B90B2), fontSize = (13f * scale).sp)
-            Text(title, color = Color(0xFF20244A), fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF20244A)), fontSize = (16f * scale).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         CircleIconButton(onClick = onShare, scale = scale) {
             CircleIconMark(CircleIconKind.Share, Modifier.fillMaxSize())

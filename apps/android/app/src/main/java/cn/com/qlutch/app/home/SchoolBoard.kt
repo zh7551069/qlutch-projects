@@ -54,6 +54,7 @@ import cn.com.qlutch.app.ui.CircleIconMark
 import cn.com.qlutch.app.ui.PageTopBar
 import cn.com.qlutch.app.ui.PublicRasterImage
 import cn.com.qlutch.app.ui.PublicRaster
+import cn.com.qlutch.app.ui.qlutchPage
 import cn.com.qlutch.app.ui.RankEntryCard
 import cn.com.qlutch.app.ui.RankKind
 import cn.com.qlutch.app.ui.RankRow
@@ -87,7 +88,7 @@ fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Un
     Column(
         Modifier
             .fillMaxSize()
-            .background(tone(SchoolBoard.page))
+            .background(qlutchPage(tone(SchoolBoard.page)))
             .clickable(interactionSource = eat, indication = null, onClick = {})
             .statusBarsPadding()
             .navigationBarsPadding()

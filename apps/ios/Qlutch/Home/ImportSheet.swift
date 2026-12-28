@@ -429,7 +429,7 @@ struct ImportSheetHost: View {
                         AnyView(
                             Text(label)
                                 .font(qlutchFont("NotoSansSC-SemiBold", 17))
-                                .foregroundStyle(HomeTone.ink)
+                                .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                                 .frame(maxWidth: .infinity, alignment: .center)
                         )
                     }
@@ -545,7 +545,7 @@ struct ImportSheetHost: View {
                 Button { dispatch(.selectPack(title)) } label: {
                     HStack(spacing: 12) {
                         RoundedRectangle(cornerRadius: 4).fill(packColor(title)).frame(width: 12, height: 12)
-                        Text(title).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(HomeTone.ink)
+                        Text(title).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                         Spacer()
                     }
                     .padding(.vertical, 14)
@@ -556,14 +556,14 @@ struct ImportSheetHost: View {
 
     private var recordSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("选择知识包").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(HomeTone.ink).frame(maxWidth: .infinity, alignment: .leading)
+            Text("选择知识包").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink)).frame(maxWidth: .infinity, alignment: .leading)
             let recordTitle = ImportSheetLogic.recordPackTitle(state)
             Button { dispatch(.togglePacks) } label: {
                 HStack(spacing: 12) {
                     RoundedRectangle(cornerRadius: 4).fill(packColor(recordTitle)).frame(width: 12, height: 12)
-                    Text(recordTitle).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(HomeTone.ink)
+                    Text(recordTitle).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                     Spacer()
-                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 50)
@@ -575,7 +575,7 @@ struct ImportSheetHost: View {
                         HStack(spacing: 12) {
                             let title = pack.title.isEmpty ? "未命名知识包" : pack.title
                             RoundedRectangle(cornerRadius: 4).fill(packColor(title)).frame(width: 12, height: 12)
-                            Text(title).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(HomeTone.ink)
+                            Text(title).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                             Spacer()
                         }
                         .padding(.vertical, 12)
@@ -585,8 +585,8 @@ struct ImportSheetHost: View {
             Button { dispatch(.newPack) } label: {
                 HStack(spacing: 4) {
                     Spacer()
-                    Text("新建知识包").font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(HomeTone.ink)
-                    Image(systemName: "plus").font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                    Text("新建知识包").font(qlutchFont("NotoSansSC-Medium", 14)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
+                    Image(systemName: "plus").font(.system(size: 14, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 }
             }
             privacy(12)
@@ -598,7 +598,7 @@ struct ImportSheetHost: View {
         VStack(alignment: .leading, spacing: 16) {
             TextField("在这里粘贴笔记…", text: noteBinding, axis: .vertical)
                 .font(qlutchFont("NotoSansSC-Regular", 15))
-                .foregroundStyle(HomeTone.ink)
+                .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 .padding(16)
                 .frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)
                 .overlay(RoundedRectangle(cornerRadius: 22).stroke(HomeTone.line, lineWidth: 1))
@@ -609,9 +609,10 @@ struct ImportSheetHost: View {
 
     private var videoSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("视频链接").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(HomeTone.ink).frame(maxWidth: .infinity, alignment: .leading)
+            Text("视频链接").font(qlutchFont("NotoSansSC-Regular", 13)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink)).frame(maxWidth: .infinity, alignment: .leading)
             TextField("粘贴抖音、B 站等视频链接", text: videoBinding)
                 .font(qlutchFont("NotoSansSC-Regular", 15))
+                .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 .padding(.horizontal, 20)
                 .frame(height: 50)
                 .overlay(Capsule().stroke(HomeTone.line, lineWidth: 1))
@@ -628,7 +629,7 @@ struct ImportSheetHost: View {
                     Spacer()
                     HStack(spacing: 8) {
                         ImportGlyph(name: "拍照").frame(width: 20, height: 20)
-                        Text(ImportSheetLogic.titlePhoto).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(HomeTone.ink)
+                        Text(ImportSheetLogic.titlePhoto).font(qlutchFont("NotoSansSC-SemiBold", 17)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                     }
                     Spacer()
                     closeButton { dispatch(.close) }
@@ -637,7 +638,7 @@ struct ImportSheetHost: View {
                 .padding(.top, 16)
                 .padding(.bottom, 8)
                 ZStack(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 24).fill(Color(red: 241 / 255, green: 244 / 255, blue: 249 / 255))
+                    RoundedRectangle(cornerRadius: 24).fill(QlutchDarkTheme.surface(Color(red: 241 / 255, green: 244 / 255, blue: 249 / 255)))
                     if cameraGranted && (state.frame == .photoEmpty || state.frame == .photoReady) {
                         LiveCameraPreview(handle: cameraHandle)
                     } else if let preview, state.frame != .photoEmpty {
@@ -685,7 +686,7 @@ struct ImportSheetHost: View {
                 .padding(.bottom, 24)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(red: 249 / 255, green: 250 / 255, blue: 252 / 255))
+            .background(QlutchDarkTheme.page(Color(red: 249 / 255, green: 250 / 255, blue: 252 / 255)))
             if state.menu {
                 Color.clear.contentShape(Rectangle()).onTapGesture { dispatch(.dismissMenu) }
                 sourceMenu
@@ -703,7 +704,7 @@ struct ImportSheetHost: View {
                 Button { dispatch(label == "相册" ? .album : .file) } label: {
                     HStack(spacing: 10) {
                         ImportGlyph(name: label).frame(width: 20, height: 20)
-                        Text(label).font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(HomeTone.ink)
+                        Text(label).font(qlutchFont("NotoSansSC-Medium", 15)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                         Spacer()
                     }
                     .padding(.horizontal, 16)
@@ -712,13 +713,13 @@ struct ImportSheetHost: View {
             }
         }
         .frame(width: 200)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+        .background(QlutchDarkTheme.surface(Color.white), in: RoundedRectangle(cornerRadius: 16))
         .shadow(color: Color(red: 32 / 255, green: 36 / 255, blue: 74 / 255).opacity(0.2), radius: 10, y: 8)
     }
 
     private var shutter: some View {
         Circle()
-            .fill(Color.white)
+            .fill(QlutchDarkTheme.surface(Color.white))
             .frame(width: 76, height: 76)
             .overlay(Circle().stroke(HomeTone.brand, lineWidth: 4))
             .overlay(Circle().stroke(HomeTone.line, lineWidth: 1.5).padding(9))
@@ -770,9 +771,9 @@ struct ImportSheetHost: View {
             Button(action: close) {
                 Image(systemName: "xmark")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(HomeTone.ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                     .frame(width: 20, height: 20)
-                    .background(Color.white, in: Circle())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Circle())
             }
             .padding(4)
         }
@@ -793,9 +794,9 @@ struct ImportSheetHost: View {
             Button(action: close) {
                 Image(systemName: "xmark")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(HomeTone.ink)
+                    .foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                     .frame(width: 20, height: 20)
-                    .background(Color.white, in: Circle())
+                    .background(QlutchDarkTheme.surface(Color.white), in: Circle())
             }
             .padding(4)
         }
@@ -805,8 +806,8 @@ struct ImportSheetHost: View {
     private func addTile(action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
-                RoundedRectangle(cornerRadius: 16).fill(Color.white)
-                Image(systemName: "plus").font(.system(size: 16, weight: .semibold)).foregroundStyle(HomeTone.ink)
+                RoundedRectangle(cornerRadius: 16).fill(QlutchDarkTheme.surface(Color.white))
+                Image(systemName: "plus").font(.system(size: 16, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
             }
             .frame(width: 80, height: 80)
         }
@@ -819,7 +820,7 @@ struct ImportSheetHost: View {
                     .frame(width: 20, height: 20)
                     .frame(width: 40, height: 40)
                     .background(HomeTone.page, in: Circle())
-                Text(label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(HomeTone.ink)
+                Text(label).font(qlutchFont("NotoSansSC-Medium", 16)).foregroundStyle(QlutchDarkTheme.ink(HomeTone.ink))
                 Spacer()
             }
             .padding(16)
@@ -855,7 +856,7 @@ struct ImportSheetHost: View {
     private func privacy(_ size: CGFloat) -> some View {
         Text(ImportSheetLogic.privacy)
             .font(qlutchFont("NotoSansSC-Regular", size))
-            .foregroundStyle(HomeTone.muted)
+            .foregroundStyle(QlutchDarkTheme.muted(HomeTone.muted))
             .frame(maxWidth: .infinity)
     }
 

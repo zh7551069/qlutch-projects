@@ -24,7 +24,7 @@ func groupedListShowsValue(_ trailing: GroupedListTrailing) -> Bool {
 }
 
 func groupedListWellColor(_ trailing: GroupedListTrailing) -> Color {
-    trailing == .Danger ? groupedListDangerWell : PublicTone.ghost
+    trailing == .Danger ? groupedListDangerWell : QlutchDarkTheme.surface(PublicTone.ghost)
 }
 
 struct GroupedListSection<Content: View>: View {
@@ -34,8 +34,9 @@ struct GroupedListSection<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content() }
             .frame(width: 358 * scale)
-            .background(PublicTone.white)
+            .background(QlutchDarkTheme.surface())
             .clipShape(RoundedRectangle(cornerRadius: groupedListSectionRadius * scale))
+            .overlay(RoundedRectangle(cornerRadius: groupedListSectionRadius * scale).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : .clear, lineWidth: 1.5 * scale))
     }
 }
 
@@ -94,7 +95,7 @@ struct GroupedListRow<Icon: View>: View {
                     ZStack {
                         if hasIcon { leadingIcon().frame(width: 18 * scale, height: 18 * scale) }
                         else if trailing == .Danger {
-                            Circle().stroke(PublicTone.ink, lineWidth: 1.5 * scale).frame(width: 8 * scale, height: 8 * scale)
+                            Circle().stroke(QlutchDarkTheme.ink(PublicTone.ink), lineWidth: 1.5 * scale).frame(width: 8 * scale, height: 8 * scale)
                         }
                     }
                     .frame(width: 36 * scale, height: 36 * scale)
@@ -103,13 +104,13 @@ struct GroupedListRow<Icon: View>: View {
                 VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(title)
                         .font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
-                        .foregroundStyle(PublicTone.ink)
+                        .foregroundStyle(QlutchDarkTheme.ink())
                         .lineLimit(1)
                         .frame(height: 22 * scale, alignment: .center)
                     if showSubtitle, let subtitle, !subtitle.isEmpty, trailing != .ReadOnly {
                         Text(subtitle)
                             .font(qlutchFont("NotoSansSC-Regular", 12 * scale))
-                            .foregroundStyle(PublicTone.muted)
+                            .foregroundStyle(QlutchDarkTheme.muted())
                             .lineLimit(1)
                     }
                 }
@@ -117,13 +118,13 @@ struct GroupedListRow<Icon: View>: View {
                 if groupedListShowsValue(trailing), let valueText, !valueText.isEmpty {
                     Text(valueText)
                         .font(qlutchFont("NotoSansSC-Regular", 13 * scale))
-                        .foregroundStyle(PublicTone.muted)
+                        .foregroundStyle(QlutchDarkTheme.muted())
                         .lineLimit(1)
                 }
                 if trailing == .Toggle {
                     Button(action: { if enabled { onToggle?(!toggleOn) } }) {
                         ZStack(alignment: toggleOn ? .trailing : .leading) {
-                            Capsule().fill(toggleOn ? PublicTone.teal : PublicTone.line)
+                            Capsule().fill(toggleOn ? PublicTone.teal : QlutchDarkTheme.border(PublicTone.line))
                             Circle().fill(PublicTone.white)
                                 .frame(width: 24 * scale, height: 24 * scale)
                                 .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.16), radius: 1.5 * scale, y: 1 * scale)
@@ -135,7 +136,7 @@ struct GroupedListRow<Icon: View>: View {
                     .disabled(!enabled)
                 }
                 if groupedListShowsChevron(trailing) {
-                    PublicIconMark(icon: .Chevron, tint: PublicTone.ink.opacity(0.5))
+                    PublicIconMark(icon: .Chevron, tint: QlutchDarkTheme.ink(PublicTone.ink).opacity(0.5))
                         .frame(width: 16 * scale, height: 16 * scale)
                 }
             }
@@ -145,10 +146,10 @@ struct GroupedListRow<Icon: View>: View {
             .contentShape(Rectangle())
             .onTapGesture { if enabled { rowClick?() } }
             if showDivider {
-                Rectangle().fill(PublicTone.line).frame(height: 1 * scale)
+                Rectangle().fill(QlutchDarkTheme.border(PublicTone.line)).frame(height: 1 * scale)
             }
         }
-        .background(PublicTone.white)
+        .background(QlutchDarkTheme.surface())
     }
 }
 

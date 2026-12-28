@@ -232,7 +232,7 @@ private fun MainCard(opponent: Opponent, onRefresh: () -> Unit, onStart: () -> U
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
     ) {
         Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -285,7 +285,7 @@ private fun Fighter(name: String, art: String, refresh: Boolean, onRefresh: () -
                         .offset(x = 8.dp, y = (-8).dp)
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(ShellTone.white)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                         .border(1.5.dp, ShellTone.line, CircleShape)
                         .semantics { contentDescription = "刷新" },
                     contentAlignment = Alignment.Center,
@@ -347,7 +347,7 @@ private fun RecommendBlock(onPending: () -> Unit) {
                     Modifier
                         .width(cardW)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(ShellTone.white)
+                        .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                         .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 14.dp),
                 ) {
                     Row(Modifier.fillMaxWidth()) {
@@ -368,7 +368,7 @@ private fun RecommendBlock(onPending: () -> Unit) {
                             .fillMaxWidth()
                             .height(35.dp)
                             .clip(RoundedCornerShape(17.5.dp))
-                            .background(ShellTone.white)
+                            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                             .border(1.5.dp, ShellTone.line, RoundedCornerShape(17.5.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -397,7 +397,7 @@ private fun BoardBlock(span: BoardSpan, onSpan: (BoardSpan) -> Unit, onFind: () 
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
                     .clip(shape)
-                    .background(if (row.self) ShellTone.mint else ShellTone.white)
+                    .background(if (row.self) ShellTone.mint else cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -409,7 +409,7 @@ private fun BoardBlock(span: BoardSpan, onSpan: (BoardSpan) -> Unit, onFind: () 
                 ShellImage(LiveHomeRules.portrait(row.name), Modifier.size(40.dp).clip(CircleShape), crop = true)
                 Text(
                     row.name,
-                    color = ShellTone.ink,
+                    color = if (row.self) androidx.compose.ui.graphics.Color(0xFF20244A) else ShellTone.ink,
                     fontFamily = shellBold,
                     fontSize = 15.sp,
                     modifier = Modifier.weight(1f).padding(start = 10.dp),
@@ -422,7 +422,7 @@ private fun BoardBlock(span: BoardSpan, onSpan: (BoardSpan) -> Unit, onFind: () 
                     fontSize = 12.sp,
                     modifier = Modifier
                         .clip(capsule)
-                        .background(if (row.self) ShellTone.mintLine else ShellTone.chip)
+                        .background(if (row.self) ShellTone.mintLine else cn.com.qlutch.app.ui.qlutchSurface(ShellTone.chip))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
@@ -458,7 +458,7 @@ private fun StudyBlock(onPending: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(ShellTone.white)
+                .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -478,7 +478,7 @@ private fun StudyBlock(onPending: () -> Unit) {
             rememberQuietClick(onPending)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(ShellTone.white)
+                .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -498,7 +498,7 @@ private fun LeagueRow(onPending: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(ShellTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface(ShellTone.white))
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

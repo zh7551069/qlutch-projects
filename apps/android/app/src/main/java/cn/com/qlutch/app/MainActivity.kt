@@ -149,6 +149,25 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Shell(accessToken: String) {
+    val dark = cn.com.qlutch.app.ui.qlutchDarkActive()
+    val activity = LocalContext.current as ComponentActivity
+    androidx.compose.runtime.SideEffect {
+        val style = if (dark) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(
+                scrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.TRANSPARENT,
+            )
+        }
+        activity.enableEdgeToEdge(
+            statusBarStyle = style,
+            navigationBarStyle = SystemBarStyle.light(
+                scrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.TRANSPARENT,
+            ),
+        )
+    }
     var selected by remember { mutableStateOf(0) }
     var homeDrawer by remember { mutableStateOf(false) }
     var openMeSettingsToken by remember { mutableStateOf(0) }
@@ -203,6 +222,7 @@ private fun Shell(accessToken: String) {
             leaving = true
             // 刷新也失败（或没有 refresh_token）才会走到这里：清掉落盘会话，回登录页。
             cn.com.qlutch.app.AuthSession.clear()
+            cn.com.qlutch.app.shell.DarkModeCenter.clear()
             val text = message.ifBlank { "登录已失效" }
             context.startActivity(
                 FlowActivity.intent(context, FlowLogic.PURPOSE_LOGIN)
@@ -226,6 +246,7 @@ private fun Shell(accessToken: String) {
         if (!leaving) {
             leaving = true
             cn.com.qlutch.app.AuthSession.logout()
+            cn.com.qlutch.app.shell.DarkModeCenter.clear()
             context.startActivity(
                 FlowActivity.intent(context, FlowLogic.PURPOSE_LOGIN)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
@@ -662,7 +683,7 @@ private fun BoxScope.TabFooter(selected: Int, bottomInset: Dp, onSelect: (Int) -
                         Modifier
                             .fillMaxSize()
                             .bridgeDropShadow(island, px(TabBarSpec.islandShadowRadius), px(TabBarSpec.islandShadowY))
-                            .background(Color.White, island),
+                            .background(cn.com.qlutch.app.ui.qlutchSurface(), island),
                     )
                     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                         BridgeTab("首页", HomeArt.tabHome, selected == 0, TabKind.Home, { onSelect(0) }, contentWidth)

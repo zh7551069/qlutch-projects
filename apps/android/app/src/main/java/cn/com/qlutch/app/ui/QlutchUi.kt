@@ -64,13 +64,19 @@ import cn.com.qlutch.app.flow.FlowLogic
 import cn.com.qlutch.app.welcome.WelcomeType
 
 internal object QlutchTone {
-    val page = Color(0xFFF2F5F7)
+    private val pageLight = Color(0xFFF2F5F7)
+    private val inkLight = Color(0xFF0F172A)
+    private val lineLight = Color(0xFFE1E8F0)
+    val page: Color
+        get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) QlutchDarkTheme.page else pageLight
     val splash = Color(0xFFF2F5F8)
-    val ink = Color(0xFF0F172A)
+    val ink: Color
+        get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) QlutchDarkTheme.ink else inkLight
     val white = Color(0xFFFFFFFF)
     val slate = Color(0xFF64748B)
     val footer = Color(0xFF7C848F)
-    val line = Color(0xFFE1E8F0)
+    val line: Color
+        get() = if (cn.com.qlutch.app.shell.DarkModeCenter.active) QlutchDarkTheme.border else lineLight
     val backRing = Color(0xFFE2E3E7)
     val slot = Color(0xFFF1F4F9)
     val brand = Color(0xFF6C5CE7)
@@ -280,7 +286,7 @@ internal fun PromptRow(title: String, subtitle: String? = null) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = qlutchText(22, QlutchTone.ink, bold, FontWeight.Bold, TextAlign.Start, 28))
             if (subtitle != null) {
-                Text(subtitle, style = qlutchText(16, QlutchTone.slate, semi, FontWeight.SemiBold, TextAlign.Start, 22))
+                Text(subtitle, style = qlutchText(16, qlutchMuted(QlutchTone.slate), semi, FontWeight.SemiBold, TextAlign.Start, 22))
             }
         }
     }
@@ -310,11 +316,12 @@ internal fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
         if (selected) {
             Canvas(Modifier.size(20.dp)) {
                 val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(QlutchTone.ink, Offset(size.width * 0.2f, size.height * 0.52f), Offset(size.width * 0.42f, size.height * 0.74f), stroke.width, StrokeCap.Round)
-                drawLine(QlutchTone.ink, Offset(size.width * 0.42f, size.height * 0.74f), Offset(size.width * 0.82f, size.height * 0.28f), stroke.width, StrokeCap.Round)
+                val checkInk = Color(0xFF0F172A)
+                drawLine(checkInk, Offset(size.width * 0.2f, size.height * 0.52f), Offset(size.width * 0.42f, size.height * 0.74f), stroke.width, StrokeCap.Round)
+                drawLine(checkInk, Offset(size.width * 0.42f, size.height * 0.74f), Offset(size.width * 0.82f, size.height * 0.28f), stroke.width, StrokeCap.Round)
             }
         }
-        Text(label, style = qlutchText(16, QlutchTone.ink, semi, FontWeight.SemiBold))
+        Text(label, style = qlutchText(16, Color(0xFF0F172A), semi, FontWeight.SemiBold))
     }
 }
 
@@ -357,7 +364,7 @@ internal fun OtpCells(code: String) {
                 modifier = Modifier
                     .size(width = 48.dp, height = 56.dp)
                     .clip(shape)
-                    .background(QlutchTone.white)
+                    .background(cn.com.qlutch.app.ui.qlutchSurface())
                     .border(if (focused) 2.dp else 1.dp, if (focused) QlutchTone.focus else QlutchTone.line, shape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -386,7 +393,7 @@ internal fun LineField(
             .fillMaxWidth()
             .height(50.dp)
             .clip(shape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, shape)
             .padding(horizontal = 20.dp),
         decorationBox = { inner ->
@@ -413,7 +420,7 @@ internal fun NotesField(value: String, onValueChange: (String) -> Unit) {
             .fillMaxWidth()
             .height(220.dp)
             .clip(shape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, shape)
             .padding(16.dp),
     )
@@ -436,7 +443,7 @@ internal fun ClosedChannel(label: String, mark: @Composable () -> Unit, onClosed
             .fillMaxWidth()
             .requiredHeight(50.dp)
             .clip(RoundedCornerShape(25.dp))
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, RoundedCornerShape(25.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -512,7 +519,7 @@ internal fun PhoneField(
             .fillMaxWidth()
             .height(50.dp)
             .clip(shape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, shape)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -565,7 +572,7 @@ internal fun LanguageChip(label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .border(1.dp, QlutchTone.line, RoundedCornerShape(20.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -640,7 +647,7 @@ internal fun OptionSheet(
                     decorationBox = { inner ->
                         Box {
                             if (query.isEmpty()) {
-                                Text(searchHint, style = qlutchText(15, QlutchTone.slate, regular, FontWeight.Normal, TextAlign.Start))
+                                Text(searchHint, style = qlutchText(15, qlutchMuted(QlutchTone.slate), regular, FontWeight.Normal, TextAlign.Start))
                             }
                             inner()
                         }
@@ -676,7 +683,7 @@ internal fun SheetRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = qlutchText(16, QlutchTone.ink, semi, FontWeight.SemiBold, TextAlign.Start))
             if (subtitle != null) {
-                Text(subtitle, style = qlutchText(13, QlutchTone.slate, regular, FontWeight.Normal, TextAlign.Start))
+                Text(subtitle, style = qlutchText(13, qlutchMuted(QlutchTone.slate), regular, FontWeight.Normal, TextAlign.Start))
             }
         }
         Canvas(Modifier.size(24.dp)) {
@@ -725,7 +732,7 @@ internal fun ImportChip(
                 ),
             )
             .clip(shape)
-            .background(QlutchTone.white)
+            .background(cn.com.qlutch.app.ui.qlutchSurface())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

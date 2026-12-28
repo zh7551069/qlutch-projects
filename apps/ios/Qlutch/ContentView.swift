@@ -34,8 +34,9 @@ struct RootView: View {
             phaseBody
             TopToastHost()
         }
-        // 临时整页反色，只用于已购买且开关打开时让整个应用变色。不是已确认的深色配色。
-        .modifier(TemporaryDarkInvert(active: darkMode.active))
+        // Confirmed dark theme: no colorInvert. Status bar icons go light when active.
+        .preferredColorScheme(darkMode.active ? .dark : nil)
+        .background(QlutchDarkTheme.page(Color(red: 242/255, green: 245/255, blue: 247/255)).ignoresSafeArea())
         .task(id: accessToken) {
             ShareFlowCenter.shared.accessToken = accessToken
             guard !accessToken.isEmpty else { return }
@@ -66,6 +67,7 @@ struct RootView: View {
             accessToken = ""
             purpose = FlowLogic.purposeLogin
             phase = "flow"
+            DarkModeCenter.shared.clear()
         }
         .onReceive(NotificationCenter.default.publisher(for: .qlutchOpenAiChat)) { note in
             NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
@@ -616,7 +618,7 @@ struct RootView: View {
             ZStack(alignment: .top) {
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: px(TabBarMetrics.islandRadius))
-                        .fill(Color.white)
+                        .fill(QlutchDarkTheme.surface(Color.white))
                         .shadow(
                             color: HomeTone.tabShadow,
                             radius: px(TabBarMetrics.islandShadowRadius),
@@ -859,10 +861,3 @@ private struct WindowSafeBottom: UIViewRepresentable {
 }
 
 
-/// 临时反色。商城分层稿没有深色色值，这不是已确认的深色配色。
-private struct TemporaryDarkInvert: ViewModifier {
-    var active: Bool
-    func body(content: Content) -> some View {
-        if active { content.colorInvert() } else { content }
-    }
-}
