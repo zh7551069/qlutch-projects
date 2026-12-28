@@ -174,9 +174,9 @@ struct MonsterDexPage: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button(action: onBack) { Text("←").font(.system(size: 18, weight: .bold)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
+                Button(action: onBack) { Text("←").font(.system(size: 18, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
                 Spacer()
-                Text("怪物图鉴").font(.system(size: 17, weight: .semibold))
+                Text("怪物图鉴").font(.system(size: 17, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 Spacer()
                 Color.clear.frame(width: 36, height: 36)
             }.padding(.horizontal, 8).frame(height: 48)
@@ -193,7 +193,7 @@ struct MonsterDexPage: View {
                                         Text("点击打开恐龙蛋").foregroundStyle(QlutchDarkTheme.muted(Color.secondary))
                                     }
                                     Spacer()
-                                    Text("›").font(.system(size: 22, weight: .bold))
+                                    Text("›").font(.system(size: 22, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                                 }.padding(14).background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 18))
                             }.buttonStyle(.plain)
                         } else {
@@ -203,7 +203,7 @@ struct MonsterDexPage: View {
                                 Button("学习", action: onStudy).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 28).padding(.vertical, 10).background(Color(red: 0.11, green: 0.12, blue: 0.2)).clipShape(RoundedRectangle(cornerRadius: 12))
                             }.frame(maxWidth: .infinity).padding(16).background(QlutchDarkTheme.surface(Color.white)).clipShape(RoundedRectangle(cornerRadius: 18))
                         }
-                        Text("活跃怪物 (" + String(min(equipped.count, equipSlots)) + ")").font(.system(size: 15, weight: .semibold))
+                        Text("活跃怪物 (" + String(min(equipped.count, equipSlots)) + ")").font(.system(size: 15, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                         HStack(spacing: 10) {
                             ForEach(0..<equipSlots, id: \.self) { slot in
                                 let m = slot < equipped.count ? equipped[slot] : nil
@@ -275,7 +275,7 @@ struct EggHatchPage: View {
     var body: some View {
         let tier = EggHatchRules.tier(progress)
         VStack {
-            HStack { Spacer(); Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) } }.padding()
+            HStack { Spacer(); Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) } }.padding()
             Spacer()
             Text("打开你的恐龙蛋").font(.system(size: 22, weight: .bold))
             Text(hint).foregroundStyle(QlutchDarkTheme.muted(Color.secondary)).padding(.top, 6)
@@ -352,13 +352,13 @@ struct HatchRevealPage: View {
     var onAppear: () -> Void
     var body: some View {
         VStack(spacing: 12) {
-            HStack { Spacer(); Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) } }.padding()
+            HStack { Spacer(); Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) } }.padding()
             Spacer()
             Text("你发现了").foregroundStyle(QlutchDarkTheme.muted(Color.secondary))
-            Text(monster.nameZh).font(.system(size: 32, weight: .bold))
-            Text("普通").padding(.horizontal, 10).padding(.vertical, 4).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
+            Text(monster.nameZh).font(.system(size: 32, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
+            Text("普通").foregroundStyle(QlutchDarkTheme.ink(Color.primary)).padding(.horizontal, 10).padding(.vertical, 4).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
             PetImage(assetKey: monster.assetKey, owned: true).frame(width: 200, height: 200)
-            HStack { Text("🔥"); Text(monster.bonusText).font(.system(size: 15, weight: .semibold)) }
+            HStack { Text("🔥"); Text(monster.bonusText).font(.system(size: 15, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)) }
                 .padding().background(Color(red: 1, green: 0.96, blue: 0.9)).clipShape(RoundedRectangle(cornerRadius: 14))
             Button("继续", action: onClose).buttonStyle(.borderedProminent)
             Spacer()
@@ -375,8 +375,8 @@ struct MonsterCollectPage: View {
     var onLanded: () -> Void
     var body: some View {
         VStack {
-            HStack { Spacer(); Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) } }.padding()
-            Text("已加入图鉴").font(.system(size: 18, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
+            HStack { Spacer(); Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) } }.padding()
+            Text("已加入图鉴").font(.system(size: 18, weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
             MonsterGridView(items: items, highlightId: highlightId, onClick: { onCell($0.id) })
             Button("继续", action: onContinue).buttonStyle(.borderedProminent).padding()
         }.background(QlutchDarkTheme.page(Color(red: 0.97, green: 0.97, blue: 0.97))).onAppear {
@@ -398,21 +398,21 @@ struct MonsterDetailPage: View {
             HStack {
                 HStack {
                     EggImage(name: "egg-intact").frame(width: 20, height: 20)
-                    Text(String(feedInventory))
+                    Text(String(feedInventory)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 }.padding(8).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
                 Spacer()
-                Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
+                Button(action: onClose) { Text("×").font(.system(size: 18, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
             }.padding()
             Text("怪物 #" + String(format: "%02d", monster.id)).foregroundStyle(QlutchDarkTheme.muted(Color.secondary))
-            Text(monster.nameZh).font(.system(size: 28, weight: .bold))
-            Text("普通").padding(.horizontal, 10).padding(.vertical, 4).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
+            Text(monster.nameZh).font(.system(size: 28, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
+            Text("普通").foregroundStyle(QlutchDarkTheme.ink(Color.primary)).padding(.horizontal, 10).padding(.vertical, 4).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
             HStack {
-                Button(action: { onSwitch(-1) }) { Text("‹").font(.system(size: 22, weight: .bold)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
+                Button(action: { onSwitch(-1) }) { Text("‹").font(.system(size: 22, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
                 ZStack(alignment: .bottomTrailing) {
                     PetImage(assetKey: monster.assetKey, owned: true).frame(width: 200, height: 200)
                     Text(String(monster.level)).font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(width: 28, height: 28).background(Color.black).clipShape(Circle())
                 }
-                Button(action: { onSwitch(1) }) { Text("›").font(.system(size: 22, weight: .bold)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
+                Button(action: { onSwitch(1) }) { Text("›").font(.system(size: 22, weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).frame(width: 36, height: 36).background(QlutchDarkTheme.surface(Color(white: 0.91))).clipShape(Circle()).overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1)) }
             }
             HStack {
                 Text("🔥"); Text(monster.bonusText).font(.system(size: 14, weight: .semibold)); Spacer()
@@ -436,7 +436,7 @@ struct MonsterGridView: View {
                     Button(action: { onClick(m) }) {
                         VStack {
                             PetImage(assetKey: m.assetKey, owned: m.owned).frame(width: 56, height: 56)
-                            Text(m.owned ? m.nameZh : ("#" + String(format: "%02d", m.id))).font(.system(size: 10)).lineLimit(1)
+                            Text(m.owned ? m.nameZh : ("#" + String(format: "%02d", m.id))).font(.system(size: 10)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).lineLimit(1)
                         }.padding(6).background(QlutchDarkTheme.surface(Color.white)).overlay(RoundedRectangle(cornerRadius: 12).stroke(m.id == highlightId ? Color(red: 0, green: 0.75, blue: 0.65) : .clear, lineWidth: 2)).clipShape(RoundedRectangle(cornerRadius: 12))
                     }.buttonStyle(.plain)
                 }

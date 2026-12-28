@@ -845,7 +845,7 @@ struct PracticeFlow: View {
                 .frame(width: screenWidth * 0.5, height: screenWidth * 0.5 * (960.0 / 540.0))
             HStack(spacing: 4) {
                 ForEach(Array(PracticeRules.loading.enumerated()), id: \.offset) { index, char in
-                    Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale))
+                    Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 }
             }
             .padding(.top, 28 * scale)
@@ -855,7 +855,7 @@ struct PracticeFlow: View {
     private var failedPage: some View {
         VStack(alignment: .leading) {
             back
-            Text(failure).font(qlutchFont("NotoSansSC-Medium", 18)).padding(.top, 28)
+            Text(failure).font(qlutchFont("NotoSansSC-Medium", 18)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).padding(.top, 28)
             Spacer()
         }.padding(16)
     }
@@ -916,8 +916,8 @@ struct PracticeFlow: View {
                     .frame(width: 28 * scale, height: 28 * scale)
             }
             if !showOptions && !browsing {
-                Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
-                if let hint, !hint.isEmpty { Text(hint).foregroundStyle(.secondary) }
+                Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
+                if let hint, !hint.isEmpty { Text(hint).foregroundStyle(QlutchDarkTheme.muted(Color.secondary)) }
                 VStack(spacing: 0) {
                     VStack(spacing: 14 * scale) {
                         RecallThinkMark(scale: scale)
@@ -1098,8 +1098,8 @@ struct PracticeFlow: View {
                             }
                         }
                         if !showOptions && !browsing {
-                            Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale))
-                            if let hint = hints[card.card_id] { Text(hint).foregroundStyle(.secondary) }
+                            Text(PracticeRules.displayStem(card.stem, pointTitle: nodeTitle)).font(qlutchFont("NotoSansSC-SemiBold", 20 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
+                            if let hint = hints[card.card_id] { Text(hint).foregroundStyle(QlutchDarkTheme.muted(Color.secondary)) }
                             VStack(spacing: 0) {
                                 VStack(spacing: 14 * scale) {
                                     RecallThinkMark(scale: scale)
@@ -1375,7 +1375,7 @@ struct PracticeFlow: View {
                             onLeave()
                         }
                     }) {
-                        Text("×").font(qlutchFont("NotoSansSC-SemiBold", 22 * scale))
+                        Text("×").font(qlutchFont("NotoSansSC-SemiBold", 22 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                             .frame(width: 36 * scale, height: 36 * scale)
                             .background(QlutchDarkTheme.surface(Color.white), in: Circle())
                     }
@@ -1504,13 +1504,13 @@ struct PracticeFlow: View {
                             if let fox = icons.fox {
                                 Image(uiImage: fox).resizable().scaledToFit().frame(width: 28 * scale, height: 28 * scale).clipShape(Circle())
                             }
-                            Text(PracticeRules.solutionAuthor).font(qlutchFont("NotoSansSC-SemiBold", 13 * scale))
+                            Text(PracticeRules.solutionAuthor).font(qlutchFont("NotoSansSC-SemiBold", 13 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                         }
                         if plain {
-                            Text(PracticeRules.plainTitle).font(qlutchFont("NotoSansSC-SemiBold", 15 * scale))
+                            Text(PracticeRules.plainTitle).font(qlutchFont("NotoSansSC-SemiBold", 15 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                         }
                         if !turn.reply.isEmpty {
-                            Text(turn.reply).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).lineSpacing(8 * scale)
+                            Text(turn.reply).font(qlutchFont("NotoSansSC-Regular", 15 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)).lineSpacing(8 * scale)
                         }
                     }
                 }
@@ -1660,7 +1660,7 @@ struct PracticeFlow: View {
             PublicSheet(
                 onDismiss: { settingsOpen = false },
                 onClose: { settingsOpen = false },
-                title: AnyView(Text("Quiz Settings").font(qlutchFont("NotoSansSC-SemiBold", 18))),
+                title: AnyView(Text("Quiz Settings").font(qlutchFont("NotoSansSC-SemiBold", 18)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))),
                 heightCap: cap
             ) {
             VStack(spacing: 0) {
@@ -1752,7 +1752,7 @@ struct PracticeFlow: View {
     }
 
     private var hintShopSheet: some View {
-        PublicSheet(onDismiss: { hintShopOpen = false }, onClose: { hintShopOpen = false }, title: AnyView(Text("补充提示").font(qlutchFont("NotoSansSC-SemiBold", 18)))) {
+        PublicSheet(onDismiss: { hintShopOpen = false }, onClose: { hintShopOpen = false }, title: AnyView(Text("补充提示").font(qlutchFont("NotoSansSC-SemiBold", 18)).foregroundStyle(QlutchDarkTheme.ink(Color.primary)))) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("今日提示已用完或库存不足。可购买提示包，或开通 Unlimited。")
                     .font(qlutchFont("NotoSansSC-Regular", 13))
@@ -1794,7 +1794,7 @@ struct PracticeFlow: View {
 
     private var back: some View {
         Button(action: onLeave) {
-            Text("×").font(qlutchFont("NotoSansSC-SemiBold", 18))
+            Text("×").font(qlutchFont("NotoSansSC-SemiBold", 18)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 .frame(width: 40, height: 40).background(QlutchDarkTheme.surface(Color.white), in: Circle())
         }
     }
@@ -1804,7 +1804,7 @@ struct PracticeFlow: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFit().frame(width: 22 * scale, height: 22 * scale)
             }
-            Text(value).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale))
+            Text(value).font(qlutchFont("NotoSansSC-SemiBold", 16 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
         }
     }
 
@@ -2714,7 +2714,7 @@ struct PracticeLoadingCover: View {
                 VStack {
                     HStack {
                         Button(action: onLeave) {
-                            Text("×").font(qlutchFont("NotoSansSC-SemiBold", 18))
+                            Text("×").font(qlutchFont("NotoSansSC-SemiBold", 18)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                                 .frame(width: 40, height: 40).background(QlutchDarkTheme.surface(Color.white), in: Circle())
                         }
                         Spacer()
@@ -2725,7 +2725,7 @@ struct PracticeLoadingCover: View {
                         .frame(width: geo.size.width * 0.5, height: geo.size.width * 0.5 * (960.0 / 540.0))
                     HStack(spacing: 4) {
                         ForEach(Array(PracticeRules.loading.enumerated()), id: \.offset) { index, char in
-                            Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale))
+                            Text(String(char)).font(qlutchFont("NotoSansSC-SemiBold", index == glyph ? 28 * scale * 1.28 : 28 * scale)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                         }
                     }
                     .padding(.top, 28 * scale)
