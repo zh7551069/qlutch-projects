@@ -358,7 +358,8 @@ private fun OutlineScreen(
                                     }
                                 }
                             } else {
-                                Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.CaretRight, cn.com.qlutch.app.ui.qlutchMuted(Muted)) }
+                                val caretMuted = cn.com.qlutch.app.ui.qlutchMuted(Muted)
+                                Canvas(Modifier.size(d(18f))) { drawPhosphor(PhosphorIcon.CaretRight, caretMuted) }
                             }
                         }
                     }
@@ -1617,7 +1618,8 @@ private fun CourseStepPickerSheet(state: CourseLogic.State, scale: Float, onChan
                         if (learned) {
                             Text("✓", color = Color(0xFF00BFA6), fontSize = (16f * scale).sp, fontWeight = FontWeight.Bold)
                         } else if (!current) {
-                            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.CaretRight, cn.com.qlutch.app.ui.qlutchMuted(Muted)) }
+                            val caretMuted = cn.com.qlutch.app.ui.qlutchMuted(Muted)
+                            Canvas(Modifier.size(d(16f))) { drawPhosphor(PhosphorIcon.CaretRight, caretMuted) }
                         }
                     }
                 }

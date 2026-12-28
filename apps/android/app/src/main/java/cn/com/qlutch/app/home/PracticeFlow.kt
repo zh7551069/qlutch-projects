@@ -2752,7 +2752,8 @@ private fun QuizCardActionMenu(scale: Float, onPick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(label, color = cn.com.qlutch.app.ui.qlutchInk(ink), fontFamily = regular, fontSize = (16f * scale).sp, modifier = Modifier.weight(1f))
-                Canvas(Modifier.size(d(24f))) { drawPhosphor(icon, cn.com.qlutch.app.ui.qlutchInk(ink)) }
+                val menuIconInk = cn.com.qlutch.app.ui.qlutchInk(ink)
+                Canvas(Modifier.size(d(24f))) { drawPhosphor(icon, menuIconInk) }
             }
         }
     }
