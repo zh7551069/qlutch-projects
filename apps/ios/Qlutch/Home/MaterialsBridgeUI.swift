@@ -35,15 +35,25 @@ struct BridgeCircleButton: View {
     let scale: CGFloat
     let icon: String
     var size: CGFloat = 42
+    var elevated: Bool = true
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            BridgeArt(name: icon)
-                .frame(width: bridgePx(size * 0.42, scale), height: bridgePx(size * 0.42, scale))
-                .frame(width: bridgePx(size, scale), height: bridgePx(size, scale))
-                .background(QlutchDarkTheme.surface(Color.white))
-                .clipShape(Circle())
-                .shadow(color: Color.black.opacity(0.06), radius: bridgePx(4, scale), y: bridgePx(2, scale))
+            Group {
+                if !elevated && icon == "back" {
+                    HeaderBackChevron(scale: scale, box: 20)
+                } else if !elevated && icon == "more" {
+                    PackMoreDots(tint: QlutchDarkTheme.ink(Color(red: 8/255, green: 16/255, blue: 36/255)), dot: 3.8 * scale, pitch: 5.9 * scale)
+                        .frame(width: 28 * scale, height: 28 * scale)
+                } else {
+                    BridgeArt(name: icon)
+                        .frame(width: bridgePx(size * 0.42, scale), height: bridgePx(size * 0.42, scale))
+                }
+            }
+            .frame(width: bridgePx(size, scale), height: bridgePx(size, scale))
+            .background(QlutchDarkTheme.surface(Color.white))
+            .clipShape(Circle())
+            .shadow(color: elevated ? Color.black.opacity(0.06) : .clear, radius: elevated ? bridgePx(4, scale) : 0, y: elevated ? bridgePx(2, scale) : 0)
         }.buttonStyle(.plain)
     }
 }

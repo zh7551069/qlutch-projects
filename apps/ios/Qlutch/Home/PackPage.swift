@@ -521,16 +521,23 @@ struct PackPage: View {
         )
     }
 
+    @ViewBuilder
     private func navCircle(_ scale: CGFloat, _ kind: Glyph, _ action: @escaping () -> Void) -> some View {
-        let icon: CircleIconKind = switch kind {
-        case .back: .Back
-        case .share: .Share
-        case .search: .Search
-        case .more: .More
-        case .plus, .chevron: .Back
-        }
-        return CircleIconButton(scale: scale, action: action) {
-            CircleIconMark(kind: icon)
+        if kind == .back {
+            CircleIconButton(scale: scale, showEdge: false, action: action) {
+                HeaderBackChevron(scale: scale)
+            }
+        } else {
+            let icon: CircleIconKind = switch kind {
+            case .back: .Back
+            case .share: .Share
+            case .search: .Search
+            case .more: .More
+            case .plus, .chevron: .Back
+            }
+            CircleIconButton(scale: scale, action: action) {
+                CircleIconMark(kind: icon)
+            }
         }
     }
 

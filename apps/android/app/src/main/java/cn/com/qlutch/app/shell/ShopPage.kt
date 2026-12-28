@@ -80,6 +80,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import cn.com.qlutch.app.ui.HeaderBackChevron
 
 private val ShopBg = Color(0xFFF2F5F7)
 private val ShopInkLight = Color(0xFF1C2146)
@@ -463,10 +464,10 @@ private fun ShopHome(
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(d(68f)).padding(start = d(16f), end = d(16f), top = d(16f))) {
             Box(
-                Modifier.size(d(40f)).clip(CircleShape).background(shopSurface()).border(d(1f), shopBorder(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE4E8F0))), CircleShape).then(rememberQuietClick(onBack)).align(Alignment.CenterStart),
+                Modifier.size(d(40f)).clip(CircleShape).background(shopSurface()).then(rememberQuietClick(onBack)).align(Alignment.CenterStart),
                 contentAlignment = Alignment.Center,
             ) {
-                ShopImage("shop_back", Modifier.size(d(7f), d(13f)))
+                HeaderBackChevron(Modifier.size(d(20f)), tint = shopInkColor(), scale = scale)
             }
             Text("商城", color = shopInkColor(), fontSize = (17f * scale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
             if (snapshot != null) {

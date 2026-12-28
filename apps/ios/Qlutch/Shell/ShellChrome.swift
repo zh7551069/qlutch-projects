@@ -356,11 +356,17 @@ struct IconButton: View {
     let mark: String
     var action: () -> Void
     var body: some View {
-        CircleIconButton(action: action) {
-            if let kind = circleIconKind(for: mark) {
-                CircleIconMark(kind: kind)
-            } else {
-                Text(mark).font(.system(size: 16)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
+        if mark == "‹" {
+            CircleIconButton(showEdge: false, action: action) {
+                HeaderBackChevron()
+            }
+        } else {
+            CircleIconButton(action: action) {
+                if let kind = circleIconKind(for: mark) {
+                    CircleIconMark(kind: kind)
+                } else {
+                    Text(mark).font(.system(size: 16)).foregroundStyle(QlutchDarkTheme.ink(PublicTone.ink))
+                }
             }
         }
     }

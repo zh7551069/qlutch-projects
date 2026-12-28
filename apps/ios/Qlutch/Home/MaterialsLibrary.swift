@@ -93,7 +93,7 @@ struct MaterialsLibraryPane: View {
                 }
             } else if pageScreen == "cards" {
                 HStack(spacing: bridgePx(8, scale)) {
-                    BridgeCircleButton(scale: scale, icon: "back", size: 46) { screen = "home" }
+                    BridgeCircleButton(scale: scale, icon: "back", size: 46, elevated: false) { screen = "home" }
                     Text("题卡").font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 8/255, green: 16/255, blue: 36/255)))
                     Spacer()
                 }
@@ -114,10 +114,10 @@ struct MaterialsLibraryPane: View {
                 }
             } else if pageScreen == "note" {
                 HStack {
-                    BridgeCircleButton(scale: scale, icon: "back") { screen = "home"; note = nil }
+                    BridgeCircleButton(scale: scale, icon: "back", elevated: false) { screen = "home"; note = nil }
                     Spacer()
                     BridgeCircleButton(scale: scale, icon: "share-arrow") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
-                    BridgeCircleButton(scale: scale, icon: "more") { noteMenu = true }
+                    BridgeCircleButton(scale: scale, icon: "more", elevated: false) { noteMenu = true }
                 }
                 Text(note?.filename?.isEmpty == false ? note!.filename! : packTitle).font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 4/255, green: 10/255, blue: 27/255)))
                 Text(noteText).font(.system(size: bridgePx(16, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 6/255, green: 10/255, blue: 22/255)))
@@ -410,7 +410,7 @@ struct MaterialsLibraryPane: View {
                 let dirty = edit != nil && (editStem != edit?.stem || editOptions.map(\.1) != edit?.options.map(\.1) || editCorrect != edit?.correct) && !editStem.isEmpty && editOptions.allSatisfy { !$0.1.isEmpty }
                 VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
                     HStack {
-                        BridgeCircleButton(scale: scale, icon: "back", size: 46) {
+                        BridgeCircleButton(scale: scale, icon: "back", size: 46, elevated: false) {
                             let changed = edit != nil && (editStem != edit?.stem || editOptions.map(\.1) != edit?.options.map(\.1) || editCorrect != edit?.correct)
                             if changed { confirmExitEdit = true } else { screen = "home" }
                         }

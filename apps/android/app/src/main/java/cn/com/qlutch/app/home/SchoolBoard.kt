@@ -60,6 +60,14 @@ import cn.com.qlutch.app.ui.RankKind
 import cn.com.qlutch.app.ui.RankRow
 import cn.com.qlutch.app.ui.SectionHeader
 import cn.com.qlutch.app.ui.SectionTrailing
+import cn.com.qlutch.app.ui.HeaderBackChevron
+import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.designDp
+import cn.com.qlutch.app.ui.publicText
+import cn.com.qlutch.app.ui.PublicBold
+import cn.com.qlutch.app.ui.PublicTone
+import cn.com.qlutch.app.ui.qlutchInk
+import androidx.compose.ui.text.style.TextOverflow
 
 private fun tone(argb: Int) = Color(argb)
 
@@ -95,12 +103,25 @@ fun SchoolLockedPage(schoolName: String, onBack: () -> Unit, onPending: () -> Un
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        PageTopBar(
-            title = SchoolBoard.title,
-            onLeadingClick = onBack,
-            scale = scale,
-            leading = { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) },
-        )
+        Row(
+            Modifier.width(designDp(358f, scale)).height(designDp(56f, scale)).padding(horizontal = designDp(16f, scale)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(designDp(8f, scale)),
+        ) {
+            CircleIconButton(
+                onClick = onBack,
+                scale = scale,
+                showEdge = false,
+                icon = { HeaderBackChevron(Modifier.fillMaxSize(), scale = scale) },
+            )
+            Text(
+                SchoolBoard.title,
+                style = publicText(17f * scale, qlutchInk(PublicTone.ink), PublicBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
         Column(
             Modifier
                 .weight(1f)

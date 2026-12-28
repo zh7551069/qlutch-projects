@@ -154,11 +154,10 @@ struct ShopFlow: View {
             ZStack {
                 HStack {
                     Button(action: onBack) {
-                        shopArt("shop_back", 7 * scale, height: 13 * scale)
+                        HeaderBackChevron(tint: shopInk, scale: scale)
                             .frame(width: 40 * scale, height: 40 * scale)
                             .background(shopSurface)
                             .clipShape(Circle())
-                            .overlay(Circle().stroke(shopEdge(Color(red: 228/255, green: 232/255, blue: 240/255)), lineWidth: 1))
                     }
                     Spacer()
                     if let snapshot {

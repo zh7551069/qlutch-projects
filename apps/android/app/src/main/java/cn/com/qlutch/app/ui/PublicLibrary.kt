@@ -257,6 +257,37 @@ private const val MOMENT_ADD_ARC_D =
 private const val MOMENT_ADD_FACE_D =
     "M 8.38 13.929 C 8.749 14.515 9.259 14.997 9.863 15.331 C 10.467 15.665 11.146 15.84 11.835 15.84 C 12.525 15.84 13.204 15.665 13.808 15.331 C 14.412 14.997 14.922 14.515 15.291 13.929 M 8.964 9.824 L 8.974 9.824 M 13.841 9.824 L 13.85 9.824 M 18.211 2.983 L 18.211 8.847 M 15.291 5.915 L 21.131 5.915"
 
+/** Header back chevron stroke in design points; absolute, not icon-box/24. */
+internal const val HEADER_BACK_STROKE = 2.5f
+
+/** Left chevron for unified page-header back buttons. Stroke is [HEADER_BACK_STROKE] * scale. */
+@Composable
+internal fun HeaderBackChevron(
+    modifier: Modifier = Modifier,
+    tint: Color = qlutchInk(PublicTone.ink),
+    scale: Float = 1f,
+    box: Float = 20f,
+) {
+    val strokeDp = designDp(HEADER_BACK_STROKE, scale)
+    // [box] documents intended icon-box; canvas fills [modifier]. Stroke is absolute design points.
+    @Suppress("UNUSED_PARAMETER")
+    val ignoredBox = box
+    Canvas(modifier) {
+        val s = size.minDimension
+        fun p(x: Float, y: Float) = Offset(x / 24f * s, y / 24f * s)
+        val path = Path().apply {
+            moveTo(p(14.5f, 5f).x, p(14.5f, 5f).y)
+            lineTo(p(8f, 12f).x, p(8f, 12f).y)
+            lineTo(p(14.5f, 19f).x, p(14.5f, 19f).y)
+        }
+        drawPath(
+            path,
+            tint,
+            style = Stroke(width = strokeDp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+}
+
 @Composable
 internal fun PublicIconMark(icon: PublicIcon, modifier: Modifier = Modifier, tint: Color = qlutchInk(PublicTone.ink)) {
     Canvas(modifier) {

@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import cn.com.qlutch.app.ui.phosphorOutline
+import cn.com.qlutch.app.ui.HeaderBackChevron
 
 /**
  * 「我的」二三级页（figma 我的首页 15-31）的 390 设计稿常量。
@@ -771,7 +772,8 @@ internal fun MeGradientTopBar(title: String, contentWidthDp: Float, onBack: () -
                 onClick = onBack,
                 style = CircleIconStyle.Default,
                 scale = scale,
-                icon = { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) },
+                showEdge = false,
+                icon = { HeaderBackChevron(Modifier.fillMaxSize(), scale = scale) },
             )
             Text(
                 title,

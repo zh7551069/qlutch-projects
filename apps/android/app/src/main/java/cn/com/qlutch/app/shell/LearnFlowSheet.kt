@@ -71,6 +71,7 @@ import cn.com.qlutch.app.ui.SearchCapsule
 import cn.com.qlutch.app.ui.designDp
 import cn.com.qlutch.app.ui.publicContentScale
 import kotlinx.coroutines.delay
+import cn.com.qlutch.app.ui.HeaderBackChevron
 
 // C 契约 · 开始学习流程（v0.1.0-C · 2026-12-08）。三入口四层弹层；
 // 未定义终点一律 toast「功能待开发」。尺寸基准 390×844：卡宽 358、左右 16、
@@ -504,16 +505,20 @@ private fun RepeatCard(title: String, count: Int, selected: Boolean, onClick: ()
 
 @Composable
 private fun FlowCircleButton(onClick: () -> Unit, close: Boolean, modifier: Modifier = Modifier) {
-    CircleIconButton(
-        onClick = onClick,
-        modifier = modifier,
-        icon = {
-            CircleIconMark(
-                if (close) CircleIconKind.Close else CircleIconKind.Back,
-                Modifier.fillMaxSize(),
-            )
-        },
-    )
+    if (close) {
+        CircleIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            icon = { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) },
+        )
+    } else {
+        CircleIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            showEdge = false,
+            icon = { HeaderBackChevron(Modifier.fillMaxSize()) },
+        )
+    }
 }
 
 /// 弹层线性图标：按 figma-to-code 导出的 SVG（svgs/432f49）矢量绘制，

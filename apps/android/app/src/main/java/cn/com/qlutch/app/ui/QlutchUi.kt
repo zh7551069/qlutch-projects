@@ -214,7 +214,11 @@ internal fun TextAction(label: String, onClick: () -> Unit) {
 /** U04 back control. */
 @Composable
 internal fun BackButton(onClick: () -> Unit) {
-    CircleIconButton(onClick = onClick, icon = { CircleIconMark(CircleIconKind.Back, Modifier.fillMaxSize()) })
+    CircleIconButton(
+        onClick = onClick,
+        showEdge = false,
+        icon = { HeaderBackChevron(Modifier.fillMaxSize()) },
+    )
 }
 
 /** Nav / Progress 8. Permissions and P04 do not use this bar. */

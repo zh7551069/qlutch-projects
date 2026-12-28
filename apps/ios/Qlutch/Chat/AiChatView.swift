@@ -408,10 +408,10 @@ struct AiChatView: View {
     private func topBar(scale: CGFloat) -> some View {
         ZStack {
             HStack(spacing: 8) {
-            CircleIconButton(scale: scale, action: {
+            CircleIconButton(scale: scale, showEdge: false, action: {
                 leave(toHome: AiChatLogic.backGoesHome(fromFlow: fromFlow, savedSuccessfully: savedSuccessfully))
             }) {
-                PublicIconMark(icon: .Back, tint: QlutchDarkTheme.ink(PublicTone.ink)).frame(width: 20 * scale, height: 20 * scale)
+                HeaderBackChevron(tint: QlutchDarkTheme.ink(PublicTone.ink), scale: scale)
             }
             Spacer()
             // Match PackPage: 40 white circle, no edge, PackMoreDots.
