@@ -8,8 +8,8 @@ baseline_revision: '516c8356b980e400fcea54713e62fdaf6aed6fe5'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
+review: product
+review_source: 产品经理PRD
 lenses_ran: []
 review_loop_iteration: 0
 context:
@@ -298,6 +298,11 @@ iOS `apps/ios/Qlutch/Shell/ShopPage.swift` 私有 `HoldBuyButton` 第 584–655 
 - 无阻塞本轮计划的未定口径。成功后保留解锁弹层、不要 toast，已由辉确认。
 
 ## 评审
+
+- 结论：通过。分支 `cursor/shop-refresh-coins-20261228` tip `58038fb43006c9c6ff109070c9602da09a0ad4ed`。
+- 必改：无。
+- 建议：无。
+- 评审文件：`/Users/zenghui/Documents/code/qlutch/v1.0.0/产品/评审 · 商城购买刷新与金币一致（产品经理 · 2026-12-28）.md`
 
 ## Plan Change Log
 
