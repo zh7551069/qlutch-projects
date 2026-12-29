@@ -3,6 +3,7 @@ package cn.com.qlutch.app.shell
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +50,7 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -580,8 +582,9 @@ private fun MeCircleIcon(
         onClick = onClick,
         scale = meDesignDp(1f, contentWidthDp),
         diameter = diameter,
+        showEdge = DarkModeCenter.active,
         modifier = Modifier.semantics { contentDescription = description },
-        icon = { CircleIconMark(kind, Modifier.fillMaxSize()) },
+        icon = { ChatHeaderAlignedCircleMark(kind, Modifier.fillMaxSize()) },
     )
 }
 
@@ -2620,3 +2623,40 @@ private fun meAppInfoRows(userId: String, versionName: String, versionCode: Stri
     MeInfoRow("OTA 操作", "0"),
     MeInfoRow("OTA 发布", "0"),
 )
+
+/**
+ * 圆形按钮对齐聊天页头：只给首页菜单、导入区「+」和「我的」五个圆钮用。
+ * 仍画原来的 Phosphor regular 轮廓，再沿轮廓描 0.35 设计点（20 盒），可见线宽从约 1.25 到 1.6。
+ * 不改公共 CircleIconMark 的默认绘制。
+ */
+@Composable
+private fun ChatHeaderAlignedCircleMark(
+    kind: CircleIconKind,
+    modifier: Modifier = Modifier,
+    tint: Color = cn.com.qlutch.app.ui.qlutchInk(cn.com.qlutch.app.ui.PublicTone.ink),
+) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val iconScale = side / cn.com.qlutch.app.ui.PhosphorRegular.VIEW
+        val path = cn.com.qlutch.app.ui.phosphorOutline(
+            cn.com.qlutch.app.ui.PhosphorRegular.spec(cn.com.qlutch.app.ui.circleIconPhosphor(kind)),
+            iconScale,
+            iconScale,
+        )
+        val dx = (size.width - side) / 2f
+        val dy = (size.height - side) / 2f
+        val extra = side * (0.35f / 20f)
+        translate(dx, dy) {
+            drawPath(path, tint)
+            drawPath(
+                path,
+                tint,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = extra,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                ),
+            )
+        }
+    }
+}

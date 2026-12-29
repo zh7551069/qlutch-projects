@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -698,7 +699,8 @@ private fun TopBand(scale: Float, coins: String, streak: Int, onMenu: () -> Unit
         CircleIconButton(
             onClick = onMenu,
             scale = scale,
-            icon = { CircleIconMark(CircleIconKind.Menu, Modifier.fillMaxSize()) },
+            showEdge = cn.com.qlutch.app.shell.DarkModeCenter.active,
+            icon = { ChatHeaderAlignedCircleMark(CircleIconKind.Menu, Modifier.fillMaxSize()) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(d(8f)), verticalAlignment = Alignment.CenterVertically) {
             ResourceChip(ResourceChipKind.Coins, coins, onClick = onOpenShop, scale = scale)
@@ -739,7 +741,8 @@ private fun LearnBand(
         CircleIconButton(
             onClick = onPlus,
             scale = scale,
-            icon = { CircleIconMark(CircleIconKind.Plus, Modifier.fillMaxSize()) },
+            showEdge = cn.com.qlutch.app.shell.DarkModeCenter.active,
+            icon = { ChatHeaderAlignedCircleMark(CircleIconKind.Plus, Modifier.fillMaxSize()) },
         )
         SearchCapsule(
             text = query,
@@ -1220,4 +1223,41 @@ private fun retryMiningV1(accessToken: String, current: MiningJobV1, onResult: (
         }
         Handler(Looper.getMainLooper()).post { onResult(next, false, error) }
     }.start()
+}
+
+/**
+ * 圆形按钮对齐聊天页头：只给首页菜单、导入区「+」和「我的」五个圆钮用。
+ * 仍画原来的 Phosphor regular 轮廓，再沿轮廓描 0.35 设计点（20 盒），可见线宽从约 1.25 到 1.6。
+ * 不改公共 CircleIconMark 的默认绘制。
+ */
+@Composable
+private fun ChatHeaderAlignedCircleMark(
+    kind: CircleIconKind,
+    modifier: Modifier = Modifier,
+    tint: Color = cn.com.qlutch.app.ui.qlutchInk(cn.com.qlutch.app.ui.PublicTone.ink),
+) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val iconScale = side / cn.com.qlutch.app.ui.PhosphorRegular.VIEW
+        val path = cn.com.qlutch.app.ui.phosphorOutline(
+            cn.com.qlutch.app.ui.PhosphorRegular.spec(cn.com.qlutch.app.ui.circleIconPhosphor(kind)),
+            iconScale,
+            iconScale,
+        )
+        val dx = (size.width - side) / 2f
+        val dy = (size.height - side) / 2f
+        val extra = side * (0.35f / 20f)
+        translate(dx, dy) {
+            drawPath(path, tint)
+            drawPath(
+                path,
+                tint,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = extra,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                ),
+            )
+        }
+    }
 }

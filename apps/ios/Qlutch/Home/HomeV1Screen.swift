@@ -425,8 +425,8 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
 
     private func topBand(_ s: CGFloat) -> some View {
         HStack(alignment: .top) {
-            CircleIconButton(scale: s, action: { setDrawer(true) }) {
-                CircleIconMark(kind: .Menu)
+            CircleIconButton(scale: s, showEdge: DarkModeCenter.shared.active, action: { setDrawer(true) }) {
+                ChatHeaderAlignedCircleMark(kind: .Menu)
             }
             Spacer()
             HStack(spacing: 8 * s) {
@@ -447,8 +447,8 @@ slideRow(HomeV1Spec.hotRow, HomeV1Spec.hotGap, s) {
 
     private func learnBand(_ s: CGFloat) -> some View {
         HStack(spacing: HomeV1Spec.learnGap * s) {
-            CircleIconButton(scale: s, action: { importEntry = .plus }) {
-                CircleIconMark(kind: .Plus)
+            CircleIconButton(scale: s, showEdge: DarkModeCenter.shared.active, action: { importEntry = .plus }) {
+                ChatHeaderAlignedCircleMark(kind: .Plus)
             }
             .accessibilityLabel("+")
             SearchCapsule(
@@ -1099,4 +1099,27 @@ private func v1PathTokens(_ spec: String) -> [String] {
     }
     flush()
     return out
+}
+
+/// 圆形按钮对齐聊天页头：只给首页菜单、导入区「+」和「我的」五个圆钮用。
+/// 仍画原来的 Phosphor regular 轮廓，再沿轮廓描 0.35 设计点（20 盒），可见线宽从约 1.25 到 1.6。
+/// 不改公共 CircleIconMark 的默认绘制。
+private struct ChatHeaderAlignedCircleMark: View {
+    let kind: CircleIconKind
+    var tint: Color = QlutchDarkTheme.ink(PublicTone.ink)
+
+    var body: some View {
+        Canvas { context, size in
+            let side = min(size.width, size.height)
+            let scale = side / PhosphorRegular.view
+            let path = phosphorOutline(PhosphorRegular.spec(circleIconPhosphor(kind)), sx: scale, sy: scale)
+                .applying(CGAffineTransform(translationX: (size.width - side) / 2, y: (size.height - side) / 2))
+            context.fill(path, with: .color(tint))
+            context.stroke(
+                path,
+                with: .color(tint),
+                style: StrokeStyle(lineWidth: side * 0.35 / 20, lineCap: .round, lineJoin: .round)
+            )
+        }
+    }
 }
