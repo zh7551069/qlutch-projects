@@ -164,7 +164,7 @@ class HomeV1ScaleTest {
         assertFalse(ios.contains("iconSize: HomeV1Spec.plusIcon"))
         assertFalse(ios.contains("diameter: 40.2"))
         assertTrue(ios.contains("heightPx: HomeV1Spec.quickHeight"))
-        assertTrue(ios.contains("CircleIconMark(kind: .Plus)"))
+        assertTrue(ios.contains("ChatHeaderAlignedCircleMark(kind: .Plus)"))
         assertTrue(ios.contains("SearchCapsule("))
         assertTrue(ios.contains("type: .Secondary"))
         assertFalse(android.contains("看老首页"))

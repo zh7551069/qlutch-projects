@@ -34,7 +34,7 @@ class MeRootSearchTest {
         assertTrue(kt.contains("tab = MeTab.Packs"))
         assertTrue(kt.contains("if (next != MeTab.Packs) {"))
         // iOS 顶栏的搜索圆钮在 rootTopBar 内（固定顶栏）：点按 → 切「知识包」tab 并进入搜索态。
-        assertTrue(swift.contains("CircleIconButton(action: {\n                        tab = .packs\n                        searchQuery = \"\"\n                        searchOn = true\n                        searchKeyboard = true\n                    }) { CircleIconMark(kind: .Search) }"))
+        assertTrue(swift.contains("CircleIconButton(showEdge: DarkModeCenter.shared.active, action: {\n                        tab = .packs\n                        searchQuery = \"\"\n                        searchOn = true\n                        searchKeyboard = true\n                    }) { ChatHeaderAlignedCircleMark(kind: .Search) }"))
         assertTrue(swift.contains("tab = .packs"))
         assertTrue(swift.contains("if next != .packs {"))
         // 过滤：知识包列表按标题实时过滤（忽略大小写），与知识包首页搜索一致。

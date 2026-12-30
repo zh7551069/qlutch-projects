@@ -360,14 +360,14 @@ struct MeHomePage: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    CircleIconButton(action: {
+                    CircleIconButton(showEdge: DarkModeCenter.shared.active, action: {
                         tab = .packs
                         searchQuery = ""
                         searchOn = true
                         searchKeyboard = true
-                    }) { CircleIconMark(kind: .Search) }.accessibilityLabel("查找")
-                    CircleIconButton(action: { place = .notice }) { CircleIconMark(kind: .Bell) }.accessibilityLabel("通知")
-                    CircleIconButton(action: { place = .settings }) { CircleIconMark(kind: .Settings) }.accessibilityLabel("设置")
+                    }) { ChatHeaderAlignedCircleMark(kind: .Search) }.accessibilityLabel("查找")
+                    CircleIconButton(showEdge: DarkModeCenter.shared.active, action: { place = .notice }) { ChatHeaderAlignedCircleMark(kind: .Bell) }.accessibilityLabel("通知")
+                    CircleIconButton(showEdge: DarkModeCenter.shared.active, action: { place = .settings }) { ChatHeaderAlignedCircleMark(kind: .Settings) }.accessibilityLabel("设置")
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -1589,8 +1589,8 @@ private struct MeHeader: View {
 
             HStack(spacing: 8.4) {
                 MeFindFriendsButton { ShareFlowCenter.shared.openFind() }
-                CircleIconButton(action: onEdit) { CircleIconMark(kind: .Edit) }.accessibilityLabel("编辑")
-                CircleIconButton(action: onPending) { CircleIconMark(kind: .Share) }.accessibilityLabel("分享")
+                CircleIconButton(showEdge: DarkModeCenter.shared.active, action: onEdit) { ChatHeaderAlignedCircleMark(kind: .Edit) }.accessibilityLabel("编辑")
+                CircleIconButton(showEdge: DarkModeCenter.shared.active, action: onPending) { ChatHeaderAlignedCircleMark(kind: .Share) }.accessibilityLabel("分享")
             }
             .padding(.leading, 16)
             .padding(.top, 16)
@@ -2417,4 +2417,27 @@ private func meAppInfoRows(userId: String, versionName: String, versionCode: Str
         MeInfoRow(key: "OTA 操作", value: "0"),
         MeInfoRow(key: "OTA 发布", value: "0"),
     ]
+}
+
+/// 圆形按钮对齐聊天页头：只给首页菜单、导入区「+」和「我的」五个圆钮用。
+/// 仍画原来的 Phosphor regular 轮廓，再沿轮廓描 0.35 设计点（20 盒），可见线宽从约 1.25 到 1.6。
+/// 不改公共 CircleIconMark 的默认绘制。
+private struct ChatHeaderAlignedCircleMark: View {
+    let kind: CircleIconKind
+    var tint: Color = QlutchDarkTheme.ink(PublicTone.ink)
+
+    var body: some View {
+        Canvas { context, size in
+            let side = min(size.width, size.height)
+            let scale = side / PhosphorRegular.view
+            let path = phosphorOutline(PhosphorRegular.spec(circleIconPhosphor(kind)), sx: scale, sy: scale)
+                .applying(CGAffineTransform(translationX: (size.width - side) / 2, y: (size.height - side) / 2))
+            context.fill(path, with: .color(tint))
+            context.stroke(
+                path,
+                with: .color(tint),
+                style: StrokeStyle(lineWidth: side * 0.35 / 20, lineCap: .round, lineJoin: .round)
+            )
+        }
+    }
 }
