@@ -37,10 +37,11 @@ struct BridgeCircleButton: View {
     var size: CGFloat = 42
     var elevated: Bool = true
     let action: () -> Void
-    // 关闭钮统一公共规格：外圆 Ø36 + 18 盒关闭线性图标（真机 40 仍偏大，缩到与 CourseUi/Shop 一致的 36）；
-    // 学习材料弹框家族所有场景共用本组件，一处修改全部生效。其余图标保持调用方尺寸。
-    private var circle: CGFloat { icon == "close" ? 36 : size }
-    private var mark: CGFloat { icon == "close" ? 18 : size * 0.42 }
+    // 关闭钮按设计稿（D8-Magic-Import：closex 18×18）是裸的 18 盒 X 图标，无白圆底、无阴影；
+    // 36 只作透明点击热区。学习材料弹框家族所有场景共用本组件，一处修改全部生效。其余图标保持调用方尺寸。
+    private var isClose: Bool { icon == "close" }
+    private var circle: CGFloat { isClose ? 36 : size }
+    private var mark: CGFloat { isClose ? 18 : size * 0.42 }
     var body: some View {
         Button(action: action) {
             Group {
@@ -55,9 +56,9 @@ struct BridgeCircleButton: View {
                 }
             }
             .frame(width: bridgePx(circle, scale), height: bridgePx(circle, scale))
-            .background(QlutchDarkTheme.surface(Color.white))
+            .background(isClose ? Color.clear : QlutchDarkTheme.surface(Color.white))
             .clipShape(Circle())
-            .shadow(color: elevated ? Color.black.opacity(0.06) : .clear, radius: elevated ? bridgePx(4, scale) : 0, y: elevated ? bridgePx(2, scale) : 0)
+            .shadow(color: (elevated && !isClose) ? Color.black.opacity(0.06) : .clear, radius: (elevated && !isClose) ? bridgePx(4, scale) : 0, y: (elevated && !isClose) ? bridgePx(2, scale) : 0)
         }.buttonStyle(.plain)
     }
 }

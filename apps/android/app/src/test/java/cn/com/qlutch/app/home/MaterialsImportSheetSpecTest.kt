@@ -5,16 +5,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 学习材料弹框家族公共规格：关闭钮 Ø36 + 18 盒图标；弹层从屏幕底部出现、贴底自适应、顶部圆角、键盘避让。 */
+/** 学习材料弹框家族公共规格：关闭钮=裸 18 盒 X 图标无白圆底（设计稿 D8-Magic-Import closex 18×18）+36 透明热区；弹层贴底自适应、顶部圆角、键盘避让。 */
 class MaterialsImportSheetSpecTest {
     @Test
     fun bridgeCloseButtonsShareThePublicCircleSpec() {
         val ui = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsBridgeUi.kt").readText()
-        assertTrue(ui.contains("if (icon == \"close\") 36f"))
-        assertTrue(ui.contains("if (icon == \"close\") 18f"))
+        // 36 只作透明热区，不画白圆与阴影。
+        assertTrue(ui.contains("val isClose = icon == \"close\""))
+        assertTrue(ui.contains("val circle = if (isClose) 36f else size"))
+        assertTrue(ui.contains("val mark = if (isClose) 18f else size * 0.42f"))
+        assertTrue(ui.contains(".background(if (isClose) Color.Transparent else"))
+        assertTrue(ui.contains("elevated && !isClose"))
         val ios = repoFile("apps/ios/Qlutch/Home/MaterialsBridgeUI.swift").readText()
-        assertTrue(ios.contains("icon == \"close\" ? 36 : size"))
-        assertTrue(ios.contains("icon == \"close\" ? 18 : size * 0.42"))
+        assertTrue(ios.contains("private var isClose: Bool { icon == \"close\" }"))
+        assertTrue(ios.contains("private var circle: CGFloat { isClose ? 36 : size }"))
+        assertTrue(ios.contains("private var mark: CGFloat { isClose ? 18 : size * 0.42 }"))
+        assertTrue(ios.contains(".background(isClose ? Color.clear :"))
+        assertTrue(ios.contains("(elevated && !isClose)"))
     }
 
     @Test
