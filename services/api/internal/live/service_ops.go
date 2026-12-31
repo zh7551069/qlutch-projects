@@ -105,16 +105,8 @@ func itoa(n int) string {
 }
 
 func (s *Service) enterQuestionLocked(r *room) {
-	r.phase = PhaseQuestion
-	r.answers = map[string]int{}
-	r.answerAt = map[string]time.Time{}
-	r.questionStarted = s.now()
-	r.deadline = r.questionStarted.Add(30 * time.Second)
-	r.powerSelected = map[string]PowerUpKind{}
-	r.betSelected = map[string]Bet{}
-	r.activePower = map[string]PowerUpKind{}
-	r.powerTarget = map[string]string{}
-	r.interstitialStep = map[string]int{}
+	// Shared race start / legacy entry: put every online player on question 0.
+	s.initViewersForRaceLocked(r)
 }
 
 func (s *Service) allAnsweredOrTimedOutLocked(r *room, now time.Time) bool {
@@ -324,23 +316,11 @@ func (s *Service) powerTargetLocked(r *room, viewer string, kind PowerUpKind) st
 }
 
 func (s *Service) greyedLocked(r *room, viewer string) []int {
-	if r.activePower[viewer] != PowerFiftyFifty {
-		return nil
+	qIdx := r.qIndex
+	if vs := r.viewers[viewer]; vs != nil {
+		qIdx = vs.QIndex
 	}
-	if r.qIndex < 0 || r.qIndex >= len(r.questions) {
-		return nil
-	}
-	q := r.questions[r.qIndex]
-	wrong := make([]int, 0, 3)
-	for i := range q.Options {
-		if i != q.Answer {
-			wrong = append(wrong, i)
-		}
-	}
-	if len(wrong) <= 2 {
-		return wrong
-	}
-	return wrong[:2]
+	return s.greyedForViewerLocked(r, viewer, qIdx)
 }
 
 func (s *Service) progressLocked(r *room) *TeamProgress {

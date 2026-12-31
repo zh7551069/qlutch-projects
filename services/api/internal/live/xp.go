@@ -67,6 +67,65 @@ func (s *Service) enterResultsLocked(r *room) {
 	}
 }
 
+
+func (s *Service) enterResultsForViewerLocked(r *room, uid string) {
+	vs := s.viewerOf(r, uid)
+	vs.Stage = PhaseResults
+	vs.Deadline = time.Time{}
+	if r.aborted || r.phase == PhaseAborted {
+		return
+	}
+	if r.xpSettledUsers == nil {
+		r.xpSettledUsers = map[string]bool{}
+	}
+	p := r.players[uid]
+	if p == nil || r.xpSettledUsers[uid] {
+		s.maybeFinishRoomResultsLocked(r)
+		return
+	}
+	r.xpSettledUsers[uid] = true
+	round := r.currentRound()
+	s.totals[uid] += p.RaceXP
+	var awards []*xpCredit
+	if p.RaceXP > 0 && s.xp != nil {
+		c := &xpCredit{roomID: r.id, userID: uid, round: round, amount: p.RaceXP}
+		if s.xpCredits == nil {
+			s.xpCredits = map[string]*xpCredit{}
+		}
+		s.xpCredits[xpCreditKey(r.id, round, uid)] = c
+		awards = append(awards, c)
+	}
+	if len(awards) > 0 {
+		xp := s.xp
+		s.xpWrites.Add(1)
+		go func() {
+			defer s.xpWrites.Done()
+			for _, c := range awards {
+				s.writeXPCredit(xp, c)
+			}
+		}()
+	}
+	s.maybeFinishRoomResultsLocked(r)
+}
+
+func (s *Service) maybeFinishRoomResultsLocked(r *room) {
+	allDone := true
+	for id, p := range r.players {
+		if p == nil || !p.Online {
+			continue
+		}
+		vs := r.viewers[id]
+		if vs == nil || vs.Stage != PhaseResults {
+			allDone = false
+			break
+		}
+	}
+	if allDone {
+		r.phase = PhaseResults
+		r.raceXPSettled = true
+	}
+}
+
 func (s *Service) writeXPCredit(xp XPSettler, c *xpCredit) {
 	var err error
 	for attempt := 1; attempt <= xpCreditAttempts; attempt++ {

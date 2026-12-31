@@ -6,26 +6,40 @@ import (
 
 func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 	now := s.now()
-	eff := s.viewerEffectivePhase(r, viewer)
+	vs := s.viewerOf(r, viewer)
+	eff := vs.Stage
+	if r.phase == PhaseAborted || r.aborted {
+		eff = PhaseAborted
+	}
+	qIdx := vs.QIndex
 	players := make([]Player, 0, len(r.joinOrder))
 	for _, id := range r.joinOrder {
 		if p := r.players[id]; p != nil {
 			cp := *p
-			if ch, ok := r.answers[id]; ok && (eff == PhaseReveal || eff == PhaseLeaderboard || eff == PhaseResults || eff == PhaseProgress) {
-				v := ch
-				cp.Choice = &v
-				okCorrect := ch == r.questions[r.qIndex].Answer
-				if eff != PhaseQuestion {
-					cp.Correct = &okCorrect
-				}
-				if at, ok := r.answerAt[id]; ok {
-					start := r.questionStarted
-					if start.IsZero() {
-						start = r.deadline.Add(-30 * time.Second)
+			if ans := r.answersByQ[qIdx]; ans != nil {
+				if ch, ok := ans[id]; ok && (eff == PhaseReveal || eff == PhaseLeaderboard || eff == PhaseResults || eff == PhaseProgress) {
+					v := ch
+					cp.Choice = &v
+					if qIdx >= 0 && qIdx < len(r.questions) {
+						okCorrect := ch == r.questions[qIdx].Answer
+						cp.Correct = &okCorrect
 					}
-					cp.QTimeMs = at.Sub(start).Milliseconds()
-					if cp.QTimeMs < 0 {
-						cp.QTimeMs = 0
+					if atMap := r.answerAtByQ[qIdx]; atMap != nil {
+						if at, ok := atMap[id]; ok {
+							start := vs.QStarted
+							if id != viewer {
+								if ov := r.viewers[id]; ov != nil && !ov.QStarted.IsZero() && ov.QIndex == qIdx {
+									start = ov.QStarted
+								}
+							}
+							if start.IsZero() {
+								start = now.Add(-30 * time.Second)
+							}
+							cp.QTimeMs = at.Sub(start).Milliseconds()
+							if cp.QTimeMs < 0 {
+								cp.QTimeMs = 0
+							}
+						}
 					}
 				}
 			}
@@ -34,45 +48,54 @@ func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 	}
 	view := &RoomView{
 		RoomID: r.id, Code: r.code, Phase: eff, Config: r.cfg, Players: players, HostUserID: r.host,
-		QuestionIndex: r.qIndex + 1, QuestionTotal: len(r.questions), ServerTimeMS: now.UnixMilli(),
+		QuestionIndex: qIdx + 1, QuestionTotal: len(r.questions), ServerTimeMS: now.UnixMilli(),
 		InviteURL: "qlutch://live/join?code=" + r.code, LeaveNotices: append([]LeaveNotice{}, r.leave...), ViewerUserID: viewer, EventSeq: r.seq,
 	}
-	if !r.deadline.IsZero() && (eff == PhaseQuestion || eff == PhasePowerUp || eff == PhaseBet) {
-		view.DeadlineMS = r.deadline.UnixMilli()
+	if !vs.Deadline.IsZero() && (eff == PhaseQuestion || eff == PhasePowerUp || eff == PhaseBet) {
+		view.DeadlineMS = vs.Deadline.UnixMilli()
 	}
 	if eff == PhaseQuestion || eff == PhaseReveal {
-		if r.qIndex >= 0 && r.qIndex < len(r.questions) {
-			q := r.questions[r.qIndex]
+		if qIdx >= 0 && qIdx < len(r.questions) {
+			q := r.questions[qIdx]
 			opts := append([]string{}, q.Options...)
-			view.Question = &PublicQuestion{Index: r.qIndex + 1, Stem: q.Stem, Options: opts}
+			view.Question = &PublicQuestion{Index: qIdx + 1, Stem: q.Stem, Options: opts}
 			if eff == PhaseReveal {
 				a := q.Answer
 				view.RevealAnswer = &a
 			}
 		}
-		view.GreyedOptions = s.greyedLocked(r, viewer)
+		view.GreyedOptions = s.greyedForViewerLocked(r, viewer, qIdx)
 		for chooser, kind := range r.activePower {
-			if kind == PowerMovingTarget && r.powerTarget[chooser] == viewer {
-				view.ShuffleSeed = int64(r.qIndex+1)*1_000_003 + int64(len(r.id))
-				break
+			if kind != PowerMovingTarget || r.powerTarget[chooser] != viewer {
+				continue
 			}
+			atQ, ok := r.powerAtQ[chooser]
+			if ok && atQ != qIdx {
+				continue
+			}
+			view.ShuffleSeed = int64(qIdx+1)*1_000_003 + int64(len(r.id))
+			break
 		}
 	}
-	if by, ok := r.qXP[r.qIndex]; ok {
+	if by, ok := r.qXP[qIdx]; ok {
 		view.QuestionXP = by[viewer]
 	}
 	if eff == PhaseQuestion {
-		view.AnswerMarkers = s.answerMarkersLocked(r)
+		view.AnswerMarkers = s.answerMarkersForQuestionLocked(r, qIdx)
 	}
 	if eff == PhaseLeaderboard || eff == PhasePowerUp || eff == PhaseBet {
 		view.Leaderboard = s.leaderboardLocked(r)
 	}
 	if eff == PhasePowerUp {
-		dl := r.deadline
+		dl := vs.Deadline
 		if dl.IsZero() {
 			dl = now.Add(18 * time.Second)
 		}
-		view.PowerUp = &PowerUpView{DeadlineMS: dl.UnixMilli(), Selected: copyPower(r.powerSelected)}
+		selected := map[string]PowerUpKind{}
+		if k, ok := r.powerSelected[viewer]; ok {
+			selected[viewer] = k
+		}
+		view.PowerUp = &PowerUpView{DeadlineMS: dl.UnixMilli(), Selected: selected}
 		view.DeadlineMS = dl.UnixMilli()
 	}
 	if eff == PhaseBet {
@@ -85,11 +108,15 @@ func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 				rank = row.Rank
 			}
 		}
-		dl := r.deadline
+		dl := vs.Deadline
 		if dl.IsZero() {
 			dl = now.Add(15 * time.Second)
 		}
-		view.Bet = &BetView{DeadlineMS: dl.UnixMilli(), DefaultAmount: 50, MinAmount: 10, MaxAmount: 100, Step: 10, TargetUserID: target, TargetName: name, TargetRank: rank, Selected: copyBet(r.betSelected)}
+		selected := map[string]Bet{}
+		if b, ok := r.betSelected[viewer]; ok {
+			selected[viewer] = b
+		}
+		view.Bet = &BetView{DeadlineMS: dl.UnixMilli(), DefaultAmount: 50, MinAmount: 10, MaxAmount: 100, Step: 10, TargetUserID: target, TargetName: name, TargetRank: rank, Selected: selected}
 		view.DeadlineMS = dl.UnixMilli()
 	}
 	if eff == PhaseProgress {
@@ -98,7 +125,7 @@ func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 	if eff == PhaseResults {
 		view.Results = s.resultsLocked(r, viewer)
 	}
-	if r.phase == PhaseAborted {
+	if r.phase == PhaseAborted || r.aborted {
 		view.Phase = PhaseAborted
 		view.AbortMessage = "只剩你一人，本次竞速已结束"
 	}
@@ -117,23 +144,24 @@ func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 	return view
 }
 
-func (s *Service) answerMarkersLocked(r *room) []AnswerMarker {
-	if len(r.answerAt) == 0 {
+func (s *Service) answerMarkersForQuestionLocked(r *room, qIdx int) []AnswerMarker {
+	atMap := r.answerAtByQ[qIdx]
+	if len(atMap) == 0 {
 		return nil
 	}
-	start := r.questionStarted
-	if start.IsZero() {
-		start = r.deadline.Add(-30 * time.Second)
-	}
-	out := make([]AnswerMarker, 0, len(r.answerAt))
+	out := make([]AnswerMarker, 0, len(atMap))
 	for _, id := range r.joinOrder {
-		at, ok := r.answerAt[id]
+		at, ok := atMap[id]
 		if !ok {
 			continue
 		}
 		p := r.players[id]
 		if p == nil {
 			continue
+		}
+		start := at.Add(-time.Millisecond) // fallback
+		if ov := r.viewers[id]; ov != nil && ov.QIndex == qIdx && !ov.QStarted.IsZero() {
+			start = ov.QStarted
 		}
 		ms := at.Sub(start).Milliseconds()
 		if ms < 0 {
@@ -144,66 +172,37 @@ func (s *Service) answerMarkersLocked(r *room) []AnswerMarker {
 	return out
 }
 
-func (s *Service) viewerEffectivePhase(r *room, viewer string) Phase {
-	if r.phase != PhaseReveal {
-		return r.phase
+func (s *Service) greyedForViewerLocked(r *room, viewer string, qIdx int) []int {
+	if r.activePower[viewer] != PowerFiftyFifty {
+		return nil
 	}
-	step := 0
-	if r.interstitialStep != nil {
-		step = r.interstitialStep[viewer]
+	if r.powerAtQ[viewer] != qIdx {
+		return nil
 	}
-	last := len(r.questions) > 0 && r.qIndex >= len(r.questions)-1
-	switch {
-	case step <= 0:
-		return PhaseReveal
-	case step == 1 && !last:
-		return PhaseLeaderboard
-	default:
-		// Personal interstitial finished. Hold silently until every online
-		// player catches up; do not open shared power/bet early (that would
-		// wipe picks when finishInterstitial runs) and do not pull the
-		// viewer back to reveal.
-		if last {
-			return PhaseProgress
+	if qIdx < 0 || qIdx >= len(r.questions) {
+		return nil
+	}
+	q := r.questions[qIdx]
+	wrong := make([]int, 0, 3)
+	for i := range q.Options {
+		if i != q.Answer {
+			wrong = append(wrong, i)
 		}
-		return PhaseLeaderboard
 	}
+	if len(wrong) <= 2 {
+		return wrong
+	}
+	return wrong[:2]
 }
 
 func (s *Service) viewerCanAdvance(r *room, viewer string, eff Phase) bool {
-	switch r.phase {
-	case PhaseReveal:
-		step := 0
-		if r.interstitialStep != nil {
-			step = r.interstitialStep[viewer]
-		}
-		last := len(r.questions) > 0 && r.qIndex >= len(r.questions)-1
-		if step == 0 {
-			return true
-		}
-		if step == 1 && !last {
-			return true
-		}
-		return false
-	case PhaseLeaderboard, PhaseProgress:
+	switch eff {
+	case PhaseReveal, PhaseLeaderboard, PhaseProgress:
+		return true
+	case PhasePowerUp, PhaseBet:
+		// Selection or Advance/timer continues; show no mandatory next on power/bet pick screens.
 		return true
 	default:
 		return false
 	}
-}
-
-func copyPower(in map[string]PowerUpKind) map[string]PowerUpKind {
-	out := map[string]PowerUpKind{}
-	for k, v := range in {
-		out[k] = v
-	}
-	return out
-}
-
-func copyBet(in map[string]Bet) map[string]Bet {
-	out := map[string]Bet{}
-	for k, v := range in {
-		out[k] = v
-	}
-	return out
 }

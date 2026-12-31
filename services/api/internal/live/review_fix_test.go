@@ -51,21 +51,33 @@ func TestPerPlayerAdvanceContinuesOnlyThatViewer(t *testing.T) {
 	svc.mu.Lock()
 	defer svc.mu.Unlock()
 	r := &room{
-		id: "r1", code: "ABCDEF", phase: PhaseReveal, host: "h1",
+		id: "r1", code: "ABCDEF", phase: PhaseQuestion, host: "h1",
 		players: map[string]*Player{
 			"h1": {UserID: "h1", Online: true, IsHost: true, Name: "H"},
 			"u2": {UserID: "u2", Online: true, Name: "U"},
 		},
 		joinOrder: []string{"h1", "u2"},
-		questions: []Question{{Stem: "q1", Options: []string{"a", "b", "c", "d"}, Answer: 0}, {Stem: "q2", Options: []string{"a", "b", "c", "d"}, Answer: 1}},
+		questions: []Question{
+			{Stem: "q1", Options: []string{"a", "b", "c", "d"}, Answer: 0},
+			{Stem: "q2", Options: []string{"a", "b", "c", "d"}, Answer: 1},
+			{Stem: "q3", Options: []string{"a", "b", "c", "d"}, Answer: 2},
+			{Stem: "q4", Options: []string{"a", "b", "c", "d"}, Answer: 0},
+		},
 		qIndex: 0, qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
-		interstitialStep: map[string]int{},
-		answers: map[string]int{}, answerAt: map[string]time.Time{},
-		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{},
+		answersByQ: map[int]map[string]int{}, answerAtByQ: map[int]map[string]time.Time{},
+		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{}, powerAtQ: map[string]int{},
+		powerSelected: map[string]PowerUpKind{}, betSelected: map[string]Bet{},
+		cfg: RoomConfig{QuestionCount: 4, SkipInterruptions: true},
 	}
 	svc.rooms[r.id] = r
-	// h1 taps next on reveal -> personal leaderboard immediately
-	r.interstitialStep["h1"] = 1
+	r.viewers = map[string]*viewerRace{
+		"h1": {QIndex: 0, Stage: PhaseReveal},
+		"u2": {QIndex: 0, Stage: PhaseReveal},
+	}
+	// h1 taps next on reveal -> personal leaderboard
+	if !svc.advanceViewerLocked(r, "h1") {
+		t.Fatal("h1 advance reveal")
+	}
 	v1 := svc.viewLocked(r, "h1")
 	v2 := svc.viewLocked(r, "u2")
 	if v1.Phase != PhaseLeaderboard {
@@ -74,30 +86,67 @@ func TestPerPlayerAdvanceContinuesOnlyThatViewer(t *testing.T) {
 	if v2.Phase != PhaseReveal {
 		t.Fatalf("u2 must stay reveal got %s", v2.Phase)
 	}
-	if !v1.CanAdvance || !v2.CanAdvance {
-		t.Fatal("both should still be able to advance their own interstitial")
+	// h1 taps next on leaderboard -> next question immediately (skip interruptions)
+	if !svc.advanceViewerLocked(r, "h1") {
+		t.Fatal("h1 advance leaderboard")
 	}
-	// h1 taps next on leaderboard -> past interstitial; room not advanced yet
-	r.interstitialStep["h1"] = 2
 	v1 = svc.viewLocked(r, "h1")
 	v2 = svc.viewLocked(r, "u2")
+	if v1.Phase != PhaseQuestion || v1.QuestionIndex != 2 {
+		t.Fatalf("h1 want question 2 got phase=%s idx=%d", v1.Phase, v1.QuestionIndex)
+	}
 	if v2.Phase != PhaseReveal {
 		t.Fatalf("u2 still reveal got %s", v2.Phase)
 	}
-	if v1.CanAdvance {
-		t.Fatal("h1 already continued must not show next/waiting")
+	if v2.RevealAnswer == nil {
+		t.Fatal("u2 on reveal must see answer")
 	}
-	if r.phase != PhaseReveal {
-		t.Fatal("shared phase must stay reveal until all done")
+	if v1.RevealAnswer != nil {
+		t.Fatal("h1 on next question must not see previous reveal answer")
 	}
-	// u2 catches up
-	r.interstitialStep["u2"] = 2
-	if !svc.allInterstitialDoneLocked(r) {
-		t.Fatal("all done")
+}
+
+func TestLeaderboardNextShowsFollowingScreenWhileOtherStays(t *testing.T) {
+	svc, _ := New(Options{Packs: fakePacks{}, Now: time.Now})
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+	// 10 questions, after q2 (index 1) power appears when skip=false
+	qs := make([]Question, 10)
+	for i := range qs {
+		qs[i] = Question{Stem: "q", Options: []string{"a", "b", "c", "d"}, Answer: 0}
 	}
-	svc.finishInterstitialLocked(r)
-	if r.phase == PhaseReveal {
-		t.Fatal("shared should leave reveal")
+	r := &room{
+		id: "r1", phase: PhaseQuestion, host: "h1",
+		players: map[string]*Player{
+			"h1": {UserID: "h1", Online: true, IsHost: true, Name: "H"},
+			"u2": {UserID: "u2", Online: true, Name: "U"},
+		},
+		joinOrder: []string{"h1", "u2"},
+		questions: qs,
+		cfg: RoomConfig{QuestionCount: 10, SkipInterruptions: false},
+		qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
+		answersByQ: map[int]map[string]int{}, answerAtByQ: map[int]map[string]time.Time{},
+		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{}, powerAtQ: map[string]int{},
+		powerSelected: map[string]PowerUpKind{}, betSelected: map[string]Bet{},
+	}
+	svc.rooms[r.id] = r
+	r.viewers = map[string]*viewerRace{
+		"h1": {QIndex: 1, Stage: PhaseLeaderboard},
+		"u2": {QIndex: 1, Stage: PhaseLeaderboard},
+	}
+	if !svc.advanceViewerLocked(r, "h1") {
+		t.Fatal("advance")
+	}
+	v1 := svc.viewLocked(r, "h1")
+	v2 := svc.viewLocked(r, "u2")
+	if v1.Phase != PhasePowerUp {
+		t.Fatalf("h1 want power_up got %s", v1.Phase)
+	}
+	if v2.Phase != PhaseLeaderboard {
+		t.Fatalf("u2 stay leaderboard got %s", v2.Phase)
+	}
+	if !v1.CanAdvance {
+		t.Fatal("power screen allows advance/timeout path")
 	}
 }
 
@@ -112,8 +161,13 @@ func TestAnswerMarkersDuringQuestion(t *testing.T) {
 		joinOrder: []string{"h1", "u2"},
 		questions: []Question{{Stem: "q", Options: []string{"a", "b", "c", "d"}, Answer: 1}},
 		qIndex: 0, questionStarted: start, deadline: start.Add(30 * time.Second),
-		answers: map[string]int{"h1": 2}, answerAt: map[string]time.Time{"h1": start.Add(3 * time.Second)},
+		answersByQ: map[int]map[string]int{0: {"h1": 2}},
+		answerAtByQ: map[int]map[string]time.Time{0: {"h1": start.Add(3 * time.Second)}},
 		qXP: map[int]map[string]int{}, activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{},
+		viewers: map[string]*viewerRace{
+			"h1": {QIndex: 0, Stage: PhaseQuestion, QStarted: start, Deadline: start.Add(30 * time.Second)},
+			"u2": {QIndex: 0, Stage: PhaseQuestion, QStarted: start, Deadline: start.Add(30 * time.Second)},
+		},
 	}
 	v := svc.viewLocked(r, "u2")
 	if len(v.AnswerMarkers) != 1 || v.AnswerMarkers[0].UserID != "h1" || v.AnswerMarkers[0].TimeMs != 3000 {
@@ -123,7 +177,6 @@ func TestAnswerMarkersDuringQuestion(t *testing.T) {
 		t.Fatal("must not reveal choice during question")
 	}
 }
-
 
 func TestMovingTargetShuffleSeedOnVictim(t *testing.T) {
 	svc, _ := New(Options{Packs: fakePacks{}, Now: time.Now})

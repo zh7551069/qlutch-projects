@@ -1,33 +1,19 @@
 package live
 
-import "time"
-
 func (s *Service) Tick(roomID string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r := s.rooms[roomID]
-	if r == nil {
+	if r == nil || !s.raceActiveLocked(r) {
 		return
 	}
 	now := s.now()
 	changed := false
-	switch r.phase {
-	case PhaseQuestion:
-		if now.After(r.deadline) {
-			s.revealLocked(r)
-			changed = true
+	for id, p := range r.players {
+		if p == nil || !p.Online {
+			continue
 		}
-	case PhasePowerUp:
-		if now.After(r.deadline) {
-			s.applyPowerDefaultsLocked(r)
-			s.nextQuestionOrBetLocked(r)
-			changed = true
-		}
-	case PhaseBet:
-		if now.After(r.deadline) {
-			s.applyBetDefaultsLocked(r)
-			r.qIndex++
-			s.enterQuestionLocked(r)
+		if s.tickViewerLocked(r, id, now) {
 			changed = true
 		}
 	}
@@ -35,5 +21,4 @@ func (s *Service) Tick(roomID string) {
 		r.seq++
 		s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: s.viewLocked(r, r.host)})
 	}
-	_ = time.Time{}
 }

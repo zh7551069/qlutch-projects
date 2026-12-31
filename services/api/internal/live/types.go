@@ -175,6 +175,13 @@ type ReactionEvent struct {
 	AtMS int64 "json:\"at_ms\""
 }
 
+type viewerRace struct {
+	QIndex   int
+	Stage    Phase
+	Deadline time.Time
+	QStarted time.Time
+}
+
 type room struct {
 	id             string
 	code           string
@@ -205,6 +212,11 @@ type room struct {
 	messages       []ChatMessage
 	reactions      []ReactionEvent
 	interstitialStep map[string]int
+	viewers          map[string]*viewerRace
+	answersByQ       map[int]map[string]int
+	answerAtByQ      map[int]map[string]time.Time
+	powerAtQ         map[string]int
+	xpSettledUsers   map[string]bool
 }
 
 type Event struct {

@@ -131,7 +131,7 @@ func (s *Service) Answer(ctx context.Context, token, roomID string, raw []byte) 
 		return Result{Err: aerr}
 	}
 	var body struct {
-		Choice int "json:\"choice\""
+		Choice int `json:"choice"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
@@ -139,31 +139,41 @@ func (s *Service) Answer(ctx context.Context, token, roomID string, raw []byte) 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r := s.rooms[roomID]
-	if r == nil || r.phase != PhaseQuestion {
+	if r == nil || !s.raceActiveLocked(r) {
 		return Result{Err: codeErr("CONFLICT")}
 	}
 	p := r.players[account.UserID]
 	if p == nil || !p.Online {
 		return Result{Err: codeErr("NOT_FOUND")}
 	}
-	if _, answered := r.answers[account.UserID]; answered {
+	vs := s.viewerOf(r, account.UserID)
+	if vs.Stage != PhaseQuestion {
 		return Result{Err: codeErr("CONFLICT")}
 	}
-	q := r.questions[r.qIndex]
+	qIdx := vs.QIndex
+	s.ensureAnswerMaps(r, qIdx)
+	if _, answered := r.answersByQ[qIdx][account.UserID]; answered {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	if qIdx < 0 || qIdx >= len(r.questions) {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	q := r.questions[qIdx]
 	if body.Choice < 0 || body.Choice >= len(q.Options) {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
-	for _, g := range s.greyedLocked(r, account.UserID) {
+	for _, g := range s.greyedForViewerLocked(r, account.UserID, qIdx) {
 		if g == body.Choice {
 			return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 		}
 	}
 	now := s.now()
-	r.answers[account.UserID] = body.Choice
-	r.answerAt[account.UserID] = now
-	if s.allAnsweredOrTimedOutLocked(r, now) {
-		s.revealLocked(r)
-	}
+	r.answersByQ[qIdx][account.UserID] = body.Choice
+	r.answerAtByQ[qIdx][account.UserID] = now
+	// Keep legacy maps pointed at this question for debug.
+	r.answers = r.answersByQ[qIdx]
+	r.answerAt = r.answerAtByQ[qIdx]
+	s.settleBetsWaitingOnTargetLocked(r, account.UserID, qIdx)
 	r.seq++
 	view := s.viewLocked(r, account.UserID)
 	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
@@ -184,52 +194,7 @@ func (s *Service) Advance(ctx context.Context, token, roomID string) Result {
 	if _, ok := r.players[account.UserID]; !ok {
 		return Result{Err: codeErr("NOT_FOUND")}
 	}
-	now := s.now()
-	uid := account.UserID
-	switch r.phase {
-	case PhaseQuestion:
-		if now.After(r.deadline) || s.allAnsweredOrTimedOutLocked(r, now) {
-			s.revealLocked(r)
-			r.interstitialStep = map[string]int{}
-		}
-	case PhaseReveal:
-		if r.interstitialStep == nil {
-			r.interstitialStep = map[string]int{}
-		}
-		step := r.interstitialStep[uid]
-		last := len(r.questions) > 0 && r.qIndex >= len(r.questions)-1
-		if step == 0 {
-			if last {
-				r.interstitialStep[uid] = 2
-			} else {
-				r.interstitialStep[uid] = 1
-			}
-		} else if step == 1 {
-			r.interstitialStep[uid] = 2
-		}
-		// Already at step>=2: no-op for this viewer (do not move others).
-		if s.allInterstitialDoneLocked(r) {
-			s.finishInterstitialLocked(r)
-		}
-	case PhaseLeaderboard:
-		// Shared leaderboard phase is legacy; treat as personal continue into shared next.
-		if r.interstitialStep == nil {
-			r.interstitialStep = map[string]int{}
-		}
-		r.interstitialStep[uid] = 2
-		if s.allInterstitialDoneLocked(r) {
-			s.finishInterstitialLocked(r)
-		}
-	case PhasePowerUp:
-		s.applyPowerDefaultsLocked(r)
-		s.nextQuestionOrBetLocked(r)
-	case PhaseBet:
-		s.applyBetDefaultsLocked(r)
-		r.qIndex++
-		s.enterQuestionLocked(r)
-	case PhaseProgress:
-		s.enterResultsLocked(r)
-	default:
+	if !s.advanceViewerLocked(r, account.UserID) {
 		return Result{Err: codeErr("CONFLICT")}
 	}
 	r.seq++
@@ -244,7 +209,7 @@ func (s *Service) SelectPower(ctx context.Context, token, roomID string, raw []b
 		return Result{Err: aerr}
 	}
 	var body struct {
-		Kind PowerUpKind "json:\"kind\""
+		Kind PowerUpKind `json:"kind"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil || (body.Kind != PowerFiftyFifty && body.Kind != PowerMovingTarget) {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
@@ -255,11 +220,16 @@ func (s *Service) SelectPower(ctx context.Context, token, roomID string, raw []b
 	if r == nil {
 		return Result{Err: codeErr("CONFLICT")}
 	}
-	eff := s.viewerEffectivePhase(r, account.UserID)
-	if r.phase != PhasePowerUp && !(r.phase == PhaseReveal && eff == PhasePowerUp) {
+	vs := s.viewerOf(r, account.UserID)
+	if vs.Stage != PhasePowerUp {
 		return Result{Err: codeErr("CONFLICT")}
 	}
+	if r.powerSelected == nil {
+		r.powerSelected = map[string]PowerUpKind{}
+	}
 	r.powerSelected[account.UserID] = body.Kind
+	// Selecting completes this viewer's power phase immediately; do not wipe others.
+	s.finishPowerForViewerLocked(r, account.UserID)
 	r.seq++
 	view := s.viewLocked(r, account.UserID)
 	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
@@ -272,8 +242,8 @@ func (s *Service) SelectBet(ctx context.Context, token, roomID string, raw []byt
 		return Result{Err: aerr}
 	}
 	var body struct {
-		Amount  int   "json:\"amount\""
-		Correct *bool "json:\"predict_correct\""
+		Amount  int   `json:"amount"`
+		Correct *bool `json:"predict_correct"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil || body.Correct == nil {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
@@ -285,12 +255,16 @@ func (s *Service) SelectBet(ctx context.Context, token, roomID string, raw []byt
 	if r == nil {
 		return Result{Err: codeErr("CONFLICT")}
 	}
-	eff := s.viewerEffectivePhase(r, account.UserID)
-	if r.phase != PhaseBet && !(r.phase == PhaseReveal && eff == PhaseBet) {
+	vs := s.viewerOf(r, account.UserID)
+	if vs.Stage != PhaseBet {
 		return Result{Err: codeErr("CONFLICT")}
 	}
 	target := s.betTargetLocked(r, account.UserID)
+	if r.betSelected == nil {
+		r.betSelected = map[string]Bet{}
+	}
 	r.betSelected[account.UserID] = Bet{Amount: body.Amount, Correct: body.Correct, TargetID: target}
+	s.finishBetForViewerLocked(r, account.UserID)
 	r.seq++
 	view := s.viewLocked(r, account.UserID)
 	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
@@ -396,48 +370,6 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 }
 
 
-func (s *Service) allInterstitialDoneLocked(r *room) bool {
-	if r.interstitialStep == nil {
-		return false
-	}
-	for id, p := range r.players {
-		if !p.Online {
-			continue
-		}
-		if r.interstitialStep[id] < 2 {
-			return false
-		}
-	}
-	return true
-}
-
-func (s *Service) finishInterstitialLocked(r *room) {
-	r.interstitialStep = map[string]int{}
-	last := len(r.questions) > 0 && r.qIndex >= len(r.questions)-1
-	if last {
-		s.enterProgressLocked(r)
-		return
-	}
-	if betBeforeLast(r.qIndex, len(r.questions), r.cfg.SkipInterruptions) {
-		r.phase = PhaseBet
-		r.deadline = s.now().Add(15 * time.Second)
-		if r.betSelected == nil {
-			r.betSelected = map[string]Bet{}
-		}
-		return
-	}
-	if powerAfterReveal(r.qIndex, len(r.questions), r.cfg.SkipInterruptions) {
-		r.phase = PhasePowerUp
-		r.deadline = s.now().Add(18 * time.Second)
-		if r.powerSelected == nil {
-			r.powerSelected = map[string]PowerUpKind{}
-		}
-		return
-	}
-	r.qIndex++
-	s.enterQuestionLocked(r)
-}
-
 func (s *Service) ReturnToLobby(ctx context.Context, token, roomID string) Result {
 	account, aerr := s.account(ctx, token)
 	if aerr != nil {
@@ -469,6 +401,11 @@ func (s *Service) ReturnToLobby(ctx context.Context, token, roomID string) Resul
 	r.powerTarget = map[string]string{}
 	r.betSelected = map[string]Bet{}
 	r.interstitialStep = map[string]int{}
+	r.viewers = map[string]*viewerRace{}
+	r.answersByQ = map[int]map[string]int{}
+	r.answerAtByQ = map[int]map[string]time.Time{}
+	r.powerAtQ = map[string]int{}
+	r.xpSettledUsers = map[string]bool{}
 	r.correctCardIDs = map[string]struct{}{}
 	r.qXP = map[int]map[string]int{}
 	r.reviews = map[string][]AnswerReview{}
