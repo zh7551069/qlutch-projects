@@ -5,23 +5,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 学习材料弹框家族公共规格：关闭钮=裸 18 盒 X 图标无白圆底（设计稿 D8-Magic-Import closex 18×18）+36 透明热区；弹层贴底自适应、顶部圆角、键盘避让。 */
+/** 学习材料弹框家族公共规格：关闭钮=圆形按钮 Ø40 白底阴影 + 内部 14 盒 X 图标（用户指认过大的只是圆内图标）；弹层贴底自适应、顶部圆角、键盘避让。 */
 class MaterialsImportSheetSpecTest {
     @Test
     fun bridgeCloseButtonsShareThePublicCircleSpec() {
         val ui = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsBridgeUi.kt").readText()
-        // 36 只作透明热区，不画白圆与阴影。
-        assertTrue(ui.contains("val isClose = icon == \"close\""))
-        assertTrue(ui.contains("val circle = if (isClose) 36f else size"))
-        assertTrue(ui.contains("val mark = if (isClose) 18f else size * 0.42f"))
-        assertTrue(ui.contains(".background(if (isClose) Color.Transparent else"))
-        assertTrue(ui.contains("elevated && !isClose"))
+        // 圆形按钮本体保留（Ø40 白底+阴影），只缩小内部 X 图标。
+        assertTrue(ui.contains("val circle = if (isClose) 40f else size"))
+        assertTrue(ui.contains("val mark = if (isClose) 14f else size * 0.42f"))
+        assertTrue(ui.contains(".background(cn.com.qlutch.app.ui.qlutchSurface())"))
+        assertTrue(ui.contains(".then(if (elevated) Modifier.shadow(bridgeDp(4f, scale), CircleShape) else Modifier)"))
         val ios = repoFile("apps/ios/Qlutch/Home/MaterialsBridgeUI.swift").readText()
-        assertTrue(ios.contains("private var isClose: Bool { icon == \"close\" }"))
-        assertTrue(ios.contains("private var circle: CGFloat { isClose ? 36 : size }"))
-        assertTrue(ios.contains("private var mark: CGFloat { isClose ? 18 : size * 0.42 }"))
-        assertTrue(ios.contains(".background(isClose ? Color.clear :"))
-        assertTrue(ios.contains("(elevated && !isClose)"))
+        assertTrue(ios.contains("private var circle: CGFloat { isClose ? 40 : size }"))
+        assertTrue(ios.contains("private var mark: CGFloat { isClose ? 14 : size * 0.42 }"))
+        assertTrue(ios.contains(".background(QlutchDarkTheme.surface(Color.white))"))
+        assertTrue(ios.contains(".shadow(color: elevated ? Color.black.opacity(0.06) : .clear"))
     }
 
     @Test
