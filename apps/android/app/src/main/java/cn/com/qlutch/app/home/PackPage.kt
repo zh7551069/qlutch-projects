@@ -1575,9 +1575,11 @@ private fun loadPack(accessToken: String, packId: String): PackSnapshot {
     }
     val nodes = map?.nodes.orEmpty().map { it.toView() }
     val api = QlutchClient(ApiConfig.BASE_URL)
-    val materials = runCatching { api.listKnowledgePackMaterials(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty()
-    val cards = runCatching { api.listKnowledgePackPracticeCards(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty().map { it.card_id to (it.title ?: "") }
-    val board = runCatching { api.getKnowledgePackLeaderboard(packId, bearer = accessToken) }.getOrNull()?.body?.items.orEmpty()
+    // 生成客户端不做会话管理：页面层 token 是冷启动快照，刷新轮换后已失效，先换成当前有效 access token（口径同 wireRequest）。
+    val sessionBearer = cn.com.qlutch.app.AuthSession.bearerFor(accessToken)
+    val materials = runCatching { api.listKnowledgePackMaterials(packId, bearer = sessionBearer) }.getOrNull()?.body?.items.orEmpty()
+    val cards = runCatching { api.listKnowledgePackPracticeCards(packId, bearer = sessionBearer) }.getOrNull()?.body?.items.orEmpty().map { it.card_id to (it.title ?: "") }
+    val board = runCatching { api.getKnowledgePackLeaderboard(packId, bearer = sessionBearer) }.getOrNull()?.body?.items.orEmpty()
     return PackSnapshot(pack.title, pack.owned_by_me, nodes, materials, cards, board)
 }
 

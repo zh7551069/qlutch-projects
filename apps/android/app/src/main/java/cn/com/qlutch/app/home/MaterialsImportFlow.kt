@@ -233,13 +233,27 @@ internal fun startImportJob(token: String, packId: String, materialId: String, t
     return JSONObject(res.second).optString("job_id").ifBlank { null }
 }
 
+/** 带登录会话：bearer 换成当前有效 access token；401 AUTH_EXPIRED 时用 refresh_token 刷新并重试一次（幂等键全程不变）。 */
 private fun requestWithIdempotency(method: String, path: String, token: String, body: String): Pair<Int, String> {
+    val key = UUID.randomUUID().toString()
+    val effective = cn.com.qlutch.app.AuthSession.bearerFor(token)
+    val first = importOnce(method, path, effective, body, key)
+    if (!(first.first == 401 && cn.com.qlutch.app.parseApiProblem(first.first, first.second).code == "AUTH_EXPIRED")) return first
+    val fresh = cn.com.qlutch.app.AuthSession.refresh(effective)
+    if (fresh == null) {
+        // 刷新被服务端拒绝（会话已清）→ 交回原 401 走登录失效；仅传输失败（会话仍在）→ 当作网络异常。
+        return if (cn.com.qlutch.app.AuthSession.hasSession()) (0 to "") else first
+    }
+    return importOnce(method, path, fresh, body, key)
+}
+
+private fun importOnce(method: String, path: String, token: String, body: String, key: String): Pair<Int, String> {
     val connection = URI(ApiConfig.BASE_URL.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection
     return try {
         connection.requestMethod = method
         connection.setRequestProperty("Accept", "application/json")
         connection.setRequestProperty("Authorization", "Bearer $token")
-        connection.setRequestProperty("Idempotency-Key", UUID.randomUUID().toString())
+        connection.setRequestProperty("Idempotency-Key", key)
         connection.setRequestProperty("Content-Type", "application/json")
         connection.doOutput = true
         connection.outputStream.use { it.write(body.toByteArray()) }

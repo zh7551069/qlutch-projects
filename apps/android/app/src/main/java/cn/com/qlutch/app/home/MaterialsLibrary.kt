@@ -68,7 +68,20 @@ internal data class LibraryLesson(val id: String, val title: String, val nodeId:
 internal data class LibraryCardDetail(val id: String, val type: String, val stem: String, val options: List<Pair<String, String>>, val correct: List<String>)
 
 internal object MaterialsLibraryRemote {
+    /** 带登录会话：bearer 换成当前有效 access token；401 AUTH_EXPIRED 时用 refresh_token 刷新并重试一次（口径同 wireRequest）。 */
     fun request(method: String, path: String, token: String, body: String? = null): Pair<Int, String> {
+        val effective = cn.com.qlutch.app.AuthSession.bearerFor(token)
+        val first = once(method, path, effective, body)
+        if (!(first.first == 401 && cn.com.qlutch.app.parseApiProblem(first.first, first.second).code == "AUTH_EXPIRED")) return first
+        val fresh = cn.com.qlutch.app.AuthSession.refresh(effective)
+        if (fresh == null) {
+            // 刷新被服务端拒绝（会话已清）→ 交回原 401 走登录失效；仅传输失败（会话仍在）→ 当作网络异常。
+            return if (cn.com.qlutch.app.AuthSession.hasSession()) (0 to "") else first
+        }
+        return once(method, path, fresh, body)
+    }
+
+    private fun once(method: String, path: String, token: String, body: String?): Pair<Int, String> {
         val connection = URI(ApiConfig.BASE_URL.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = method

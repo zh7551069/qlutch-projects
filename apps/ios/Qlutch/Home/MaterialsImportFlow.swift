@@ -202,17 +202,30 @@ func startImportJob(token: String, packId: String, materialId: String, targetCar
     if keep { body["keep_original"] = true }
     let root = ApiConfig.baseURL.absoluteString.hasSuffix("/") ? String(ApiConfig.baseURL.absoluteString.dropLast()) : ApiConfig.baseURL.absoluteString
     guard let url = URL(string: root + "/v1/knowledge/imports") else { return nil }
+    let payload = try? JSONSerialization.data(withJSONObject: body)
+    // 带登录会话：先取有效 access token（过期先刷新）；401 AUTH_EXPIRED 时再刷新并重试一次（幂等键全程不变）。
+    let key = UUID().uuidString
+    let effective = await AuthSession.shared.validBearer(token)
+    var attempt = await importJobOnce(url, token: effective, payload: payload, key: key)
+    if attempt?.0 == 401, let raw = attempt?.1, String(data: raw, encoding: .utf8)?.contains("AUTH_EXPIRED") == true {
+        if let fresh = await AuthSession.shared.refresh(stale: effective) {
+            attempt = await importJobOnce(url, token: fresh, payload: payload, key: key)
+        }
+    }
+    guard let attempt, (200..<300).contains(attempt.0), let obj = try? JSONSerialization.jsonObject(with: attempt.1) as? [String: Any] else { return nil }
+    let job = obj["job_id"] as? String ?? ""
+    return job.isEmpty ? nil : job
+}
+
+private func importJobOnce(_ url: URL, token: String, payload: Data?, key: String) async -> (Int, Data)? {
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-    request.setValue(UUID().uuidString, forHTTPHeaderField: "Idempotency-Key")
-    request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+    request.setValue(key, forHTTPHeaderField: "Idempotency-Key")
+    request.httpBody = payload
     guard let (data, response) = try? await URLSession.shared.data(for: request) else { return nil }
-    let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-    guard (200..<300).contains(code), let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-    let job = obj["job_id"] as? String ?? ""
-    return job.isEmpty ? nil : job
+    return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
 }
 
 func waitImportJob(token: String, jobId: String) async -> Bool {

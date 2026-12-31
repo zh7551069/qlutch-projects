@@ -1042,7 +1042,19 @@ struct LibraryLesson: Identifiable { let id: String; let title: String; let node
 struct LibraryCardDetail { let id: String; let type: String; let stem: String; let options: [(String, String)]; let correct: [String] }
 
 enum MaterialsLibraryRemote {
+    /// 带登录会话：先取有效 access token（过期先刷新）；401 AUTH_EXPIRED 时再刷新并重试一次（口径同 ShellRemote.send）。
     static func request(_ method: String, _ path: String, token: String, body: [String: Any]? = nil) async -> (Int, String) {
+        let effective = await AuthSession.shared.validBearer(token)
+        let first = await once(method, path, token: effective, body: body)
+        guard first.0 == 401, first.1.contains("AUTH_EXPIRED") else { return first }
+        guard let fresh = await AuthSession.shared.refresh(stale: effective) else {
+            // 刷新被服务端拒绝（会话已清）→ 交回原 401 走登录失效；仅传输失败（会话仍在）→ 当作网络异常。
+            return AuthSession.shared.hasSession ? (0, "") : first
+        }
+        return await once(method, path, token: fresh, body: body)
+    }
+
+    private static func once(_ method: String, _ path: String, token: String, body: [String: Any]?) async -> (Int, String) {
         let root = ApiConfig.baseURL.absoluteString.hasSuffix("/") ? String(ApiConfig.baseURL.absoluteString.dropLast()) : ApiConfig.baseURL.absoluteString
         guard let url = URL(string: root + path) else { return (0, "") }
         var request = URLRequest(url: url)
