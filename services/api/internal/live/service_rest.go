@@ -71,15 +71,17 @@ func (s *Service) Start(ctx context.Context, token, roomID string) Result {
 		return Result{Err: aerr}
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	r := s.rooms[roomID]
 	if r == nil {
+		s.mu.Unlock()
 		return Result{Err: codeErr("NOT_FOUND")}
 	}
 	if r.host != account.UserID {
+		s.mu.Unlock()
 		return Result{Err: codeErr("LIVE_NOT_HOST")}
 	}
 	if r.phase != PhaseLobby {
+		s.mu.Unlock()
 		return Result{Err: codeErr("CONFLICT")}
 	}
 	onlineOthers := 0
@@ -89,9 +91,22 @@ func (s *Service) Start(ctx context.Context, token, roomID string) Result {
 		}
 	}
 	if onlineOthers < 1 {
+		s.mu.Unlock()
 		return Result{Err: codeErr("LIVE_NEED_OPPONENT")}
 	}
-	r.questions = s.buildQuestions(r.cfg)
+	cfg := r.cfg
+	s.mu.Unlock()
+	questions, qerr := s.loadQuestions(ctx, account.UserID, cfg)
+	if qerr != nil {
+		return Result{Err: qerr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r = s.rooms[roomID]
+	if r == nil || r.phase != PhaseLobby || r.host != account.UserID {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	r.questions = questions
 	r.qIndex = 0
 	for _, p := range r.players {
 		p.RaceXP = 0
@@ -174,11 +189,24 @@ func (s *Service) Advance(ctx context.Context, token, roomID string) Result {
 	case PhaseQuestion:
 		if now.After(r.deadline) || s.allAnsweredOrTimedOutLocked(r, now) {
 			s.revealLocked(r)
+			r.phaseAck = map[string]bool{}
 		}
 	case PhaseReveal:
-		s.afterRevealLocked(r)
+		if r.phaseAck == nil {
+			r.phaseAck = map[string]bool{}
+		}
+		r.phaseAck[account.UserID] = true
+		if s.allPhaseAckedLocked(r) {
+			s.afterRevealLocked(r)
+		}
 	case PhaseLeaderboard:
-		s.afterLeaderboardLocked(r)
+		if r.phaseAck == nil {
+			r.phaseAck = map[string]bool{}
+		}
+		r.phaseAck[account.UserID] = true
+		if s.allPhaseAckedLocked(r) {
+			s.afterLeaderboardLocked(r)
+		}
 	case PhasePowerUp:
 		s.applyPowerDefaultsLocked(r)
 		s.nextQuestionOrBetLocked(r)
@@ -289,12 +317,13 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 		return Result{Err: aerr}
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	r := s.rooms[roomID]
 	if r == nil || r.phase != PhaseResults {
+		s.mu.Unlock()
 		return Result{Err: codeErr("CONFLICT")}
 	}
 	if p := r.players[account.UserID]; p == nil || !p.Online {
+		s.mu.Unlock()
 		return Result{Err: codeErr("CONFLICT")}
 	}
 	onlineOthers := 0
@@ -304,6 +333,7 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 		}
 	}
 	if onlineOthers < 1 {
+		s.mu.Unlock()
 		return Result{Err: codeErr("LIVE_NEED_OPPONENT")}
 	}
 	s.retryFailedXPCreditsLocked(r.id)
@@ -312,7 +342,19 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 		p.Choice = nil
 		p.Correct = nil
 	}
-	r.questions = s.buildQuestions(r.cfg)
+	cfg := r.cfg
+	s.mu.Unlock()
+	questions, qerr := s.loadQuestions(ctx, account.UserID, cfg)
+	if qerr != nil {
+		return Result{Err: qerr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r = s.rooms[roomID]
+	if r == nil || r.phase != PhaseResults {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	r.questions = questions
 	r.qIndex = 0
 	r.round = r.currentRound() + 1
 	r.raceXPSettled = false
@@ -324,7 +366,71 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 	r.powerTarget = map[string]string{}
 	r.betSelected = map[string]Bet{}
 	r.powerSelected = map[string]PowerUpKind{}
+	r.phaseAck = map[string]bool{}
 	s.enterQuestionLocked(r)
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}
+
+
+func (s *Service) allPhaseAckedLocked(r *room) bool {
+	if r.phaseAck == nil {
+		return false
+	}
+	for id, p := range r.players {
+		if !p.Online {
+			continue
+		}
+		if !r.phaseAck[id] {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Service) ReturnToLobby(ctx context.Context, token, roomID string) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if _, ok := r.players[account.UserID]; !ok {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if r.phase != PhaseAborted {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	// Return to the same Live lobby without exiting the racing flow.
+	r.phase = PhaseLobby
+	r.aborted = false
+	r.questions = nil
+	r.qIndex = 0
+	r.deadline = time.Time{}
+	r.questionStarted = time.Time{}
+	r.answers = map[string]int{}
+	r.answerAt = map[string]time.Time{}
+	r.powerSelected = map[string]PowerUpKind{}
+	r.activePower = map[string]PowerUpKind{}
+	r.powerTarget = map[string]string{}
+	r.betSelected = map[string]Bet{}
+	r.phaseAck = map[string]bool{}
+	r.correctCardIDs = map[string]struct{}{}
+	r.qXP = map[int]map[string]int{}
+	r.reviews = map[string][]AnswerReview{}
+	r.raceXPSettled = false
+	for _, p := range r.players {
+		p.RaceXP = 0
+		p.Choice = nil
+		p.Correct = nil
+		p.QTimeMs = 0
+	}
 	r.seq++
 	view := s.viewLocked(r, account.UserID)
 	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})

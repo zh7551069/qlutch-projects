@@ -92,7 +92,7 @@ struct LiveHostView: View {
             switch room.phase {
             case "lobby": lobbyPane(room)
             case "question", "reveal": questionPane(room)
-            case "leaderboard": listPane(title: "排行榜", rows: room.leaderboard.map { "#\($0.rank) \($0.name)  \($0.raceXp) XP" }) {
+            case "leaderboard": listPane(title: "排行榜", rows: room.leaderboard.map { "#\($0.rank) \($0.name)  \($0.raceXp) XP" }, waiting: room.viewerAcked) {
                 Task { await apply(await LiveRemote.advance(accessToken: accessToken, roomId: room.roomId)) }
             }
             case "power_up": powerPane(room)
@@ -202,10 +202,18 @@ struct LiveHostView: View {
                 Text("\(room.questionIndex)/\(room.questionTotal)").fontWeight(.semibold)
                 Spacer()
                 Button(musicOn ? "音乐开" : "音乐关") { musicOn.toggle() }
+                Button("分享") { ShareFlowCenter.shared.openInvite() }
                 Text("\(selfPlayer?.raceXp ?? 0) XP").foregroundStyle(accent).fontWeight(.bold)
             }
             if let q {
-                let options: [PublicQuestionOptionUi] = q.options.enumerated().map { idx, text in
+                let order: [Int] = {
+                    if room.shuffleSeed != 0 {
+                        return LiveRules.shuffleIndices(count: q.options.count, seed: room.shuffleSeed)
+                    }
+                    return Array(q.options.indices)
+                }()
+                let options: [PublicQuestionOptionUi] = order.map { idx in
+                    let text = q.options[idx]
                     let greyed = room.greyedOptions.contains(idx)
                     let chosen = selfPlayer?.choice == idx
                     let isCorrect = room.revealAnswer == idx
@@ -233,8 +241,15 @@ struct LiveHostView: View {
                 Text((selfPlayer?.correct == true) ? "Correct" : "Incorrect")
                     .foregroundStyle((selfPlayer?.correct == true) ? .green : .red)
                     .fontWeight(.bold)
-                Button("下一步") { Task { await apply(await LiveRemote.advance(accessToken: accessToken, roomId: room.roomId)) } }
-                    .buttonStyle(LivePrimaryStyle())
+                let elapsed = selfPlayer?.questionTimeMs ?? 0
+                Text(String(format: "用时 %.1fs · 本题 +%d XP", Double(elapsed)/1000.0, room.questionXp))
+                    .foregroundStyle(.secondary).font(.footnote)
+                if room.viewerAcked {
+                    Text("已确认，等待其他玩家…").foregroundStyle(.secondary)
+                } else {
+                    Button("下一步") { Task { await apply(await LiveRemote.advance(accessToken: accessToken, roomId: room.roomId)) } }
+                        .buttonStyle(LivePrimaryStyle())
+                }
             } else if answered {
                 Text("已提交，等待其他人…").foregroundStyle(.secondary)
             }
@@ -289,49 +304,33 @@ struct LiveHostView: View {
     }
 
     private func resultsPane(_ room: LiveRoom) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("结果").font(.title2.bold())
-                Text("对 \(room.results?.correctCount ?? 0) · 错 \(room.results?.wrongCount ?? 0)").foregroundStyle(.secondary)
-                ForEach(room.results?.rows ?? [], id: \.userId) { row in
-                    HStack {
-                        Text("#\(row.rank) \(row.name)")
-                        Spacer()
-                        Text("\(row.raceXp) XP").foregroundStyle(accent).fontWeight(.bold)
-                    }
-                    .padding()
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
-                }
-                ForEach(room.results?.yourAnswers ?? [], id: \.index) { a in
-                    VStack(alignment: .leading) {
-                        Text("第 \(a.index) 题").font(.caption).foregroundStyle(.secondary)
-                        Text(a.stem).fontWeight(.semibold)
-                        Text(a.correct ? "+\(a.xp) XP" : "+0 XP").foregroundStyle(a.correct ? .green : .red)
-                    }
-                    .padding()
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
-                }
-                Button("开始第 2 轮") { Task { await apply(await LiveRemote.round2(accessToken: accessToken, roomId: room.roomId)) } }
-                    .buttonStyle(LivePrimaryStyle())
-                Button("离开") { onClose() }.frame(maxWidth: .infinity).foregroundStyle(.secondary)
-            }
-            .padding(16)
-        }
+        ResultsFilterView(room: room, accent: accent, onRound2: {
+            Task { await apply(await LiveRemote.round2(accessToken: accessToken, roomId: room.roomId)) }
+        }, onClose: onClose)
     }
 
-    private func abortedPane(_ message: String) -> some View {
+private func abortedPane(_ message: String) -> some View {
         VStack(spacing: 20) {
             Text(message).multilineTextAlignment(.center)
-            Button("回到大厅") { onClose() }.buttonStyle(LivePrimaryStyle())
+            Button("回到大厅") {
+                Task {
+                    guard let id = room?.roomId else { return }
+                    await apply(await LiveRemote.returnLobby(accessToken: accessToken, roomId: id))
+                }
+            }.buttonStyle(LivePrimaryStyle())
         }.padding(24)
     }
 
-    private func listPane(title: String, rows: [String], onNext: @escaping () -> Void) -> some View {
+    private func listPane(title: String, rows: [String], waiting: Bool = false, onNext: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.title2.bold())
             ForEach(rows, id: \.self) { Text($0).padding().frame(maxWidth: .infinity, alignment: .leading).background(Color.white, in: RoundedRectangle(cornerRadius: 12)) }
             Spacer()
-            Button("下一步", action: onNext).buttonStyle(LivePrimaryStyle())
+            if waiting {
+                Text("已确认，等待其他玩家…").foregroundStyle(.secondary).frame(maxWidth: .infinity)
+            } else {
+                Button("下一步", action: onNext).buttonStyle(LivePrimaryStyle())
+            }
         }.padding(16)
     }
 
@@ -420,5 +419,64 @@ private struct LivePrimaryStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Color(red: 0.357, green: 0.424, blue: 1.0), in: RoundedRectangle(cornerRadius: 16))
             .opacity(configuration.isPressed ? 0.85 : 1)
+    }
+}
+
+
+private struct ResultsFilterView: View {
+    let room: LiveRoom
+    let accent: Color
+    var onRound2: () -> Void
+    var onClose: () -> Void
+    @State private var filter = "all"
+
+    var body: some View {
+        let answers = (room.results?.yourAnswers ?? []).filter {
+            switch filter {
+            case "correct": return $0.correct
+            case "incorrect": return !$0.correct
+            default: return true
+            }
+        }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("结果").font(.title2.bold())
+                Text("对 \(room.results?.correctCount ?? 0) · 错 \(room.results?.wrongCount ?? 0)").foregroundStyle(.secondary)
+                ForEach(room.results?.rows ?? [], id: \.userId) { row in
+                    HStack {
+                        Text("#\(row.rank) \(row.name)")
+                        Spacer()
+                        Text("\(row.raceXp) XP").foregroundStyle(accent).fontWeight(.bold)
+                    }
+                    .padding()
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
+                }
+                HStack(spacing: 8) {
+                    ForEach([("all","全部"),("correct","正确"),("incorrect","错误")], id: \.0) { key, label in
+                        Text(label)
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(filter == key ? accent : Color(white: 0.93), in: Capsule())
+                            .foregroundStyle(filter == key ? Color.white : accent)
+                            .onTapGesture { filter = key }
+                    }
+                }
+                ForEach(answers, id: \.index) { a in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("第 \(a.index) 题").font(.caption).foregroundStyle(.secondary)
+                        Text(a.stem).fontWeight(.semibold)
+                        let your = a.yourChoice.flatMap { a.options.indices.contains($0) ? a.options[$0] : nil } ?? "未作答"
+                        let correct = a.options.indices.contains(a.correctIndex) ? a.options[a.correctIndex] : ""
+                        Text("你的答案：\(your)")
+                        Text("正确答案：\(correct)").foregroundStyle(.green)
+                        Text(a.correct ? "+\(a.xp) XP · \(a.timeMs)ms" : "+0 XP · \(a.timeMs)ms")
+                            .foregroundStyle(a.correct ? .green : .red)
+                    }
+                    .padding()
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
+                }
+                Button("开始第 2 轮", action: onRound2).buttonStyle(LivePrimaryStyle())
+                Button("离开", action: onClose).frame(maxWidth: .infinity).foregroundStyle(.secondary)
+            }.padding(16)
+        }
     }
 }

@@ -107,6 +107,24 @@ internal object PackPageLogic {
         return PackOpenDecision(PackOpen.Ready)
     }
 
+    fun parseLiveJoinCode(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val text = raw.trim()
+        val prefix = "qlutch://live/join"
+        if (!text.startsWith(prefix, ignoreCase = true)) return null
+        val rest = text.substring(prefix.length)
+        if (rest.startsWith("?")) {
+            val q = rest.removePrefix("?").substringBefore('#').split('&')
+                .mapNotNull { part ->
+                    val kv = part.split('=', limit = 2)
+                    if (kv.size == 2 && kv[0] == "code") kv[1].trim().ifEmpty { null } else null
+                }.firstOrNull()
+            return q?.uppercase()
+        }
+        val code = rest.trimStart('/').substringBefore('?').substringBefore('#').trim()
+        return code.takeIf { it.isNotEmpty() }?.uppercase()
+    }
+
     fun parsePackId(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
         val prefix = "qlutch://pack/"
@@ -204,13 +222,25 @@ internal object PackPageLogic {
 internal object PackLink {
     var packId by mutableStateOf<String?>(null)
         private set
+    var liveJoinCode by mutableStateOf<String?>(null)
+        private set
 
     fun offer(intent: Intent?) {
-        val id = PackPageLogic.parsePackId(intent?.data?.toString())
+        val raw = intent?.data?.toString()
+        val live = PackPageLogic.parseLiveJoinCode(raw)
+        if (!live.isNullOrEmpty()) {
+            liveJoinCode = live
+            return
+        }
+        val id = PackPageLogic.parsePackId(raw)
         if (!id.isNullOrEmpty()) packId = id
     }
 
     fun clear() {
         packId = null
+    }
+
+    fun clearLiveJoin() {
+        liveJoinCode = null
     }
 }

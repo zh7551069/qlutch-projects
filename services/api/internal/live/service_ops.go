@@ -74,6 +74,7 @@ func (s *Service) ownedPackMeta(ctx context.Context, userID, packID string) (str
 }
 
 func (s *Service) buildQuestions(cfg RoomConfig) []Question {
+	// Placeholder builder retained only for legacy tests; Start/StartRound2 must call loadQuestions.
 	n := clampQuestions(cfg.QuestionCount)
 	out := make([]Question, 0, n)
 	topic := cfg.PackTitle
@@ -107,9 +108,13 @@ func (s *Service) enterQuestionLocked(r *room) {
 	r.phase = PhaseQuestion
 	r.answers = map[string]int{}
 	r.answerAt = map[string]time.Time{}
-	r.deadline = s.now().Add(30 * time.Second)
+	r.questionStarted = s.now()
+	r.deadline = r.questionStarted.Add(30 * time.Second)
 	r.powerSelected = map[string]PowerUpKind{}
 	r.betSelected = map[string]Bet{}
+	r.activePower = map[string]PowerUpKind{}
+	r.powerTarget = map[string]string{}
+	r.phaseAck = map[string]bool{}
 }
 
 func (s *Service) allAnsweredOrTimedOutLocked(r *room, now time.Time) bool {
@@ -132,7 +137,10 @@ func (s *Service) allAnsweredOrTimedOutLocked(r *room, now time.Time) bool {
 func (s *Service) revealLocked(r *room) {
 	now := s.now()
 	q := r.questions[r.qIndex]
-	start := r.deadline.Add(-30 * time.Second)
+	start := r.questionStarted
+	if start.IsZero() {
+		start = r.deadline.Add(-30 * time.Second)
+	}
 	if r.qXP[r.qIndex] == nil {
 		r.qXP[r.qIndex] = map[string]int{}
 	}
@@ -155,7 +163,14 @@ func (s *Service) revealLocked(r *room) {
 		if answered {
 			chPtr = &ch
 		}
-		rev := AnswerReview{Index: r.qIndex + 1, Stem: q.Stem, Options: append([]string{}, q.Options...), YourChoice: chPtr, CorrectIndex: q.Answer, Correct: correct, XP: xp}
+		timeMs := int64(0)
+		if answered {
+			timeMs = r.answerAt[id].Sub(start).Milliseconds()
+			if timeMs < 0 {
+				timeMs = 0
+			}
+		}
+		rev := AnswerReview{Index: r.qIndex + 1, Stem: q.Stem, Options: append([]string{}, q.Options...), YourChoice: chPtr, CorrectIndex: q.Answer, Correct: correct, XP: xp, TimeMs: timeMs}
 		r.reviews[id] = append(r.reviews[id], rev)
 		// settle bets against this question if any pending from previous bet phase stored on players - applied in applyBetDefaults when entering question; settle here for selected bets targeting this reveal? Bets predict next question; settled at reveal of that next question.
 	}
@@ -197,6 +212,7 @@ func (s *Service) afterRevealLocked(r *room) {
 		return
 	}
 	r.phase = PhaseLeaderboard
+	r.phaseAck = map[string]bool{}
 }
 
 func (s *Service) afterLeaderboardLocked(r *room) {

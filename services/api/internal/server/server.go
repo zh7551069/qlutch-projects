@@ -126,7 +126,7 @@ func (s *Server) Handler(origins []string) http.Handler {
 	knowledge.MountPracticeRewardAdmin(mux, s.know)
 	home.Mount(mux, s.home)
 	engage.Mount(mux, s.engage)
-	liveSvc, liveErr := live.New(live.Options{Identity: s.ident, Packs: s.know, XP: s.know})
+	liveSvc, liveErr := live.New(live.Options{Identity: s.ident, Packs: livePackBridge{s.know}, XP: s.know})
 	if liveErr == nil {
 		s.live = liveSvc
 		live.Mount(mux, liveSvc)

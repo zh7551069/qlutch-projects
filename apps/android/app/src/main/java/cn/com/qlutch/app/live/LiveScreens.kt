@@ -161,14 +161,23 @@ internal fun LiveQuestionScreen(
     onToggleMusic: () -> Unit,
     onAnswer: (Int) -> Unit,
     onNext: () -> Unit,
+    onShare: () -> Unit = {},
     scale: Float,
 ) {
     val q = room.question
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var shuffleTick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(room.deadlineMs) {
         while (true) {
             now = System.currentTimeMillis()
             delay(200)
+        }
+    }
+    LaunchedEffect(room.shuffleSeed, room.phase, answered) {
+        if (room.shuffleSeed == 0L || room.phase != "question" || answered) return@LaunchedEffect
+        while (true) {
+            shuffleTick = System.currentTimeMillis()
+            delay(450)
         }
     }
     val remain = LiveRules.remainingMs(room.deadlineMs, room.serverTimeMs, now)
@@ -176,7 +185,8 @@ internal fun LiveQuestionScreen(
     val self = room.players.firstOrNull { it.userId == selfId }
     val reveal = room.phase == "reveal"
     val order = if (room.shuffleSeed != 0L && q != null) {
-        LiveRules.shuffleIndices(q.options.size, room.shuffleSeed)
+        val seed = if (room.phase == "question" && !answered) room.shuffleSeed + shuffleTick else room.shuffleSeed
+        LiveRules.shuffleIndices(q.options.size, seed)
     } else {
         q?.options?.indices?.toList().orEmpty()
     }
@@ -187,10 +197,26 @@ internal fun LiveQuestionScreen(
             Text("" + (self?.raceXp ?: 0) + " XP", color = Accent, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Soft)) {
-            Box(Modifier.fillMaxWidth(sec / 30f).height(10.dp).background(Accent))
+        Box(Modifier.fillMaxWidth().height(14.dp)) {
+            Box(Modifier.fillMaxWidth().height(10.dp).align(Alignment.CenterStart).clip(RoundedCornerShape(5.dp)).background(Soft)) {
+                Box(Modifier.fillMaxWidth(sec / 30f).height(10.dp).background(Accent))
+            }
+            room.players.filter { it.choice != null && it.questionTimeMs > 0L }.forEach { p ->
+                val frac = (p.questionTimeMs.coerceIn(0L, 30000L) / 30000f)
+                Box(
+                    Modifier.align(Alignment.CenterStart).fillMaxWidth(frac),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Box(Modifier.size(14.dp).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
+                        Text(p.name.take(1), color = Color.White, fontSize = 8.sp)
+                    }
+                }
+            }
         }
-        Text("" + sec + "s", color = Muted, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("" + sec + "s", color = Muted, fontSize = 12.sp)
+            Text("分享", color = Accent, modifier = Modifier.clickable(onClick = onShare), fontSize = 12.sp)
+        }
         Spacer(Modifier.height(12.dp))
         if (q != null) {
             val options = order.map { idx ->
@@ -228,13 +254,22 @@ internal fun LiveQuestionScreen(
             Spacer(Modifier.height(16.dp))
             val ok = self?.correct == true
             Text(if (ok) "Correct" else "Incorrect", color = if (ok) Good else Bad, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            LivePrimaryButton("下一步", onClick = onNext)
+            val elapsed = self?.questionTimeMs ?: 0L
+            Text("用时 " + String.format("%.1f", elapsed / 1000.0) + "s · 本题 +" + room.questionXp + " XP", color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            if (room.viewerAcked) {
+                Text("已确认，等待其他玩家…", color = Muted)
+            } else {
+                LivePrimaryButton("下一步", onClick = onNext)
+            }
         } else if (answered) {
             Spacer(Modifier.height(16.dp))
             Text("已提交，等待其他人…", color = Muted)
         }
     }
 }
+
+
 
 @Composable
 internal fun LiveLeaderboardScreen(room: LiveRoom, scale: Float, onNext: () -> Unit) {
@@ -249,7 +284,11 @@ internal fun LiveLeaderboardScreen(room: LiveRoom, scale: Float, onNext: () -> U
             }
         }
         Spacer(Modifier.weight(1f))
-        LivePrimaryButton("下一步", onClick = onNext)
+        if (room.viewerAcked) {
+            Text("已确认，等待其他玩家…", color = Muted, modifier = Modifier.fillMaxWidth().padding(12.dp), textAlign = TextAlign.Center)
+        } else {
+            LivePrimaryButton("下一步", onClick = onNext)
+        }
     }
 }
 
@@ -312,6 +351,14 @@ internal fun LiveProgressScreen(room: LiveRoom, scale: Float, onNext: () -> Unit
 @Composable
 internal fun LiveResultsScreen(room: LiveRoom, scale: Float, onRound2: () -> Unit, onClose: () -> Unit) {
     val results = room.results
+    var filter by remember { mutableStateOf("all") }
+    val answers = results?.yourAnswers.orEmpty().filter {
+        when (filter) {
+            "correct" -> it.correct
+            "incorrect" -> !it.correct
+            else -> true
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("结果", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
@@ -324,11 +371,30 @@ internal fun LiveResultsScreen(room: LiveRoom, scale: Float, onRound2: () -> Uni
             }
         }
         Spacer(Modifier.height(16.dp))
-        results?.yourAnswers.orEmpty().forEach { a ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("all" to "全部", "correct" to "正确", "incorrect" to "错误").forEach { (key, label) ->
+                val selected = filter == key
+                Text(
+                    label,
+                    color = if (selected) Color.White else Accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (selected) Accent else Soft)
+                        .clickable { filter = key }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        answers.forEach { a ->
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(14.dp)).background(Card).padding(12.dp)) {
                 Text("第 " + a.index + " 题", color = Muted, fontSize = 12.sp)
                 Text(a.stem, color = Ink, fontWeight = FontWeight.SemiBold)
-                Text(if (a.correct) ("+" + a.xp + " XP") else "+0 XP", color = if (a.correct) Good else Bad)
+                val your = a.yourChoice?.let { idx -> a.options.getOrNull(idx) } ?: "未作答"
+                val correctText = a.options.getOrNull(a.correctIndex) ?: ""
+                Text("你的答案：" + your, color = Ink, fontSize = 13.sp)
+                Text("正确答案：" + correctText, color = Good, fontSize = 13.sp)
+                Text(if (a.correct) ("+" + a.xp + " XP · " + a.timeMs + "ms") else ("+0 XP · " + a.timeMs + "ms"), color = if (a.correct) Good else Bad)
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -340,11 +406,11 @@ internal fun LiveResultsScreen(room: LiveRoom, scale: Float, onRound2: () -> Uni
 }
 
 @Composable
-internal fun LiveAbortedScreen(message: String, scale: Float, onClose: () -> Unit) {
+internal fun LiveAbortedScreen(message: String, scale: Float, onReturnLobby: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(message, color = Ink, fontSize = 18.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
-        LivePrimaryButton("回到大厅", onClick = onClose)
+        LivePrimaryButton("回到大厅", onClick = onReturnLobby)
     }
 }
 

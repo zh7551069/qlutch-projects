@@ -7,6 +7,7 @@ struct LivePlayer: Equatable {
     var online: Bool = true
     var isHost: Bool = false
     var raceXp: Int = 0
+    var questionTimeMs: Int64 = 0
     var choice: Int? = nil
     var correct: Bool? = nil
 }
@@ -63,6 +64,7 @@ struct LiveAnswerReview: Equatable {
     var correctIndex: Int
     var correct: Bool
     var xp: Int
+    var timeMs: Int64 = 0
 }
 
 struct LiveResults: Equatable {
@@ -116,6 +118,8 @@ struct LiveRoom: Equatable {
     var inviteUrl: String
     var greyedOptions: [Int]
     var shuffleSeed: Int64
+    var questionXp: Int = 0
+    var viewerAcked: Bool = false
     var viewerUserId: String
     var eventSeq: Int64
     var revealAnswer: Int?
@@ -170,6 +174,7 @@ enum LiveJSON {
                     online: p["online"] as? Bool ?? true,
                     isHost: p["is_host"] as? Bool ?? false,
                     raceXp: p["race_xp"] as? Int ?? 0,
+            questionTimeMs: int64(p["question_time_ms"]),
                     choice: p["choice"] as? Int,
                     correct: p["correct"] as? Bool
                 )
@@ -208,6 +213,8 @@ enum LiveJSON {
             inviteUrl: o["invite_url"] as? String ?? "",
             greyedOptions: o["greyed_options"] as? [Int] ?? [],
             shuffleSeed: int64(o["shuffle_seed"]),
+            questionXp: o["question_xp"] as? Int ?? 0,
+            viewerAcked: o["viewer_acked"] as? Bool ?? false,
             viewerUserId: o["viewer_user_id"] as? String ?? "",
             eventSeq: int64(o["event_seq"]),
             revealAnswer: o["reveal_answer"] as? Int,
@@ -226,7 +233,7 @@ enum LiveJSON {
                 yourChoice: $0["your_choice"] as? Int,
                 correctIndex: $0["correct_index"] as? Int ?? 0,
                 correct: $0["correct"] as? Bool ?? false,
-                xp: $0["xp"] as? Int ?? 0
+                xp: $0["xp"] as? Int ?? 0, timeMs: int64($0["time_ms"])
             )
         }
         let rows = (o["rows"] as? [[String: Any]] ?? []).map {

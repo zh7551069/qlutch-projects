@@ -229,6 +229,7 @@ internal fun LiveHost(
                                     main.post { if (call.room == null) fail(call) else applyRoom(call.room) }
                                 }.start()
                             },
+                            onShare = { ShareFlowCenter.openInvite() },
                             scale = scale,
                         )
                         "leaderboard" -> LiveLeaderboardScreen(r, scale) {
@@ -264,7 +265,14 @@ internal fun LiveHost(
                             },
                             onClose = onClose,
                         )
-                        "aborted" -> LiveAbortedScreen(r.abortMessage.ifBlank { LiveRules.ABORTED }, scale, onClose)
+                        "aborted" -> LiveAbortedScreen(r.abortMessage.ifBlank { LiveRules.ABORTED }, scale, onReturnLobby = {
+                            Thread {
+                                val call = LiveRemote.returnLobby(accessToken, r.roomId)
+                                main.post {
+                                    if (call.room == null) fail(call) else applyRoom(call.room)
+                                }
+                            }.start()
+                        })
                         else -> LiveLobbyScreen(
                             room = r, selfId = selfId, musicOn = musicOn, onToggleMusic = { musicOn = !musicOn },
                             onClose = onClose, onInvite = {}, onAddPlayer = {}, onEdit = {}, onPractice = {},

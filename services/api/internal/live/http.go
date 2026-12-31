@@ -29,6 +29,7 @@ func Mount(mux *http.ServeMux, svc *Service) {
 	mux.HandleFunc("POST /v1/live/rooms/{room_id}/bet", h.bet)
 	mux.HandleFunc("POST /v1/live/rooms/{room_id}/leave", h.leave)
 	mux.HandleFunc("POST /v1/live/rooms/{room_id}/round2", h.round2)
+	mux.HandleFunc("POST /v1/live/rooms/{room_id}/return-lobby", h.returnLobby)
 	mux.HandleFunc("POST /v1/live/rooms/{room_id}/messages", h.message)
 	mux.HandleFunc("POST /v1/live/rooms/{room_id}/reactions", h.react)
 	mux.HandleFunc("GET /v1/live/rooms/{room_id}/events", h.events)
@@ -77,6 +78,10 @@ func (h *handler) leave(w http.ResponseWriter, r *http.Request) {
 }
 func (h *handler) round2(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, h.svc.StartRound2(r.Context(), bearerToken(r), r.PathValue("room_id")))
+}
+
+func (h *handler) returnLobby(w http.ResponseWriter, r *http.Request) {
+	h.finish(w, r, h.svc.ReturnToLobby(r.Context(), bearerToken(r), r.PathValue("room_id")))
 }
 
 func (h *handler) message(w http.ResponseWriter, r *http.Request) {

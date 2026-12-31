@@ -63,6 +63,9 @@ internal object LiveRemote {
     fun round2(accessToken: String, roomId: String): LiveCall =
         post("/v1/live/rooms/$roomId/round2", accessToken, "{}", UUID.randomUUID().toString())
 
+    fun returnLobby(accessToken: String, roomId: String): LiveCall =
+        post("/v1/live/rooms/$roomId/return-lobby", accessToken, "{}", UUID.randomUUID().toString())
+
     fun openEvents(accessToken: String, roomId: String, onRoom: (LiveRoom) -> Unit, running: AtomicBoolean): Thread {
         val thread = Thread {
             while (running.get()) {

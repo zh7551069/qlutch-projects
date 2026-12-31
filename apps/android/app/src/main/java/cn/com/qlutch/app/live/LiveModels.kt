@@ -55,6 +55,7 @@ internal data class LiveAnswerReview(
     val correctIndex: Int,
     val correct: Boolean,
     val xp: Int,
+    val timeMs: Long = 0L,
 )
 
 internal data class LiveResults(
@@ -91,6 +92,8 @@ internal data class LiveRoom(
     val inviteUrl: String,
     val greyedOptions: List<Int>,
     val shuffleSeed: Long,
+    val questionXp: Int = 0,
+    val viewerAcked: Boolean = false,
     val viewerUserId: String = "",
     val eventSeq: Long,
     val revealAnswer: Int?,
@@ -166,6 +169,8 @@ private fun roomFromJson(o: JSONObject): LiveRoom {
         inviteUrl = o.optString("invite_url"),
         greyedOptions = o.optJSONArray("greyed_options").toInts(),
         shuffleSeed = o.optLong("shuffle_seed"),
+        questionXp = o.optInt("question_xp"),
+        viewerAcked = o.optBoolean("viewer_acked"),
         viewerUserId = o.optString("viewer_user_id"),
         eventSeq = o.optLong("event_seq"),
         revealAnswer = if (o.has("reveal_answer") && !o.isNull("reveal_answer")) o.optInt("reveal_answer") else null,
@@ -190,6 +195,7 @@ private fun parseResults(o: JSONObject): LiveResults {
                     correctIndex = a.optInt("correct_index"),
                     correct = a.optBoolean("correct"),
                     xp = a.optInt("xp"),
+                    timeMs = a.optLong("time_ms"),
                 ),
             )
         }

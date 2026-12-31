@@ -40,6 +40,18 @@ enum LiveRules {
         guard let count else { return .notReady }
         return count <= 0 ? .none : .ok
     }
+
+    static func shuffleIndices(count: Int, seed: Int64) -> [Int] {
+        var idx = Array(0..<count)
+        var s = seed
+        if count <= 1 { return idx }
+        for i in stride(from: count - 1, through: 1, by: -1) {
+            s = (s &* 1103515245 &+ 12345) & 0x7fffffff
+            let j = Int(s % Int64(i + 1))
+            idx.swapAt(i, j)
+        }
+        return idx
+    }
 }
 
 enum PackGateResult { case ok, none, notReady }

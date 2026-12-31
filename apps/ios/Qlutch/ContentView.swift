@@ -47,7 +47,9 @@ struct RootView: View {
             if let id = note.object as? String, !id.isEmpty { openedPack = id }
         }
         .onOpenURL { url in
-            if let id = PackLink.parse(url) {
+            if let code = PackLink.parseLiveJoin(url) {
+                NotificationCenter.default.post(name: Notification.Name("qlutchLiveJoin"), object: code)
+            } else if let id = PackLink.parse(url) {
                 pendingPack = id
                 if phase == "home", !accessToken.isEmpty {
                     packId = id
@@ -199,6 +201,8 @@ struct RootView: View {
     }
 
     @State private var racingOpen = false
+    @State private var racingMode: LiveEntryMode = .host
+    @State private var racingInitialCode = ""
     @State private var tab = ShellTab.home
     @State private var homeDrawer = false
     @State private var openMeSettingsToken = 0
@@ -239,7 +243,7 @@ struct RootView: View {
     private func openRacingFromHome() {
         let packs = HomeV1Cache.shared.peek(accessToken)?.packs.count ?? -1
         switch LiveRules.hasOwnedPack(count: packs < 0 ? nil : packs, catalogReady: packs >= 0) {
-        case .ok: racingOpen = true
+        case .ok: racingMode = .host; racingInitialCode = ""; racingOpen = true
         case .none, .notReady: TopToastCenter.shared.show(message: LiveRules.noPack, kind: .warning)
         }
     }
@@ -250,7 +254,7 @@ struct RootView: View {
             let count = mine.ok ? (mine.value?.count ?? 0) : -1
             await MainActor.run {
                 switch LiveRules.hasOwnedPack(count: count < 0 ? nil : count, catalogReady: count >= 0) {
-                case .ok: racingOpen = true
+                case .ok: racingMode = .host; racingInitialCode = ""; racingOpen = true
                 case .none, .notReady: TopToastCenter.shared.show(message: LiveRules.noPack, kind: .warning)
                 }
             }
@@ -578,7 +582,7 @@ struct RootView: View {
             }
         }
                 .fullScreenCover(isPresented: $racingOpen) {
-            LiveHostView(accessToken: accessToken, mode: .host, onClose: { racingOpen = false })
+            LiveHostView(accessToken: accessToken, mode: racingMode, initialCode: racingInitialCode, onClose: { racingOpen = false; racingInitialCode = "" })
         }
 .onChange(of: tab) { _, next in
             if next != .home {
@@ -601,7 +605,14 @@ struct RootView: View {
             if open { learnFlowAnimate { beginOpen = false; packPickOpen = false }; lessonPickOpen = false }
         }
         .onOpenURL { url in
-            if let id = PackLink.parse(url) {
+            if let code = PackLink.parseLiveJoin(url) {
+                if accessToken.isEmpty {
+                    // keep for after login if needed
+                }
+                racingMode = .join
+                racingInitialCode = code
+                racingOpen = true
+            } else if let id = PackLink.parse(url) {
                 packId = id
             }
         }

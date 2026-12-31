@@ -177,6 +177,16 @@ private fun Shell(accessToken: String) {
     var selected by remember { mutableStateOf(0) }
     var racingOpen by remember { mutableStateOf(false) }
     var racingMode by remember { mutableStateOf(LiveEntryMode.Host) }
+    var racingInitialCode by remember { mutableStateOf("") }
+    val liveJoin = PackLink.liveJoinCode
+    LaunchedEffect(liveJoin, accessToken) {
+        val code = liveJoin
+        if (code.isNullOrBlank() || accessToken.isEmpty()) return@LaunchedEffect
+        racingMode = LiveEntryMode.Join
+        racingInitialCode = code
+        racingOpen = true
+        PackLink.clearLiveJoin()
+    }
     val openRacingFromHome: () -> Unit = {
         val packs = cn.com.qlutch.app.home.HomeV1Cache.peek(accessToken)?.second?.size ?: -1
         when (LiveRules.hasOwnedPack(if (packs < 0) null else packs, catalogReady = packs >= 0)) {
@@ -538,7 +548,7 @@ AnimatedVisibility(
         }
         if (racingOpen) {
             Box(Modifier.fillMaxSize().zIndex(20f)) {
-                LiveHost(accessToken = accessToken, mode = racingMode, onClose = { racingOpen = false }, onAuthExpired = onAuthExpired)
+                LiveHost(accessToken = accessToken, mode = racingMode, initialCode = racingInitialCode, onClose = { racingOpen = false; racingInitialCode = "" }, onAuthExpired = onAuthExpired)
             }
         }
         // 首页右下角圆钮：画在底部 Tab（含渐变透明遮罩）之上，不再被遮罩盖住一部分；

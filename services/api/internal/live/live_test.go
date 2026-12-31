@@ -15,6 +15,24 @@ func (fakePacks) LiveOwnedPackMeta(ctx context.Context, userID, packID string) (
 	return "AI Agent Value Proposition", 40, nil
 }
 
+func (fakePacks) LivePackCards(ctx context.Context, userID, packID string) ([]LiveCard, error) {
+	out := make([]LiveCard, 0, 10)
+	for i := 0; i < 10; i++ {
+		out = append(out, LiveCard{ID: "c" + itoa(i+1), Stem: "实卡题干 " + itoa(i+1) + "：价值主张要点是？", Options: []string{"抓住客户价值", "只背术语", "忽略场景", "跳过验证"}, Answer: 0})
+	}
+	return out, nil
+}
+
+func (fakePacks) LiveTopicCards(ctx context.Context, userID, topic string, count int) ([]LiveCard, error) {
+	if count < 5 { count = 5 }
+	out := make([]LiveCard, 0, count)
+	for i := 0; i < count; i++ {
+		out = append(out, LiveCard{ID: "t" + itoa(i+1), Stem: "关于「" + topic + "」的判断 " + itoa(i+1), Options: []string{"准确说法", "偏题说法", "过时说法", "相反说法"}, Answer: 0})
+	}
+	return out, nil
+}
+
+
 type emptyPacks struct{}
 
 func (emptyPacks) LiveFirstOwnedPack(ctx context.Context, userID string) (bool, string, int, error) {
@@ -23,6 +41,15 @@ func (emptyPacks) LiveFirstOwnedPack(ctx context.Context, userID string) (bool, 
 func (emptyPacks) LiveOwnedPackMeta(ctx context.Context, userID, packID string) (string, int, error) {
 	return "", 0, errNoPack{}
 }
+
+func (emptyPacks) LivePackCards(ctx context.Context, userID, packID string) ([]LiveCard, error) {
+	return nil, errNoPack{}
+}
+
+func (emptyPacks) LiveTopicCards(ctx context.Context, userID, topic string, count int) ([]LiveCard, error) {
+	return nil, errNoPack{}
+}
+
 
 type errNoPack struct{}
 

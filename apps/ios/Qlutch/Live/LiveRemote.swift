@@ -53,6 +53,10 @@ enum LiveRemote {
         await request("POST", "/v1/live/rooms/" + roomId + "/leave", token: accessToken, body: [:])
     }
 
+    static func returnLobby(accessToken: String, roomId: String) async -> LiveCall {
+        await request("POST", "/v1/live/rooms/" + roomId + "/return-lobby", token: accessToken, body: [:])
+    }
+
     static func round2(accessToken: String, roomId: String) async -> LiveCall {
         await request("POST", "/v1/live/rooms/" + roomId + "/round2", token: accessToken, body: [:])
     }

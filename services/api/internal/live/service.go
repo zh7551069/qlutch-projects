@@ -13,6 +13,8 @@ import (
 type PackGate interface {
 	LiveFirstOwnedPack(ctx context.Context, userID string) (has bool, title string, total int, err error)
 	LiveOwnedPackMeta(ctx context.Context, userID, packID string) (title string, total int, err error)
+	LivePackCards(ctx context.Context, userID, packID string) ([]LiveCard, error)
+	LiveTopicCards(ctx context.Context, userID, topic string, count int) ([]LiveCard, error)
 }
 
 type XPSettler interface {
@@ -53,10 +55,8 @@ func New(opts Options) (*Service, error) {
 	if now == nil {
 		now = time.Now
 	}
+	// MaxPlayers <= 0 means no player cap.
 	max := opts.MaxPlayers
-	if max <= 0 {
-		max = 8
-	}
 	return &Service{identity: opts.Identity, know: opts.Packs, xp: opts.XP, now: now, rooms: map[string]*room{}, byCode: map[string]string{}, hub: NewHub(), maxPlayers: max, totals: map[string]int{}}, nil
 }
 
@@ -135,9 +135,7 @@ func (s *Service) Join(ctx context.Context, token string, raw []byte) Result {
 		return Result{Err: codeErr("LIVE_ALREADY_STARTED")}
 	}
 	if _, exists := r.players[account.UserID]; !exists {
-		if len(r.players) >= s.maxPlayers {
-			return Result{Err: codeErr("LIVE_ROOM_FULL")}
-		}
+		_ = s.maxPlayers // no player cap
 		now := s.now()
 		r.players[account.UserID] = &Player{UserID: account.UserID, Name: displayName(account), Online: true, JoinedAt: now.UnixMilli()}
 		r.messages = append(r.messages, ChatMessage{ID: newID("m_"), UserID: account.UserID, Name: displayName(account), Kind: "system", Text: displayName(account) + " 加入了游戏", AtMS: now.UnixMilli()})

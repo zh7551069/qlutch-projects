@@ -103,6 +103,7 @@ type AnswerReview struct {
 	CorrectIndex int      "json:\"correct_index\""
 	Correct      bool     "json:\"correct\""
 	XP           int      "json:\"xp\""
+	TimeMs       int64    "json:\"time_ms\""
 }
 
 type ResultsView struct {
@@ -140,6 +141,8 @@ type RoomView struct {
 	GreyedOptions []int           "json:\"greyed_options,omitempty\""
 	ShuffleSeed   int64           "json:\"shuffle_seed,omitempty\""
 	ViewerUserID  string          "json:\"viewer_user_id,omitempty\""
+	QuestionXP    int             "json:\"question_xp,omitempty\""
+	ViewerAcked   bool            "json:\"viewer_acked,omitempty\""
 	EventSeq      int64           "json:\"event_seq\""
 	RevealAnswer  *int            "json:\"reveal_answer,omitempty\""
 	AbortMessage  string          "json:\"abort_message,omitempty\""
@@ -175,6 +178,7 @@ type room struct {
 	questions      []Question
 	qIndex         int
 	deadline       time.Time
+	questionStarted time.Time
 	answers        map[string]int
 	answerAt       map[string]time.Time
 	powerSelected  map[string]PowerUpKind
@@ -192,6 +196,7 @@ type room struct {
 	reviews        map[string][]AnswerReview
 	messages       []ChatMessage
 	reactions      []ReactionEvent
+	phaseAck       map[string]bool
 }
 
 type Event struct {

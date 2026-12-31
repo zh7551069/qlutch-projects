@@ -18,7 +18,11 @@ func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 					cp.Correct = &okCorrect
 				}
 				if at, ok := r.answerAt[id]; ok {
-					cp.QTimeMs = at.Sub(r.deadline.Add(-30 * time.Second)).Milliseconds()
+					start := r.questionStarted
+					if start.IsZero() {
+						start = r.deadline.Add(-30 * time.Second)
+					}
+					cp.QTimeMs = at.Sub(start).Milliseconds()
 					if cp.QTimeMs < 0 {
 						cp.QTimeMs = 0
 					}
@@ -46,8 +50,13 @@ func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 			}
 		}
 		view.GreyedOptions = s.greyedLocked(r, viewer)
-		if kind := r.activePower[viewer]; kind == PowerMovingTarget {
-			view.ShuffleSeed = now.UnixMilli()
+		// Moving Target shuffles the TARGET player options, not the chooser.
+		for chooser, kind := range r.activePower {
+			if kind == PowerMovingTarget && r.powerTarget[chooser] == viewer {
+				// Stable per-question seed; Android client refreshes order locally while connected.
+				view.ShuffleSeed = int64(r.qIndex+1)*1_000_003 + int64(len(r.id))
+				break
+			}
 		}
 	}
 	if r.phase == PhaseLeaderboard || r.phase == PhasePowerUp || r.phase == PhaseBet {
@@ -85,6 +94,14 @@ func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 		start := 0
 		if n > 30 { start = n-30 }
 		view.Reactions = append([]ReactionEvent{}, r.reactions[start:]...)
+	}
+	if r.phaseAck != nil {
+		view.ViewerAcked = r.phaseAck[viewer]
+	}
+	if r.phase == PhaseReveal || r.phase == PhaseQuestion {
+		if by, ok := r.qXP[r.qIndex]; ok {
+			view.QuestionXP = by[viewer]
+		}
 	}
 	return view
 }
