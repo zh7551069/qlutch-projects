@@ -18,6 +18,7 @@ struct AiChatView: View {
     @State private var state = AiChatState()
     @State private var draft = ""
     @State private var showDelete = false
+    @State private var racingOpen = false
     @State private var showMore = false
     @State private var showGear = false
     @State private var saving = false
@@ -140,6 +141,9 @@ struct AiChatView: View {
                 // 聊天页（首页导入和注册流程）以 fullScreenCover 呈现，ContentView 的 TopToastHost 在其下方。
                 // 整个聊天页只放一个已有 TopToastHost，落地页失败胶囊和课程页失败胶囊都由它显示，不会叠出两条。
                 TopToastHost()
+                .fullScreenCover(isPresented: $racingOpen) {
+                LiveHostView(accessToken: AuthSession.shared.currentAccess(), mode: .host, onClose: { racingOpen = false })
+            }
                     .zIndex(60)
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -405,6 +409,21 @@ struct AiChatView: View {
         .shadow(color: ink.opacity(0.16), radius: 18, x: 0, y: 6)
     }
 
+
+    private func openRacingLive() {
+        Task {
+            let token = await AuthSession.shared.validBearer(AuthSession.shared.currentAccess())
+            let mine = await ShellRemote.mine(bearer: token)
+            let count = mine.ok ? (mine.value?.count ?? 0) : -1
+            await MainActor.run {
+                switch LiveRules.hasOwnedPack(count: count < 0 ? nil : count, catalogReady: count >= 0) {
+                case .ok: racingOpen = true
+                case .none, .notReady: TopToastCenter.shared.show(message: LiveRules.noPack, kind: .warning)
+                }
+            }
+        }
+    }
+
     private func topBar(scale: CGFloat) -> some View {
         ZStack {
             HStack(spacing: 8) {
@@ -414,6 +433,7 @@ struct AiChatView: View {
                 HeaderBackChevron(tint: QlutchDarkTheme.ink(PublicTone.ink), scale: scale)
             }
             Spacer()
+            ResourceChip(kind: .Live, value: "Live", scale: scale) { openRacingLive() }
             // Match PackPage: 40 white circle, no edge, PackMoreDots.
             Button(action: { showMore = true }) {
                 ZStack {

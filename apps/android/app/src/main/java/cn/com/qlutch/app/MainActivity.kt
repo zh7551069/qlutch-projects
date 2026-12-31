@@ -75,6 +75,12 @@ import cn.com.qlutch.app.shell.LearnFlowLogic
 import cn.com.qlutch.app.shell.LearnMode
 import cn.com.qlutch.app.shell.LearnModeSheet
 import cn.com.qlutch.app.shell.LiveHomePage
+import cn.com.qlutch.app.live.LiveEntryMode
+import cn.com.qlutch.app.live.LiveHost
+import cn.com.qlutch.app.live.LiveRules
+import cn.com.qlutch.app.live.PackGateResult
+import cn.com.qlutch.app.ui.TopToastCenter
+import cn.com.qlutch.app.ui.TopToastKind
 import cn.com.qlutch.app.shell.MeHomePage
 import cn.com.qlutch.app.shell.PackHomePage
 import cn.com.qlutch.app.shell.PackPickItem
@@ -169,6 +175,39 @@ private fun Shell(accessToken: String) {
         )
     }
     var selected by remember { mutableStateOf(0) }
+    var racingOpen by remember { mutableStateOf(false) }
+    var racingMode by remember { mutableStateOf(LiveEntryMode.Host) }
+    var racingInitialCode by remember { mutableStateOf("") }
+    val liveJoin = PackLink.liveJoinCode
+    LaunchedEffect(liveJoin, accessToken) {
+        val code = liveJoin
+        if (code.isNullOrBlank() || accessToken.isEmpty()) return@LaunchedEffect
+        racingMode = LiveEntryMode.Join
+        racingInitialCode = code
+        racingOpen = true
+        PackLink.clearLiveJoin()
+    }
+    val openRacingFromHome: () -> Unit = {
+        val packs = cn.com.qlutch.app.home.HomeV1Cache.peek(accessToken)?.second?.size ?: -1
+        when (LiveRules.hasOwnedPack(if (packs < 0) null else packs, catalogReady = packs >= 0)) {
+            PackGateResult.Ok -> { racingMode = LiveEntryMode.Host; racingOpen = true }
+            PackGateResult.None -> TopToastCenter.show(LiveRules.NO_PACK, TopToastKind.Warning)
+            PackGateResult.NotReady -> TopToastCenter.show(LiveRules.NO_PACK, TopToastKind.Warning)
+        }
+    }
+    val openRacingFromPack: () -> Unit = {
+        Thread {
+            val mine = cn.com.qlutch.app.shell.ShellRemote().mine(accessToken)
+            val count = if (mine.ok) mine.value.orEmpty().size else -1
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                when (LiveRules.hasOwnedPack(if (count < 0) null else count, catalogReady = count >= 0)) {
+                    PackGateResult.Ok -> { racingMode = LiveEntryMode.Host; racingOpen = true }
+                    PackGateResult.None -> TopToastCenter.show(LiveRules.NO_PACK, TopToastKind.Warning)
+                    PackGateResult.NotReady -> TopToastCenter.show(LiveRules.NO_PACK, TopToastKind.Warning)
+                }
+            }
+        }.start()
+    }
     var homeDrawer by remember { mutableStateOf(false) }
     var openMeSettingsToken by remember { mutableStateOf(0) }
     var homeImport by remember { mutableStateOf(false) }
@@ -373,7 +412,8 @@ private fun Shell(accessToken: String) {
                         onSchoolChange = { homeSchool = it },
                         onBeginLearn = { if (!homeDrawer && !homeImport && !homeSchool) { learnFlowHaptics(haptics); beginOpen = true } },
                         onOpenStreakCalendar = { streakCalendarOpen = true },
-                        onOpenShop = { shopFromCalendar = false; shopOpen = true },
+                        onOpenLive = { openRacingFromHome() },
+                    onOpenShop = { shopFromCalendar = false; shopOpen = true },
                         onOpenPack = openPack,
                         onContinuePractice = { id ->
                             if (id.isNotEmpty()) {
@@ -434,7 +474,7 @@ private fun Shell(accessToken: String) {
                     onOpenLive = { selected = 1 },
                 )
             } else if (selected == 2) {
-                PackHomePage(bottomInset, accessToken, onLive = { selected = 1 }, onOpenPack = openPack, onAuthExpired = onAuthExpired)
+                PackHomePage(bottomInset, accessToken, onLive = { openRacingFromPack() }, onOpenPack = openPack, onAuthExpired = onAuthExpired)
             } else if (selected == 3) {
                 FriendsPage(bottomInset, accessToken, onLive = { selected = 1 }, onAuthExpired = onAuthExpired)
             }
@@ -503,8 +543,13 @@ AnimatedVisibility(
                 onDismiss = { packPickOpen = false },
             )
         }
-        if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock && !shopOpen) {
+        if (!homeDrawer && !homeImport && !homeSchool && linked.isNullOrEmpty() && openedPack.isNullOrEmpty() && !hideDock && !shopOpen && !racingOpen) {
             TabFooter(selected, bottomInset) { selected = it }
+        }
+        if (racingOpen) {
+            Box(Modifier.fillMaxSize().zIndex(20f)) {
+                LiveHost(accessToken = accessToken, mode = racingMode, initialCode = racingInitialCode, onClose = { racingOpen = false; racingInitialCode = "" }, onAuthExpired = onAuthExpired)
+            }
         }
         // 首页右下角圆钮：画在底部 Tab（含渐变透明遮罩）之上，不再被遮罩盖住一部分；
         // 抽屉 / 导入、录音、学校页 / 二级弹层打开时不显示。

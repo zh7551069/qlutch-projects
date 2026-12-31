@@ -7,6 +7,19 @@ enum PackLink {
         if id.isEmpty || id.contains("/") { return nil }
         return id
     }
+
+    static func parseLiveJoin(_ url: URL) -> String? {
+        guard url.scheme == "qlutch", url.host == "live" else { return nil }
+        let path = url.path
+        guard path.hasPrefix("/join") else { return nil }
+        if let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+           let code = items.first(where: { $0.name == "code" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !code.isEmpty {
+            return code.uppercased()
+        }
+        let rest = path.replacingOccurrences(of: "/join", with: "").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return rest.isEmpty ? nil : rest.uppercased()
+    }
 }
 
 enum PackTab: String, CaseIterable {

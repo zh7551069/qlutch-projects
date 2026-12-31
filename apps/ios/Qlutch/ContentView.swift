@@ -14,6 +14,7 @@ struct RootView: View {
     @State private var purpose = FlowLogic.purposeRegister
     @State private var accessToken = ""
     @State private var pendingPack: String? = nil
+    @State private var pendingLiveJoin: String? = nil
     @State private var showAiChat = false
     @State private var aiChatSessionId = ""
     @State private var openedCoursePackId: String? = nil
@@ -47,7 +48,16 @@ struct RootView: View {
             if let id = note.object as? String, !id.isEmpty { openedPack = id }
         }
         .onOpenURL { url in
-            if let id = PackLink.parse(url) {
+            if let code = PackLink.parseLiveJoin(url) {
+                if phase == "home", !accessToken.isEmpty {
+                    racingMode = .join
+                    racingInitialCode = code
+                    racingOpen = true
+                } else {
+                    pendingLiveJoin = code
+                }
+                NotificationCenter.default.post(name: Notification.Name("qlutchLiveJoin"), object: code)
+            } else if let id = PackLink.parse(url) {
                 pendingPack = id
                 if phase == "home", !accessToken.isEmpty {
                     packId = id
@@ -56,9 +66,17 @@ struct RootView: View {
             }
         }
         .onChange(of: phase) { _, next in
-            if next == "home", let pendingPack, !accessToken.isEmpty {
-                packId = pendingPack
-                self.pendingPack = nil
+            if next == "home", !accessToken.isEmpty {
+                if let pendingPack {
+                    packId = pendingPack
+                    self.pendingPack = nil
+                }
+                if let code = pendingLiveJoin, !code.isEmpty {
+                    racingMode = .join
+                    racingInitialCode = code
+                    racingOpen = true
+                    pendingLiveJoin = nil
+                }
             }
         }
         // 会话被清空（退出登录 / refresh 被服务端拒绝）→ 回登录页。
@@ -198,6 +216,9 @@ struct RootView: View {
         }
     }
 
+    @State private var racingOpen = false
+    @State private var racingMode: LiveEntryMode = .host
+    @State private var racingInitialCode = ""
     @State private var tab = ShellTab.home
     @State private var homeDrawer = false
     @State private var openMeSettingsToken = 0
@@ -235,6 +256,28 @@ struct RootView: View {
         TopToastCenter.shared.showCapsule(ShellCopy.pendingDev)
     }
 
+    private func openRacingFromHome() {
+        let packs = HomeV1Cache.shared.peek(accessToken)?.packs.count ?? -1
+        switch LiveRules.hasOwnedPack(count: packs < 0 ? nil : packs, catalogReady: packs >= 0) {
+        case .ok: racingMode = .host; racingInitialCode = ""; racingOpen = true
+        case .none, .notReady: TopToastCenter.shared.show(message: LiveRules.noPack, kind: .warning)
+        }
+    }
+
+    private func openRacingFromPack() {
+        Task {
+            let mine = await ShellRemote.mine(bearer: accessToken)
+            let count = mine.ok ? (mine.value?.count ?? 0) : -1
+            await MainActor.run {
+                switch LiveRules.hasOwnedPack(count: count < 0 ? nil : count, catalogReady: count >= 0) {
+                case .ok: racingMode = .host; racingInitialCode = ""; racingOpen = true
+                case .none, .notReady: TopToastCenter.shared.show(message: LiveRules.noPack, kind: .warning)
+                }
+            }
+        }
+    }
+
+
     private var shell: some View {
         ZStack(alignment: .bottom) {
             Group {
@@ -248,6 +291,7 @@ struct RootView: View {
                         onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
                         onOpenStreakCalendar: { streakCalendarOpen = true },
                         onOpenShop: { shopFromCalendar = false; shopOpen = true },
+                        onOpenLive: { openRacingFromHome() },
                         onOpenPack: { id in
                             if !id.isEmpty {
                                 // 普通进详情不得沿用「接着学」残留的 autoStart，否则会直接进答题页。
@@ -299,7 +343,7 @@ struct RootView: View {
                         shopOpen = true
                     })
                 case .packs:
-                    PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { id in
+                    PackHomePage(accessToken: accessToken, onLive: { openRacingFromPack() }, onOpenPack: { id in
                         autoStartPractice = false
                         openPointPickOnArrive = false
                         returnToPackPick = false
@@ -553,7 +597,17 @@ struct RootView: View {
                 .zIndex(11)
             }
         }
-        .onChange(of: tab) { _, next in
+                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("qlutchLiveJoin"))) { note in
+            if let code = note.object as? String, !code.isEmpty {
+                racingMode = .join
+                racingInitialCode = code
+                racingOpen = true
+            }
+        }
+        .fullScreenCover(isPresented: $racingOpen) {
+            LiveHostView(accessToken: accessToken, mode: racingMode, initialCode: racingInitialCode, onClose: { racingOpen = false; racingInitialCode = "" })
+        }
+.onChange(of: tab) { _, next in
             if next != .home {
                 NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
                 learnFlowAnimate {
@@ -574,7 +628,14 @@ struct RootView: View {
             if open { learnFlowAnimate { beginOpen = false; packPickOpen = false }; lessonPickOpen = false }
         }
         .onOpenURL { url in
-            if let id = PackLink.parse(url) {
+            if let code = PackLink.parseLiveJoin(url) {
+                if accessToken.isEmpty {
+                    // keep for after login if needed
+                }
+                racingMode = .join
+                racingInitialCode = code
+                racingOpen = true
+            } else if let id = PackLink.parse(url) {
                 packId = id
             }
         }

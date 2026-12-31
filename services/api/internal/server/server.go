@@ -13,6 +13,7 @@ import (
 	"github.com/zh7551069/qlutch-projects/services/api/internal/home"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/live"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/middleware"
 	"github.com/zh7551069/qlutch-projects/services/api/internal/ready"
 )
@@ -25,6 +26,7 @@ type Server struct {
 	know     *knowledge.Service
 	home     *home.Service
 	engage   *engage.Service
+	live     *live.Service
 	learner  http.Handler
 	internal http.Handler
 	reveal   *identity.StagingReveal
@@ -124,6 +126,11 @@ func (s *Server) Handler(origins []string) http.Handler {
 	knowledge.MountPracticeRewardAdmin(mux, s.know)
 	home.Mount(mux, s.home)
 	engage.Mount(mux, s.engage)
+	liveSvc, liveErr := live.New(live.Options{Identity: s.ident, Packs: livePackBridge{s.know}, XP: s.know})
+	if liveErr == nil {
+		s.live = liveSvc
+		live.Mount(mux, liveSvc)
+	}
 	identity.MountStagingReveal(mux, s.ident, s.reveal)
 	return middleware.RequestID(middleware.Tracing(middleware.CORS(origins, mux)))
 }
