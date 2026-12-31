@@ -2,6 +2,7 @@ package live
 
 import (
 	"context"
+	"sync"
 	"strings"
 	"testing"
 	"time"
@@ -471,5 +472,107 @@ func TestLaterEntrantNotRevealedByEarlierTimeout(t *testing.T) {
 	if len(rev) == 0 || rev[len(rev)-1].Correct {
 		t.Fatal("timeout without answer is wrong")
 	}
+}
+
+func TestRound2NonHostUsesPinnedRoomPack(t *testing.T) {
+	ctx := context.Background()
+	ident, err := identity.New(identity.Options{
+		Sender:      identity.DiscardSender{},
+		CaptchaCode: func() (string, error) { return "7K3M", nil },
+		Code:        func() (string, error) { return "123456", nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, guestID := loginXPTestUser(t, ident)
+	packs := &pinnedPacks{}
+	svc, err := New(Options{Identity: ident, Packs: packs, Now: time.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, cerr := svc.resolvePack(ctx, "host-owner", "", "", 5, false)
+	if cerr != nil {
+		t.Fatalf("resolve: %+v", cerr)
+	}
+	if cfg.PackID != "pack-first-host-owner" {
+		t.Fatalf("create should pin host first pack, got %q", cfg.PackID)
+	}
+	svc.mu.Lock()
+	r := &room{
+		id: "r-pin", code: "PINNED", phase: PhaseQuestion, host: "host-owner",
+		cfg: cfg,
+		players: map[string]*Player{
+			"host-owner": {UserID: "host-owner", Online: true, IsHost: true, Name: "H"},
+			guestID:      {UserID: guestID, Online: true, Name: "G"},
+		},
+		joinOrder: []string{"host-owner", guestID},
+		questions: []Question{{Stem: "old", Options: []string{"a", "b", "c", "d"}, Answer: 0}},
+		round: 1,
+		qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
+		answersByQ: map[int]map[string]int{}, answerAtByQ: map[int]map[string]time.Time{},
+		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{}, powerAtQ: map[string]int{},
+		viewers: map[string]*viewerRace{
+			"host-owner": {QIndex: 0, Stage: PhaseLeaderboard},
+			guestID:      {QIndex: 0, Stage: PhaseResults},
+		},
+	}
+	svc.rooms[r.id] = r
+	svc.byCode[r.code] = r.id
+	svc.mu.Unlock()
+
+	res := svc.StartRound2(ctx, token, r.id)
+	if res.Err != nil {
+		t.Fatalf("non-host StartRound2: %+v", res.Err)
+	}
+	packs.mu.Lock()
+	defer packs.mu.Unlock()
+	if len(packs.loads) == 0 {
+		t.Fatal("round 2 did not load cards")
+	}
+	last := packs.loads[len(packs.loads)-1]
+	if last != "host-owner|pack-first-host-owner" {
+		t.Fatalf("round 2 loaded %q, want host pinned pack", last)
+	}
+	if r.cfg.PackID != "pack-first-host-owner" {
+		t.Fatalf("pinned pack changed to %q", r.cfg.PackID)
+	}
+	if len(r.questions) == 0 || r.questions[0].Stem != "来自 pack-first-host-owner" {
+		t.Fatalf("questions %#v", r.questions)
+	}
+	if r.round != 2 {
+		t.Fatalf("round %d", r.round)
+	}
+}
+
+type pinnedPacks struct {
+	mu    sync.Mutex
+	loads []string
+}
+
+func (p *pinnedPacks) LiveFirstOwnedPack(ctx context.Context, userID string) (bool, string, int, error) {
+	return true, "pack " + userID, 10, nil
+}
+func (p *pinnedPacks) LiveFirstOwnedPackID(ctx context.Context, userID string) (string, error) {
+	return "pack-first-" + userID, nil
+}
+func (p *pinnedPacks) LiveOwnedPackMeta(ctx context.Context, userID, packID string) (string, int, error) {
+	return packID, 10, nil
+}
+func (p *pinnedPacks) LivePackCards(ctx context.Context, userID, packID string) ([]LiveCard, error) {
+	id := packID
+	if id == "" {
+		id = "pack-first-" + userID
+	}
+	p.mu.Lock()
+	p.loads = append(p.loads, userID+"|"+id)
+	p.mu.Unlock()
+	out := make([]LiveCard, 0, 5)
+	for i := 0; i < 5; i++ {
+		out = append(out, LiveCard{ID: id, Stem: "来自 " + id, Options: []string{"a", "b", "c", "d"}, Answer: 0})
+	}
+	return out, nil
+}
+func (p *pinnedPacks) LiveTopicCards(ctx context.Context, userID, topic string, count int) ([]LiveCard, error) {
+	return nil, errNoPack{}
 }
 

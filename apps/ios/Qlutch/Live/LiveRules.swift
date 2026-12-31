@@ -53,6 +53,14 @@ enum LiveRules {
         }
         return idx
     }
+    static func movingTargetSeed(base: Int64, tick: Int64, phase: String, answered: Bool) -> Int64 {
+        if base == 0 { return 0 }
+        if phase == "question" && !answered {
+            return base &+ tick
+        }
+        return base
+    }
 }
+
 
 enum PackGateResult { case ok, none, notReady }

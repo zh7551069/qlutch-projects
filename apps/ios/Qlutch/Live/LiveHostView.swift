@@ -211,9 +211,12 @@ struct LiveHostView: View {
             }
             LiveQuestionTimerBar(room: room, accent: accent)
             if let q {
+                TimelineView(.periodic(from: .now, by: 0.45)) { timeline in
+                let shuffleTick = Int64(timeline.date.timeIntervalSince1970 * 1000)
                 let order: [Int] = {
                     if room.shuffleSeed != 0 {
-                        return LiveRules.shuffleIndices(count: q.options.count, seed: room.shuffleSeed)
+                        let seed = LiveRules.movingTargetSeed(base: room.shuffleSeed, tick: shuffleTick, phase: room.phase, answered: answered)
+                        return LiveRules.shuffleIndices(count: q.options.count, seed: seed)
                     }
                     return Array(q.options.indices)
                 }()
@@ -241,6 +244,7 @@ struct LiveHostView: View {
                     answered = true
                     Task { await apply(await LiveRemote.answer(accessToken: accessToken, roomId: room.roomId, choice: choice)) }
                 }, onToolClick: { _ in })
+                }
             }
             if reveal {
                 Text((selfPlayer?.correct == true) ? "Correct" : "Incorrect")

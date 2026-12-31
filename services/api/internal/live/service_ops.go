@@ -32,7 +32,11 @@ func (s *Service) resolvePack(ctx context.Context, userID, packID, anyTopic stri
 		if !ok {
 			return RoomConfig{}, codeErr("LIVE_NO_PACK")
 		}
-		cfg.PackID = ""
+		id, idErr := s.know.LiveFirstOwnedPackID(ctx, userID)
+		if idErr != nil {
+			return RoomConfig{}, codeErr("INTERNAL")
+		}
+		cfg.PackID = id
 		cfg.PackTitle = title
 		cfg.PackCardTotal = total
 		return cfg, nil
@@ -397,4 +401,22 @@ func okJSON(v any) Result {
 		return Result{Err: codeErr("INTERNAL")}
 	}
 	return Result{Status: 200, Body: raw}
+}
+
+func (s *Service) pinRoomPack(ctx context.Context, hostID string, cfg RoomConfig) (RoomConfig, *Error) {
+	if strings.TrimSpace(cfg.AnyTopic) != "" || strings.TrimSpace(cfg.PackID) != "" {
+		return cfg, nil
+	}
+	if s.know == nil {
+		return cfg, codeErr("LIVE_NO_PACK")
+	}
+	id, err := s.know.LiveFirstOwnedPackID(ctx, hostID)
+	if err != nil {
+		return cfg, codeErr("INTERNAL")
+	}
+	if id == "" {
+		return cfg, codeErr("LIVE_NO_PACK")
+	}
+	cfg.PackID = id
+	return cfg, nil
 }

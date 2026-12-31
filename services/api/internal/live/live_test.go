@@ -11,6 +11,9 @@ type fakePacks struct{}
 func (fakePacks) LiveFirstOwnedPack(ctx context.Context, userID string) (bool, string, int, error) {
 	return true, "AI Agent Value Proposition", 40, nil
 }
+func (fakePacks) LiveFirstOwnedPackID(ctx context.Context, userID string) (string, error) {
+	return "pack-first-" + userID, nil
+}
 func (fakePacks) LiveOwnedPackMeta(ctx context.Context, userID, packID string) (string, int, error) {
 	return "AI Agent Value Proposition", 40, nil
 }
@@ -37,6 +40,9 @@ type emptyPacks struct{}
 
 func (emptyPacks) LiveFirstOwnedPack(ctx context.Context, userID string) (bool, string, int, error) {
 	return false, "", 0, nil
+}
+func (emptyPacks) LiveFirstOwnedPackID(ctx context.Context, userID string) (string, error) {
+	return "", nil
 }
 func (emptyPacks) LiveOwnedPackMeta(ctx context.Context, userID, packID string) (string, int, error) {
 	return "", 0, errNoPack{}

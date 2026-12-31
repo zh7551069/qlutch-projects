@@ -11,6 +11,20 @@ import (
 )
 
 // LiveFirstOwnedPack reports whether the learner owns at least one pack for Live entry.
+func (s *Service) LiveFirstOwnedPackID(ctx context.Context, userID string) (string, error) {
+	if s == nil || userID == "" {
+		return "", nil
+	}
+	rows, err := s.store.ListPacks(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	if len(rows) == 0 {
+		return "", nil
+	}
+	return rows[0].ID, nil
+}
+
 func (s *Service) LiveFirstOwnedPack(ctx context.Context, userID string) (bool, string, int, error) {
 	if s == nil || userID == "" {
 		return false, "", 0, nil

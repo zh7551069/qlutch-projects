@@ -12,6 +12,7 @@ import (
 
 type PackGate interface {
 	LiveFirstOwnedPack(ctx context.Context, userID string) (has bool, title string, total int, err error)
+	LiveFirstOwnedPackID(ctx context.Context, userID string) (string, error)
 	LiveOwnedPackMeta(ctx context.Context, userID, packID string) (title string, total int, err error)
 	LivePackCards(ctx context.Context, userID, packID string) ([]LiveCard, error)
 	LiveTopicCards(ctx context.Context, userID, topic string, count int) ([]LiveCard, error)

@@ -13,6 +13,10 @@ func (b livePackBridge) LiveFirstOwnedPack(ctx context.Context, userID string) (
 	return b.k.LiveFirstOwnedPack(ctx, userID)
 }
 
+func (b livePackBridge) LiveFirstOwnedPackID(ctx context.Context, userID string) (string, error) {
+	return b.k.LiveFirstOwnedPackID(ctx, userID)
+}
+
 func (b livePackBridge) LiveOwnedPackMeta(ctx context.Context, userID, packID string) (string, int, error) {
 	return b.k.LiveOwnedPackMeta(ctx, userID, packID)
 }

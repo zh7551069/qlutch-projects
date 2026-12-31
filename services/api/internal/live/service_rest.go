@@ -1,6 +1,7 @@
 package live
 
 import (
+	"strings"
 	"context"
 	"encoding/json"
 	"time"
@@ -51,7 +52,13 @@ func (s *Service) UpdateConfig(ctx context.Context, token, roomID string, raw []
 	if n == 0 {
 		n = r.cfg.QuestionCount
 	}
-	cfg, cerr := s.resolvePack(ctx, account.UserID, body.PackID, body.AnyTopic, n, body.SkipInterruptions)
+	packID := body.PackID
+	// Lobby edits often omit pack_id. Keep the pack already pinned on this room
+	// unless the host explicitly selects another pack or switches to any-topic.
+	if packID == "" && strings.TrimSpace(body.AnyTopic) == "" && strings.TrimSpace(r.cfg.AnyTopic) == "" && r.cfg.PackID != "" {
+		packID = r.cfg.PackID
+	}
+	cfg, cerr := s.resolvePack(ctx, account.UserID, packID, body.AnyTopic, n, body.SkipInterruptions)
 	if cerr != nil {
 		return Result{Err: cerr}
 	}
@@ -95,8 +102,13 @@ func (s *Service) Start(ctx context.Context, token, roomID string) Result {
 		return Result{Err: codeErr("LIVE_NEED_OPPONENT")}
 	}
 	cfg := r.cfg
+	hostID := r.host
 	s.mu.Unlock()
-	questions, qerr := s.loadQuestions(ctx, account.UserID, cfg)
+	cfg, perr := s.pinRoomPack(ctx, hostID, cfg)
+	if perr != nil {
+		return Result{Err: perr}
+	}
+	questions, qerr := s.loadQuestions(ctx, hostID, cfg)
 	if qerr != nil {
 		return Result{Err: qerr}
 	}
@@ -106,6 +118,7 @@ func (s *Service) Start(ctx context.Context, token, roomID string) Result {
 	if r == nil || r.phase != PhaseLobby || r.host != account.UserID {
 		return Result{Err: codeErr("CONFLICT")}
 	}
+	r.cfg = cfg
 	r.questions = questions
 	r.qIndex = 0
 	for _, p := range r.players {
@@ -350,8 +363,14 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 		p.Correct = nil
 	}
 	cfg := r.cfg
+	hostID := r.host
 	s.mu.Unlock()
-	questions, qerr := s.loadQuestions(ctx, account.UserID, cfg)
+	cfg, perr := s.pinRoomPack(ctx, hostID, cfg)
+	if perr != nil {
+		return Result{Err: perr}
+	}
+	// Draw from the pack pinned on this room, owned by the host, even if a non-host starts round 2.
+	questions, qerr := s.loadQuestions(ctx, hostID, cfg)
 	if qerr != nil {
 		return Result{Err: qerr}
 	}
@@ -361,6 +380,7 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 	if r == nil {
 		return Result{Err: codeErr("CONFLICT")}
 	}
+	r.cfg = cfg
 	// Starter must still be on results; another starter may have reset the room.
 	vs = s.viewerOf(r, account.UserID)
 	if vs.Stage != PhaseResults && r.phase != PhaseResults {
