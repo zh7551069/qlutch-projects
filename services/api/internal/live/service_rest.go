@@ -1,0 +1,330 @@
+package live
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+)
+
+func (s *Service) Get(ctx context.Context, token, roomID string) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if _, ok := r.players[account.UserID]; !ok {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	return okJSON(s.viewLocked(r, account.UserID))
+}
+
+func (s *Service) UpdateConfig(ctx context.Context, token, roomID string, raw []byte) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	var body struct {
+		PackID            string "json:\"pack_id\""
+		PackTitle         string "json:\"pack_title\""
+		QuestionCount     int    "json:\"question_count\""
+		SkipInterruptions bool   "json:\"skip_interruptions\""
+		AnyTopic          string "json:\"any_topic\""
+	}
+	if err := json.Unmarshal(raw, &body); err != nil {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if r.host != account.UserID || r.phase != PhaseLobby {
+		return Result{Err: codeErr("LIVE_NOT_HOST")}
+	}
+	n := body.QuestionCount
+	if n == 0 {
+		n = r.cfg.QuestionCount
+	}
+	cfg, cerr := s.resolvePack(ctx, account.UserID, body.PackID, body.AnyTopic, n, body.SkipInterruptions)
+	if cerr != nil {
+		return Result{Err: cerr}
+	}
+	if body.PackTitle != "" {
+		cfg.PackTitle = body.PackTitle
+	}
+	r.cfg = cfg
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}
+
+func (s *Service) Start(ctx context.Context, token, roomID string) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if r.host != account.UserID {
+		return Result{Err: codeErr("LIVE_NOT_HOST")}
+	}
+	if r.phase != PhaseLobby {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	onlineOthers := 0
+	for id, p := range r.players {
+		if id != r.host && p.Online {
+			onlineOthers++
+		}
+	}
+	if onlineOthers < 1 {
+		return Result{Err: codeErr("LIVE_NEED_OPPONENT")}
+	}
+	r.questions = s.buildQuestions(r.cfg)
+	r.qIndex = 0
+	for _, p := range r.players {
+		p.RaceXP = 0
+	}
+	r.raceXPSettled = false
+	r.aborted = false
+	r.correctCardIDs = map[string]struct{}{}
+	r.qXP = map[int]map[string]int{}
+	r.reviews = map[string][]AnswerReview{}
+	r.activePower = map[string]PowerUpKind{}
+	r.powerTarget = map[string]string{}
+	s.enterQuestionLocked(r)
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}
+
+func (s *Service) Answer(ctx context.Context, token, roomID string, raw []byte) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	var body struct {
+		Choice int "json:\"choice\""
+	}
+	if err := json.Unmarshal(raw, &body); err != nil {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil || r.phase != PhaseQuestion {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	p := r.players[account.UserID]
+	if p == nil || !p.Online {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if _, answered := r.answers[account.UserID]; answered {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	q := r.questions[r.qIndex]
+	if body.Choice < 0 || body.Choice >= len(q.Options) {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	for _, g := range s.greyedLocked(r, account.UserID) {
+		if g == body.Choice {
+			return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+		}
+	}
+	now := s.now()
+	r.answers[account.UserID] = body.Choice
+	r.answerAt[account.UserID] = now
+	if s.allAnsweredOrTimedOutLocked(r, now) {
+		s.revealLocked(r)
+	}
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}
+
+func (s *Service) Advance(ctx context.Context, token, roomID string) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	if _, ok := r.players[account.UserID]; !ok {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	now := s.now()
+	switch r.phase {
+	case PhaseQuestion:
+		if now.After(r.deadline) || s.allAnsweredOrTimedOutLocked(r, now) {
+			s.revealLocked(r)
+		}
+	case PhaseReveal:
+		s.afterRevealLocked(r)
+	case PhaseLeaderboard:
+		s.afterLeaderboardLocked(r)
+	case PhasePowerUp:
+		s.applyPowerDefaultsLocked(r)
+		s.nextQuestionOrBetLocked(r)
+	case PhaseBet:
+		s.applyBetDefaultsLocked(r)
+		r.qIndex++
+		s.enterQuestionLocked(r)
+	case PhaseProgress:
+		s.enterResultsLocked(r)
+	default:
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}
+
+func (s *Service) SelectPower(ctx context.Context, token, roomID string, raw []byte) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	var body struct {
+		Kind PowerUpKind "json:\"kind\""
+	}
+	if err := json.Unmarshal(raw, &body); err != nil || (body.Kind != PowerFiftyFifty && body.Kind != PowerMovingTarget) {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil || r.phase != PhasePowerUp {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	r.powerSelected[account.UserID] = body.Kind
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}
+
+func (s *Service) SelectBet(ctx context.Context, token, roomID string, raw []byte) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	var body struct {
+		Amount  int   "json:\"amount\""
+		Correct *bool "json:\"predict_correct\""
+	}
+	if err := json.Unmarshal(raw, &body); err != nil || body.Correct == nil {
+		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
+	}
+	body.Amount = clampBet(body.Amount)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil || r.phase != PhaseBet {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	target := s.betTargetLocked(r, account.UserID)
+	r.betSelected[account.UserID] = Bet{Amount: body.Amount, Correct: body.Correct, TargetID: target}
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}
+
+func (s *Service) Leave(ctx context.Context, token, roomID string) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	p := r.players[account.UserID]
+	if p == nil {
+		return Result{Err: codeErr("NOT_FOUND")}
+	}
+	p.Online = false
+	now := s.now()
+	r.leave = append(r.leave, LeaveNotice{Name: p.Name, AtMS: now.UnixMilli(), Text: p.Name + " 离开了游戏"})
+	online := 0
+	for _, pl := range r.players {
+		if pl.Online {
+			online++
+		}
+	}
+	if r.phase != PhaseLobby && r.phase != PhaseResults && r.phase != PhaseAborted && online < 2 {
+		r.phase = PhaseAborted
+		r.aborted = true
+		r.deadline = time.Time{}
+	}
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}
+
+func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result {
+	account, aerr := s.account(ctx, token)
+	if aerr != nil {
+		return Result{Err: aerr}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms[roomID]
+	if r == nil || r.phase != PhaseResults {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	if p := r.players[account.UserID]; p == nil || !p.Online {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	onlineOthers := 0
+	for id, p := range r.players {
+		if id != account.UserID && p.Online {
+			onlineOthers++
+		}
+	}
+	if onlineOthers < 1 {
+		return Result{Err: codeErr("LIVE_NEED_OPPONENT")}
+	}
+	for _, p := range r.players {
+		p.RaceXP = 0
+		p.Choice = nil
+		p.Correct = nil
+	}
+	r.questions = s.buildQuestions(r.cfg)
+	r.qIndex = 0
+	r.raceXPSettled = false
+	r.aborted = false
+	r.correctCardIDs = map[string]struct{}{}
+	r.qXP = map[int]map[string]int{}
+	r.reviews = map[string][]AnswerReview{}
+	r.activePower = map[string]PowerUpKind{}
+	r.powerTarget = map[string]string{}
+	r.betSelected = map[string]Bet{}
+	r.powerSelected = map[string]PowerUpKind{}
+	s.enterQuestionLocked(r)
+	r.seq++
+	view := s.viewLocked(r, account.UserID)
+	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
+	return okJSON(view)
+}

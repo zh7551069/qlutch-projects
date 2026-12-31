@@ -93,6 +93,15 @@ import cn.com.qlutch.app.ui.SearchCapsuleHeight
 import cn.com.qlutch.app.ui.PublicMorphLoading
 import cn.com.qlutch.app.ui.ActionButtonType
 import cn.com.qlutch.app.ui.CircleIconButton
+import cn.com.qlutch.app.ui.ResourceChip
+import cn.com.qlutch.app.ui.ResourceChipKind
+import cn.com.qlutch.app.ui.TopToastCenter
+import cn.com.qlutch.app.ui.TopToastKind
+import cn.com.qlutch.app.live.LiveEntryMode
+import cn.com.qlutch.app.live.LiveHost
+import cn.com.qlutch.app.live.LiveRules
+import cn.com.qlutch.app.live.PackGateResult
+import cn.com.qlutch.app.shell.ShellRemote
 import cn.com.qlutch.app.ui.HeaderBackChevron
 import cn.com.qlutch.app.ui.designDp
 import cn.com.qlutch.app.ui.PackMoreDots
@@ -284,6 +293,7 @@ internal fun AiChatScreen(
     }
     var showDelete by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
+    var racingOpen by remember { mutableStateOf(false) }
     var showGear by remember { mutableStateOf(false) }
     var previewPath by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf("") }
@@ -1329,7 +1339,20 @@ internal fun AiChatScreen(
                 maxLines = 1,
                 textAlign = TextAlign.Center,
             )
-            Box(Modifier.align(Alignment.CenterEnd)) {
+            Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+                ResourceChip(ResourceChipKind.Live, "Live", onClick = {
+                    Thread {
+                        val mine = ShellRemote().mine(AuthSession.currentAccess())
+                        val count = if (mine.ok) mine.value.orEmpty().size else -1
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            when (LiveRules.hasOwnedPack(if (count < 0) null else count, catalogReady = count >= 0)) {
+                                PackGateResult.Ok -> racingOpen = true
+                                PackGateResult.None, PackGateResult.NotReady -> TopToastCenter.show(LiveRules.NO_PACK, TopToastKind.Warning)
+                            }
+                        }
+                    }.start()
+                }, scale = scale)
+                Spacer(Modifier.size(8.dp))
                 Box(
                     Modifier
                         .size(designDp(40f, scale))
@@ -1345,7 +1368,10 @@ internal fun AiChatScreen(
                         modifier = Modifier.size(designDp(PACK_DOTS_BOX, scale)),
                     )
                 }
-                if (showMore) {
+                if (racingOpen) {
+                    LiveHost(accessToken = AuthSession.currentAccess(), mode = LiveEntryMode.Host, onClose = { racingOpen = false }, onAuthExpired = { })
+        }
+        if (showMore) {
                     val density = LocalDensity.current
                     val gapX = with(density) { 0.dp.roundToPx() }
                     val gapY = with(density) { 8.dp.roundToPx() }

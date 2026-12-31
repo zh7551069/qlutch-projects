@@ -198,6 +198,7 @@ struct RootView: View {
         }
     }
 
+    @State private var racingOpen = false
     @State private var tab = ShellTab.home
     @State private var homeDrawer = false
     @State private var openMeSettingsToken = 0
@@ -235,6 +236,28 @@ struct RootView: View {
         TopToastCenter.shared.showCapsule(ShellCopy.pendingDev)
     }
 
+    private func openRacingFromHome() {
+        let packs = HomeV1Cache.shared.peek(accessToken)?.packs.count ?? -1
+        switch LiveRules.hasOwnedPack(count: packs < 0 ? nil : packs, catalogReady: packs >= 0) {
+        case .ok: racingOpen = true
+        case .none, .notReady: TopToastCenter.shared.show(message: LiveRules.noPack, kind: .warning)
+        }
+    }
+
+    private func openRacingFromPack() {
+        Task {
+            let mine = await ShellRemote.mine(bearer: accessToken)
+            let count = mine.ok ? (mine.value?.count ?? 0) : -1
+            await MainActor.run {
+                switch LiveRules.hasOwnedPack(count: count < 0 ? nil : count, catalogReady: count >= 0) {
+                case .ok: racingOpen = true
+                case .none, .notReady: TopToastCenter.shared.show(message: LiveRules.noPack, kind: .warning)
+                }
+            }
+        }
+    }
+
+
     private var shell: some View {
         ZStack(alignment: .bottom) {
             Group {
@@ -248,6 +271,7 @@ struct RootView: View {
                         onBeginLearn: { if !homeDrawer && !homeImport && !homeSchool { learnFlowHaptic(); learnFlowAnimate { beginOpen = true } } },
                         onOpenStreakCalendar: { streakCalendarOpen = true },
                         onOpenShop: { shopFromCalendar = false; shopOpen = true },
+                        onOpenLive: { openRacingFromHome() },
                         onOpenPack: { id in
                             if !id.isEmpty {
                                 // 普通进详情不得沿用「接着学」残留的 autoStart，否则会直接进答题页。
@@ -299,7 +323,7 @@ struct RootView: View {
                         shopOpen = true
                     })
                 case .packs:
-                    PackHomePage(accessToken: accessToken, onLive: { tab = .live }, onOpenPack: { id in
+                    PackHomePage(accessToken: accessToken, onLive: { openRacingFromPack() }, onOpenPack: { id in
                         autoStartPractice = false
                         openPointPickOnArrive = false
                         returnToPackPick = false
@@ -553,7 +577,10 @@ struct RootView: View {
                 .zIndex(11)
             }
         }
-        .onChange(of: tab) { _, next in
+                .fullScreenCover(isPresented: $racingOpen) {
+            LiveHostView(accessToken: accessToken, mode: .host, onClose: { racingOpen = false })
+        }
+.onChange(of: tab) { _, next in
             if next != .home {
                 NotificationCenter.default.post(name: .qlutchResetHomeExpand, object: nil)
                 learnFlowAnimate {
