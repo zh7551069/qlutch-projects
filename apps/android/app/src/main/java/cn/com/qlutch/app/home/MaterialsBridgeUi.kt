@@ -75,17 +75,16 @@ internal fun BridgeCircleButton(
     elevated: Boolean = true,
     onClick: () -> Unit,
 ) {
-    // 关闭钮=圆形按钮 Ø40（与 PublicSheet 公共圆钮一致）+ 内部 14 盒关闭线性图标；
-    // 用户指认：过大的只是圆内的 X 图标（原 18 盒偏大），圆形按钮本体保留。
-    // 学习材料弹框家族所有场景共用本组件，此处一处修改全部生效。其余图标保持调用方尺寸。
+    // 关闭钮按设计稿（D8-Magic-Import：closex h-[18px] w-[18px]）= 裸 18 盒 X 线性图标，无白圆底、无阴影；
+    // 36dp 只作透明点击热区。学习材料弹框家族所有场景共用本组件，此处一处修改全部生效。其余图标保持调用方尺寸。
     val isClose = icon == "close"
-    val circle = if (isClose) 40f else size
-    val mark = if (isClose) 14f else size * 0.42f
+    val circle = if (isClose) 36f else size
+    val mark = if (isClose) 18f else size * 0.42f
     val base = Modifier
         .size(bridgeDp(circle, scale))
-        .then(if (elevated) Modifier.shadow(bridgeDp(4f, scale), CircleShape) else Modifier)
+        .then(if (elevated && !isClose) Modifier.shadow(bridgeDp(4f, scale), CircleShape) else Modifier)
         .clip(CircleShape)
-        .background(cn.com.qlutch.app.ui.qlutchSurface())
+        .background(if (isClose) Color.Transparent else cn.com.qlutch.app.ui.qlutchSurface())
         .clickable(onClick = onClick)
     Box(base, contentAlignment = Alignment.Center) {
         when {
