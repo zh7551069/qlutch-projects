@@ -37,9 +37,9 @@ struct BridgeCircleButton: View {
     var size: CGFloat = 42
     var elevated: Bool = true
     let action: () -> Void
-    // 关闭钮统一公共规格：外圆 Ø40 + 18 盒关闭线性图标（对齐 PublicSheet 圆钮）；
+    // 关闭钮统一公共规格：外圆 Ø36 + 18 盒关闭线性图标（真机 40 仍偏大，缩到与 CourseUi/Shop 一致的 36）；
     // 学习材料弹框家族所有场景共用本组件，一处修改全部生效。其余图标保持调用方尺寸。
-    private var circle: CGFloat { icon == "close" ? 40 : size }
+    private var circle: CGFloat { icon == "close" ? 36 : size }
     private var mark: CGFloat { icon == "close" ? 18 : size * 0.42 }
     var body: some View {
         Button(action: action) {

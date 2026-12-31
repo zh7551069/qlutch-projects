@@ -75,9 +75,9 @@ internal fun BridgeCircleButton(
     elevated: Boolean = true,
     onClick: () -> Unit,
 ) {
-    // 关闭钮统一公共规格：外圆 Ø40 + 18 盒关闭线性图标（对齐 CircleIconButton/PublicSheet 圆钮）；
+    // 关闭钮统一公共规格：外圆 Ø36 + 18 盒关闭线性图标（真机 40 仍偏大，缩到与 CourseUi/Shop 一致的 36）；
     // 学习材料弹框家族所有场景共用本组件，此处一处修改全部生效。其余图标保持调用方尺寸。
-    val circle = if (icon == "close") 40f else size
+    val circle = if (icon == "close") 36f else size
     val mark = if (icon == "close") 18f else size * 0.42f
     val base = Modifier
         .size(bridgeDp(circle, scale))

@@ -277,8 +277,7 @@ struct MaterialsImportFlow: View {
         GeometryReader { geo in
             let scale = PublicScale.of(geo.size.width)
             let sheetTop: CGFloat = settings ? 74 : (pickDeck ? 40 : (saveInto ? 496 : (stage == "paste" ? 140 : (stage == "step1" ? (photoMenu ? 417 : 506) : (photoMenu ? 417 : 278)))))
-            // 顶边固定在设计位置，白色弹层包住内容（四角圆角），下方露出遮罩——
-            // 不再从设计顶边拉伸到屏幕底造成大片空白（魔法导入、添加笔记等全部阶段一致）。
+            // sheetTop 是弹层满高时的顶边上限；弹层贴屏幕底（键盘上方），内容自适应。
             let sheetBody = VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
                 if settings {
                     settingsPane(scale)
@@ -298,13 +297,16 @@ struct MaterialsImportFlow: View {
             .padding(.top, bridgePx(16, scale))
             .padding(.bottom, bridgePx(24, scale))
             .frame(maxWidth: .infinity, alignment: .leading)
+            // 弹层从屏幕底部出现（贴底自适应，与 PublicSheet 半弹框同一模型）：内容短时贴底矮卡，
+            // 内容长时顶边最多升到设计上限 sheetTop（相对键盘上方的可见高度），再高就在弹层内滚动。
             ViewThatFits(in: .vertical) {
                 sheetBody
                 ScrollView { sheetBody }
             }
+            .frame(maxWidth: .infinity, maxHeight: max(0, geo.size.height - bridgePx(sheetTop, scale)), alignment: .bottom)
             .background(QlutchDarkTheme.surface(Color.white))
-            .clipShape(RoundedRectangle(cornerRadius: bridgePx(28, scale)))
-            .padding(.top, bridgePx(sheetTop, scale))
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {

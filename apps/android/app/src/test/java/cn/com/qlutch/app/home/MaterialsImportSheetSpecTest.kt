@@ -5,26 +5,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 学习材料弹框家族公共规格：关闭钮 Ø40 + 18 盒图标；弹层顶边固定、白底包住内容、不留拉伸空白。 */
+/** 学习材料弹框家族公共规格：关闭钮 Ø36 + 18 盒图标；弹层从屏幕底部出现、贴底自适应、顶部圆角、键盘避让。 */
 class MaterialsImportSheetSpecTest {
     @Test
     fun bridgeCloseButtonsShareThePublicCircleSpec() {
         val ui = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsBridgeUi.kt").readText()
-        assertTrue(ui.contains("if (icon == \"close\") 40f"))
+        assertTrue(ui.contains("if (icon == \"close\") 36f"))
         assertTrue(ui.contains("if (icon == \"close\") 18f"))
-        val ios = repoFile("apps/ios/Qlutch/Home/MaterialsBridgeUi.swift").readText()
-        assertTrue(ios.contains("icon == \"close\" ? 40 : size"))
+        val ios = repoFile("apps/ios/Qlutch/Home/MaterialsBridgeUI.swift").readText()
+        assertTrue(ios.contains("icon == \"close\" ? 36 : size"))
         assertTrue(ios.contains("icon == \"close\" ? 18 : size * 0.42"))
     }
 
     @Test
-    fun importSheetHugsContentInsteadOfStretchingToTheScreenBottom() {
+    fun importSheetRisesFromTheScreenBottomInsteadOfFloatingInTheMiddle() {
         val flow = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsImportFlow.kt").readText()
+        assertFalse(flow.contains(".padding(top = bridgeDp(sheetTop, scale))"))
         assertFalse(flow.contains("heightIn(min = (screenH"))
         assertFalse(flow.contains("heightIn(max = (screenH"))
-        // 顶边固定在设计位置；白底四角圆角、内容自适应；超高时弹层内滚动。
-        assertTrue(flow.contains(".padding(top = bridgeDp(sheetTop, scale))"))
-        assertTrue(flow.contains("clip(RoundedCornerShape(bridgeDp(28f, scale)))"))
+        // 贴底自适应：BottomCenter 对齐 + 顶边上限 heightIn + 顶部圆角 + 键盘上移兜底。
+        assertTrue(flow.contains(".align(Alignment.BottomCenter)"))
+        assertTrue(flow.contains(".heightIn(max = maxHeight - bridgeDp(sheetTop, scale))"))
+        assertTrue(flow.contains("RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))"))
+        assertTrue(flow.contains(".offset { IntOffset(0, -keyboardPx) }"))
+        assertTrue(flow.contains("getWindowVisibleDisplayFrame"))
         assertTrue(flow.contains(".verticalScroll(rememberScrollState())"))
         // 宿主把导入弹框直接挂在遮罩 Box 上，不再经过共享滚动容器。
         val library = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsLibrary.kt").readText()
@@ -32,9 +36,15 @@ class MaterialsImportSheetSpecTest {
         assertFalse(library.contains("screen == \"move\" || importOpen) Modifier"))
         val ios = repoFile("apps/ios/Qlutch/Home/MaterialsImportFlow.swift").readText()
         assertTrue(ios.contains("ViewThatFits(in: .vertical)"))
-        assertTrue(ios.contains("RoundedRectangle(cornerRadius: bridgePx(28, scale))"))
+        assertTrue(ios.contains("max(0, geo.size.height - bridgePx(sheetTop, scale))"))
+        assertTrue(ios.contains("UnevenRoundedRectangle(topLeadingRadius"))
+        assertTrue(ios.contains(".frame(maxHeight: .infinity, alignment: .bottom)"))
+        assertFalse(ios.contains(".padding(.top, bridgePx(sheetTop, scale))"))
         assertFalse(ios.contains(".frame(minHeight: max(0, geo.size.height"))
-        assertFalse(ios.contains("UnevenRoundedRectangle(topLeadingRadius"))
+        // 宿主只忽略容器安全区（遮罩自身的 ignoresSafeArea 保留），贴底弹层随键盘自动上移。
+        val iosLibrary = repoFile("apps/ios/Qlutch/Home/MaterialsLibrary.swift").readText()
+        assertTrue(iosLibrary.contains(".ignoresSafeArea(.container)"))
+        assertTrue(iosLibrary.contains(".ignoresSafeArea()"))
     }
 
     private fun repoFile(relative: String): File {

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -33,8 +35,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -360,14 +366,29 @@ internal fun MaterialsImportFlow(
         photoMenu -> 417f
         else -> 278f
     }
-    // 顶边固定在设计位置，白色弹层包住内容（四角圆角），下方露出遮罩——
-    // 不再从设计顶边拉伸到屏幕底造成大片空白（魔法导入、添加笔记等全部阶段一致）。
-    // 内容超过剩余高度时在弹层内滚动；输入框位置不变，键盘行为与原来一致。
+    // 弹层从屏幕底部出现（贴底自适应，与 PublicSheet 半弹框同一模型）：内容短时贴底矮卡，
+    // 内容长时顶边最多升到设计上限 sheetTop，再高就在弹层内滚动。
+    // 键盘弹起时弹层整体上移键盘高度，输入框不被遮挡（HarmonyOS 上 ime 不可靠，用可见显示帧兜底）。
+    val sheetView = LocalView.current
+    var keyboardPx by remember { mutableIntStateOf(0) }
+    DisposableEffect(sheetView) {
+        val frame = android.graphics.Rect()
+        val loc = IntArray(2)
+        val observer = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            sheetView.getWindowVisibleDisplayFrame(frame)
+            sheetView.getLocationOnScreen(loc)
+            keyboardPx = (loc[1] + sheetView.height - frame.bottom).coerceAtLeast(0)
+        }
+        sheetView.viewTreeObserver.addOnGlobalLayoutListener(observer)
+        onDispose { sheetView.viewTreeObserver.removeOnGlobalLayoutListener(observer) }
+    }
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(top = bridgeDp(sheetTop, scale))
-            .clip(RoundedCornerShape(bridgeDp(28f, scale)))
+            .align(Alignment.BottomCenter)
+            .offset { IntOffset(0, -keyboardPx) }
+            .heightIn(max = maxHeight - bridgeDp(sheetTop, scale))
+            .clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale)))
             .background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)
             .padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale))
             .verticalScroll(rememberScrollState()),

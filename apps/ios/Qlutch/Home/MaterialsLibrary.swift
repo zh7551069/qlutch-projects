@@ -401,7 +401,7 @@ struct MaterialsLibraryPane: View {
                         onSubmitted: { importOpen = false; Task { await reload() } }
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .ignoresSafeArea()
+                    .ignoresSafeArea(.container)
                     .task { loadDecks() }
                 } else {
                 ScrollView {
