@@ -16,6 +16,14 @@ struct LiveHostView: View {
     @State private var editOpen = false
     @State private var leaveBanner: String?
     @State private var musicOn = true
+    @State private var chatOpen = false
+    @State private var emojiOpen = false
+    @State private var chatDraft = ""
+    @State private var packPickOpen = false
+    @State private var packItems: [PackPickItem] = []
+    @State private var selectedPackId: String? = nil
+    @State private var practicePackId: String? = nil
+    @State private var practiceState = CourseLogic.initial(courseTitle: "")
     @State private var answered = false
     @State private var betAmount = 50
     @State private var questionCount = 10
@@ -35,6 +43,21 @@ struct LiveHostView: View {
                     Spacer()
                 }
             }
+            if let room, practicePackId == nil {
+                LiveRoomChromeOverlay(room: room, chatOpen: $chatOpen, emojiOpen: $emojiOpen, chatDraft: $chatDraft, accessToken: accessToken, onRoom: { applyRoom($0) }, onFail: { fail($0) })
+            }
+            if packPickOpen {
+                PackPickSheet(packs: packItems, selectedId: selectedPackId, onSelect: { selectedPackId = $0 }, onStart: {
+                    packPickOpen = false
+                    if let id = selectedPackId, !id.isEmpty {
+                        practiceState = CourseLogic.initial(courseTitle: "")
+                        practicePackId = id
+                    }
+                }, onDismiss: { packPickOpen = false })
+            }
+            if let practicePackId {
+                CourseFlowView(courseTitle: "分步课程", scale: 1, state: $practiceState, onClose: { self.practicePackId = nil }, accessToken: accessToken, packId: practicePackId, nodeId: "", fromChatEntry: false, restoreLoadingSafeArea: true, onDeleted: { self.practicePackId = nil }, onFinishedGoHome: { self.practicePackId = nil }).ignoresSafeArea().zIndex(50)
+            }
         }
         .onAppear {
             joining = (mode == .join)
@@ -49,10 +72,15 @@ struct LiveHostView: View {
             }
         }
         .onChange(of: room?.phase) { _, phase in
-            guard musicOn, let phase, phase != "lobby", phase != "results", phase != "aborted" else {
+            guard musicOn, let phase, phase != "results", phase != "aborted" else {
                 LiveAudio.stop(); return
             }
-            LiveAudio.playLoop(answering: phase == "question" || phase == "reveal")
+            LiveAudio.playLoop(answering: phase != "lobby")
+        }
+        .onChange(of: musicOn) { _, on in
+            if !on { LiveAudio.stop(); return }
+            guard let phase = room?.phase, phase != "results", phase != "aborted" else { return }
+            LiveAudio.playLoop(answering: phase != "lobby")
         }
     }
 
@@ -112,7 +140,12 @@ struct LiveHostView: View {
                 VStack(alignment: .leading) {
                     Text("游戏代码").font(.caption).foregroundStyle(.secondary)
                     Text(room.code).font(.largeTitle.bold())
-                    Text(room.inviteUrl).font(.caption2).foregroundStyle(.secondary)
+                    HStack(alignment: .center) {
+                        Text(room.inviteUrl).font(.caption2).foregroundStyle(.secondary)
+                        Spacer(minLength: 8)
+                        let payload = room.inviteUrl.isEmpty ? room.code : room.inviteUrl
+                        if !payload.isEmpty { QrCard(payload: payload, scale: 1) }
+                    }
                 }
                 .padding()
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
@@ -133,7 +166,16 @@ struct LiveHostView: View {
                     }
                 }
                 if others == 0 && isHost {
-                    Text("等待好友时练习").foregroundStyle(accent)
+                    Button("等待好友时练习") {
+                        Task {
+                            let mine = await ShellRemote.mine(bearer: accessToken)
+                            await MainActor.run {
+                                packItems = (mine.value ?? []).map { PackPickItem(id: $0.pack_id, title: $0.title, barHex: $0.color, cardCount: Int($0.card_count)) }
+                                selectedPackId = packItems.first?.id
+                                packPickOpen = true
+                            }
+                        }
+                    }.foregroundStyle(accent)
                 }
                 if isHost {
                     Button(canStart ? "开始" : "添加对手开始") {

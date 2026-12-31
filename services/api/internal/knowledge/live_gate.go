@@ -3,6 +3,8 @@ package knowledge
 import (
 	"context"
 	"errors"
+
+	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 )
 
 // LiveFirstOwnedPack reports whether the learner owns at least one pack for Live entry.
@@ -34,4 +36,38 @@ func (s *Service) LiveOwnedPackMeta(ctx context.Context, userID, packID string) 
 		return "", 0, errors.New("LIVE_NO_PACK")
 	}
 	return src.Title, src.CardCount, nil
+}
+
+// AwardLiveRaceXP credits durable wallet XP for a finished Live race (P43).
+// Aborted races must not call this. Dedupe key is room-scoped so retries are safe.
+func (s *Service) AwardLiveRaceXP(ctx context.Context, userID string, amount int, roomID string) error {
+	if s == nil || userID == "" || roomID == "" || amount <= 0 {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	day := s.practiceDay()
+	wallet, err := s.loadWallet(ctx, userID, day, identity.AccountSnapshot{})
+	if err != nil {
+		return err
+	}
+	source := "live.race_finish_xp"
+	dedupe := "live:" + roomID + ":" + userID + ":xp"
+	if pendingLedger(wallet, source, dedupe) {
+		return nil
+	}
+	existing, err := s.store.FindLedgerByDedupe(ctx, userID, source, dedupe)
+	if err != nil {
+		return err
+	}
+	if existing != nil {
+		return nil
+	}
+	if err := s.applyLedger(ctx, wallet, ledgerEntry{
+		UserID: userID, Asset: "xp", Delta: amount, Source: source, DedupeKey: dedupe,
+		RefType: "live_room", RefID: roomID,
+	}); err != nil {
+		return err
+	}
+	return s.commitEconomy(ctx, wallet, nil, day, 0, practiceQuota{}, nil, "", nil)
 }

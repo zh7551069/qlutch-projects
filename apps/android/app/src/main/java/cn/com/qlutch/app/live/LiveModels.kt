@@ -66,6 +66,10 @@ internal data class LiveResults(
 
 internal data class LiveLeaveNotice(val name: String, val atMs: Long, val text: String)
 
+internal data class LiveChatMessage(val id: String, val userId: String, val name: String, val kind: String, val text: String, val atMs: Long)
+
+internal data class LiveReaction(val id: String, val userId: String, val name: String, val emoji: String, val atMs: Long)
+
 internal data class LiveRoom(
     val roomId: String,
     val code: String,
@@ -91,6 +95,8 @@ internal data class LiveRoom(
     val eventSeq: Long,
     val revealAnswer: Int?,
     val abortMessage: String,
+    val messages: List<LiveChatMessage> = emptyList(),
+    val reactions: List<LiveReaction> = emptyList(),
 )
 
 internal data class LiveCall(val status: Int, val text: String, val room: LiveRoom? = null, val code: String = "", val message: String = "")
@@ -164,6 +170,8 @@ private fun roomFromJson(o: JSONObject): LiveRoom {
         eventSeq = o.optLong("event_seq"),
         revealAnswer = if (o.has("reveal_answer") && !o.isNull("reveal_answer")) o.optInt("reveal_answer") else null,
         abortMessage = o.optString("abort_message"),
+        messages = o.optJSONArray("messages").toMessages(),
+        reactions = o.optJSONArray("reactions").toReactions(),
     )
 }
 
@@ -243,4 +251,20 @@ private fun JSONObject?.toStringMap(): Map<String, String> {
     val out = LinkedHashMap<String, String>()
     keys().forEach { key -> out[key] = optString(key) }
     return out
+}
+
+private fun JSONArray?.toMessages(): List<LiveChatMessage> {
+    if (this == null) return emptyList()
+    return (0 until length()).mapNotNull { i ->
+        val m = optJSONObject(i) ?: return@mapNotNull null
+        LiveChatMessage(m.optString("id"), m.optString("user_id"), m.optString("name"), m.optString("kind"), m.optString("text"), m.optLong("at_ms"))
+    }
+}
+
+private fun JSONArray?.toReactions(): List<LiveReaction> {
+    if (this == null) return emptyList()
+    return (0 until length()).mapNotNull { i ->
+        val m = optJSONObject(i) ?: return@mapNotNull null
+        LiveReaction(m.optString("id"), m.optString("user_id"), m.optString("name"), m.optString("emoji"), m.optLong("at_ms"))
+    }
 }

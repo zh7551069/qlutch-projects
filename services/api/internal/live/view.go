@@ -77,6 +77,15 @@ func (s *Service) viewLocked(r *room, viewer string) *RoomView {
 	if r.phase == PhaseAborted {
 		view.AbortMessage = "只剩你一人，本次竞速已结束"
 	}
+	if len(r.messages) > 0 {
+		view.Messages = append([]ChatMessage{}, r.messages...)
+	}
+	if len(r.reactions) > 0 {
+		n := len(r.reactions)
+		start := 0
+		if n > 30 { start = n-30 }
+		view.Reactions = append([]ReactionEvent{}, r.reactions[start:]...)
+	}
 	return view
 }
 

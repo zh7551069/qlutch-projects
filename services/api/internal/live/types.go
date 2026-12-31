@@ -143,6 +143,25 @@ type RoomView struct {
 	EventSeq      int64           "json:\"event_seq\""
 	RevealAnswer  *int            "json:\"reveal_answer,omitempty\""
 	AbortMessage  string          "json:\"abort_message,omitempty\""
+	Messages      []ChatMessage   "json:\"messages,omitempty\""
+	Reactions     []ReactionEvent "json:\"reactions,omitempty\""
+}
+
+type ChatMessage struct {
+	ID string "json:\"id\""
+	UserID string "json:\"user_id\""
+	Name string "json:\"name\""
+	Kind string "json:\"kind\""
+	Text string "json:\"text\""
+	AtMS int64 "json:\"at_ms\""
+}
+
+type ReactionEvent struct {
+	ID string "json:\"id\""
+	UserID string "json:\"user_id\""
+	Name string "json:\"name\""
+	Emoji string "json:\"emoji\""
+	AtMS int64 "json:\"at_ms\""
 }
 
 type room struct {
@@ -170,6 +189,8 @@ type room struct {
 	correctCardIDs map[string]struct{}
 	qXP            map[int]map[string]int
 	reviews        map[string][]AnswerReview
+	messages       []ChatMessage
+	reactions      []ReactionEvent
 }
 
 type Event struct {

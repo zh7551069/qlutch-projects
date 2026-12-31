@@ -81,6 +81,11 @@ internal fun LiveHost(
     var selectedPackId by remember { mutableStateOf<String?>(null) }
     var leaveBanner by remember { mutableStateOf<String?>(null) }
     var musicOn by remember { mutableStateOf(true) }
+    var chatOpen by remember { mutableStateOf(false) }
+    var emojiOpen by remember { mutableStateOf(false) }
+    var chatDraft by remember { mutableStateOf("") }
+    var practicePackId by remember { mutableStateOf<String?>(null) }
+    var practiceState by remember { mutableStateOf(cn.com.qlutch.app.chat.course.CourseLogic.State(courseTitle = "", screen = cn.com.qlutch.app.chat.course.CourseLogic.Screen.OutlineGenerating)) }
     var answered by remember { mutableStateOf(false) }
     var betAmount by remember { mutableIntStateOf(50) }
     val main = remember { Handler(Looper.getMainLooper()) }
@@ -129,10 +134,12 @@ internal fun LiveHost(
 
     LaunchedEffect(room?.phase, musicOn) {
         val phase = room?.phase
-        if (!musicOn || phase == null || phase == "lobby" || phase == "results" || phase == "aborted") {
+        if (!musicOn || phase == null || phase == "results" || phase == "aborted") {
             LiveAudio.stop()
+        } else if (phase == "lobby") {
+            LiveAudio.playLoop(answering = false)
         } else {
-            LiveAudio.playLoop(answering = phase == "question" || phase == "reveal")
+            LiveAudio.playLoop(answering = true)
         }
     }
 
@@ -295,14 +302,69 @@ internal fun LiveHost(
                 scale = scale,
             )
         }
+        room?.let { liveRoom ->
+            if (practicePackId.isNullOrEmpty()) {
+                LiveRoomChrome(
+                    room = liveRoom,
+                    chatOpen = chatOpen,
+                    emojiOpen = emojiOpen,
+                    draft = chatDraft,
+                    onDraft = { chatDraft = it },
+                    onToggleChat = { chatOpen = !chatOpen; if (chatOpen) emojiOpen = false },
+                    onToggleEmoji = { emojiOpen = !emojiOpen; if (emojiOpen) chatOpen = false },
+                    onSendMessage = { text ->
+                        chatDraft = ""
+                        Thread {
+                            val call = LiveRemote.postMessage(accessToken, liveRoom.roomId, text)
+                            main.post {
+                                if (call.room != null) applyRoom(call.room) else toast(LiveRules.toastForCode(call.code, call.message))
+                            }
+                        }.start()
+                    },
+                    onSendReaction = { emoji ->
+                        Thread {
+                            val call = LiveRemote.postReaction(accessToken, liveRoom.roomId, emoji)
+                            main.post {
+                                if (call.room != null) applyRoom(call.room)
+                                // send failure must not interrupt answering
+                            }
+                        }.start()
+                    },
+                    onCloseChat = { chatOpen = false },
+                )
+            }
+        }
+        if (!practicePackId.isNullOrEmpty()) {
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { practicePackId = null },
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            ) {
+                cn.com.qlutch.app.chat.course.CourseFlow(
+                    state = practiceState,
+                    scale = scale,
+                    onChange = { practiceState = it },
+                    onClose = { practicePackId = null },
+                    accessToken = accessToken,
+                    packId = practicePackId.orEmpty(),
+                    nodeId = "",
+                    fromChatEntry = false,
+                    onDeleted = { practicePackId = null },
+                    onFinishedGoHome = { practicePackId = null },
+                )
+            }
+        }
         if (packPickOpen) {
             PackPickSheet(
                 packs = packItems,
                 selectedId = selectedPackId,
                 onSelect = { selectedPackId = it },
                 onStart = {
+                    val id = selectedPackId
                     packPickOpen = false
-                    toast("练习结束后请回到本大厅")
+                    if (!id.isNullOrBlank()) {
+                        practiceState = cn.com.qlutch.app.chat.course.CourseLogic.State(courseTitle = "", screen = cn.com.qlutch.app.chat.course.CourseLogic.Screen.OutlineGenerating)
+                        practicePackId = id
+                    }
                 },
                 onDismiss = { packPickOpen = false },
             )

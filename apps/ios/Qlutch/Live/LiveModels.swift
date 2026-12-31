@@ -78,6 +78,23 @@ struct LiveLeaveNotice: Equatable {
     var text: String
 }
 
+struct LiveChatMessage: Equatable {
+    var id: String
+    var userId: String
+    var name: String
+    var kind: String
+    var text: String
+    var atMs: Int64
+}
+
+struct LiveReaction: Equatable {
+    var id: String
+    var userId: String
+    var name: String
+    var emoji: String
+    var atMs: Int64
+}
+
 struct LiveRoom: Equatable {
     var roomId: String
     var code: String
@@ -103,6 +120,8 @@ struct LiveRoom: Equatable {
     var eventSeq: Int64
     var revealAnswer: Int?
     var abortMessage: String
+    var messages: [LiveChatMessage] = []
+    var reactions: [LiveReaction] = []
 }
 
 struct LiveCall {
@@ -192,7 +211,9 @@ enum LiveJSON {
             viewerUserId: o["viewer_user_id"] as? String ?? "",
             eventSeq: int64(o["event_seq"]),
             revealAnswer: o["reveal_answer"] as? Int,
-            abortMessage: o["abort_message"] as? String ?? ""
+            abortMessage: o["abort_message"] as? String ?? "",
+            messages: ((o["messages"] as? [[String: Any]]) ?? []).map { m in LiveChatMessage(id: m["id"] as? String ?? "", userId: m["user_id"] as? String ?? "", name: m["name"] as? String ?? "", kind: m["kind"] as? String ?? "", text: m["text"] as? String ?? "", atMs: int64(m["at_ms"])) },
+            reactions: ((o["reactions"] as? [[String: Any]]) ?? []).map { m in LiveReaction(id: m["id"] as? String ?? "", userId: m["user_id"] as? String ?? "", name: m["name"] as? String ?? "", emoji: m["emoji"] as? String ?? "", atMs: int64(m["at_ms"])) }
         )
     }
 

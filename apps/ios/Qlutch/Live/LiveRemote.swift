@@ -41,6 +41,14 @@ enum LiveRemote {
         await request("POST", "/v1/live/rooms/" + roomId + "/bet", token: accessToken, body: ["amount": amount, "predict_correct": predictCorrect])
     }
 
+    static func postMessage(accessToken: String, roomId: String, text: String) async -> LiveCall {
+        await request("POST", "/v1/live/rooms/" + roomId + "/messages", token: accessToken, body: ["text": text])
+    }
+
+    static func postReaction(accessToken: String, roomId: String, emoji: String) async -> LiveCall {
+        await request("POST", "/v1/live/rooms/" + roomId + "/reactions", token: accessToken, body: ["emoji": emoji])
+    }
+
     static func leave(accessToken: String, roomId: String) async -> LiveCall {
         await request("POST", "/v1/live/rooms/" + roomId + "/leave", token: accessToken, body: [:])
     }

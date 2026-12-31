@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.com.qlutch.app.shell.QrCard
 import cn.com.qlutch.app.ui.FacetedProgressRing
 import cn.com.qlutch.app.ui.PublicQuestionCardBody
 import cn.com.qlutch.app.ui.PublicQuestionOptionUi
@@ -107,7 +108,15 @@ internal fun LiveLobbyScreen(
             Text("游戏代码", color = Muted, fontSize = 12.sp)
             Text(room.code, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text(room.inviteUrl, color = Muted, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(room.inviteUrl, color = Muted, fontSize = 11.sp)
+                }
+                val qrPayload = room.inviteUrl.ifBlank { room.code }
+                if (qrPayload.isNotBlank()) {
+                    QrCard(qrPayload, scale)
+                }
+            }
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

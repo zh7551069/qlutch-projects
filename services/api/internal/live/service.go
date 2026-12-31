@@ -15,9 +15,14 @@ type PackGate interface {
 	LiveOwnedPackMeta(ctx context.Context, userID, packID string) (title string, total int, err error)
 }
 
+type XPSettler interface {
+	AwardLiveRaceXP(ctx context.Context, userID string, amount int, roomID string) error
+}
+
 type Options struct {
 	Identity   *identity.Service
 	Packs      PackGate
+	XP         XPSettler
 	Now        func() time.Time
 	MaxPlayers int
 }
@@ -32,6 +37,7 @@ type Service struct {
 	mu         sync.Mutex
 	identity   *identity.Service
 	know       PackGate
+	xp         XPSettler
 	now        func() time.Time
 	rooms      map[string]*room
 	byCode     map[string]string
@@ -49,7 +55,7 @@ func New(opts Options) (*Service, error) {
 	if max <= 0 {
 		max = 8
 	}
-	return &Service{identity: opts.Identity, know: opts.Packs, now: now, rooms: map[string]*room{}, byCode: map[string]string{}, hub: NewHub(), maxPlayers: max, totals: map[string]int{}}, nil
+	return &Service{identity: opts.Identity, know: opts.Packs, xp: opts.XP, now: now, rooms: map[string]*room{}, byCode: map[string]string{}, hub: NewHub(), maxPlayers: max, totals: map[string]int{}}, nil
 }
 
 func (s *Service) Hub() *Hub { return s.hub }
@@ -132,6 +138,7 @@ func (s *Service) Join(ctx context.Context, token string, raw []byte) Result {
 		}
 		now := s.now()
 		r.players[account.UserID] = &Player{UserID: account.UserID, Name: displayName(account), Online: true, JoinedAt: now.UnixMilli()}
+		r.messages = append(r.messages, ChatMessage{ID: newID("m_"), UserID: account.UserID, Name: displayName(account), Kind: "system", Text: displayName(account) + " 加入了游戏", AtMS: now.UnixMilli()})
 		r.joinOrder = append(r.joinOrder, account.UserID)
 	} else {
 		r.players[account.UserID].Online = true

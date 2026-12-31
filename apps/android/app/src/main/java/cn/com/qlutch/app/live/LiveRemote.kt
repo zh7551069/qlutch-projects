@@ -51,6 +51,12 @@ internal object LiveRemote {
         return post("/v1/live/rooms/$roomId/bet", accessToken, body.toString(), UUID.randomUUID().toString())
     }
 
+    fun postMessage(accessToken: String, roomId: String, text: String): LiveCall =
+        post("/v1/live/rooms/$roomId/messages", accessToken, JSONObject().put("text", text).toString(), "live-msg-$roomId-${System.nanoTime()}")
+
+    fun postReaction(accessToken: String, roomId: String, emoji: String): LiveCall =
+        post("/v1/live/rooms/$roomId/reactions", accessToken, JSONObject().put("emoji", emoji).toString(), "live-rx-$roomId-${System.nanoTime()}")
+
     fun leave(accessToken: String, roomId: String): LiveCall =
         post("/v1/live/rooms/$roomId/leave", accessToken, "{}", UUID.randomUUID().toString())
 
