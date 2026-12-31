@@ -62,7 +62,11 @@ struct LiveHostView: View {
         .onAppear {
             joining = (mode == .join)
             joinCode = initialCode
-            if mode == .host { Task { await createRoom() } }
+            if mode == .host {
+                Task { await createRoom() }
+            } else if mode == .join, !initialCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Task { await joinRoom(closeOnFail: true) }
+            }
         }
         .onDisappear {
             running.value = false
@@ -92,7 +96,7 @@ struct LiveHostView: View {
             switch room.phase {
             case "lobby": lobbyPane(room)
             case "question", "reveal": questionPane(room)
-            case "leaderboard": listPane(title: "排行榜", rows: room.leaderboard.map { "#\($0.rank) \($0.name)  \($0.raceXp) XP" }, waiting: room.viewerAcked) {
+            case "leaderboard": listPane(title: "排行榜", rows: room.leaderboard.map { "#\($0.rank) \($0.name)  \($0.raceXp) XP" }, waiting: !room.canAdvance) {
                 Task { await apply(await LiveRemote.advance(accessToken: accessToken, roomId: room.roomId)) }
             }
             case "power_up": powerPane(room)
@@ -205,6 +209,7 @@ struct LiveHostView: View {
                 Button("分享") { ShareFlowCenter.shared.openInvite() }
                 Text("\(selfPlayer?.raceXp ?? 0) XP").foregroundStyle(accent).fontWeight(.bold)
             }
+            LiveQuestionTimerBar(room: room, accent: accent)
             if let q {
                 let order: [Int] = {
                     if room.shuffleSeed != 0 {
@@ -244,14 +249,12 @@ struct LiveHostView: View {
                 let elapsed = selfPlayer?.questionTimeMs ?? 0
                 Text(String(format: "用时 %.1fs · 本题 +%d XP", Double(elapsed)/1000.0, room.questionXp))
                     .foregroundStyle(.secondary).font(.footnote)
-                if room.viewerAcked {
-                    Text("已确认，等待其他玩家…").foregroundStyle(.secondary)
-                } else {
+                if room.canAdvance {
                     Button("下一步") { Task { await apply(await LiveRemote.advance(accessToken: accessToken, roomId: room.roomId)) } }
                         .buttonStyle(LivePrimaryStyle())
                 }
             } else if answered {
-                Text("已提交，等待其他人…").foregroundStyle(.secondary)
+                Text("已提交").foregroundStyle(.secondary)
             }
             Spacer()
         }
@@ -326,9 +329,7 @@ private func abortedPane(_ message: String) -> some View {
             Text(title).font(.title2.bold())
             ForEach(rows, id: \.self) { Text($0).padding().frame(maxWidth: .infinity, alignment: .leading).background(Color.white, in: RoundedRectangle(cornerRadius: 12)) }
             Spacer()
-            if waiting {
-                Text("已确认，等待其他玩家…").foregroundStyle(.secondary).frame(maxWidth: .infinity)
-            } else {
+            if !waiting {
                 Button("下一步", action: onNext).buttonStyle(LivePrimaryStyle())
             }
         }.padding(16)
@@ -368,10 +369,12 @@ private func abortedPane(_ message: String) -> some View {
         }
     }
 
-    private func joinRoom() async {
+    private func joinRoom(closeOnFail: Bool = false) async {
         let call = await LiveRemote.join(accessToken: accessToken, code: joinCode)
         if call.room == nil {
-            fail(call); return
+            fail(call)
+            if closeOnFail { onClose() }
+            return
         }
         joining = false
         await apply(call)
@@ -478,5 +481,44 @@ private struct ResultsFilterView: View {
                 Button("离开", action: onClose).frame(maxWidth: .infinity).foregroundStyle(.secondary)
             }.padding(16)
         }
+    }
+}
+
+
+private struct LiveQuestionTimerBar: View {
+    let room: LiveRoom
+    let accent: Color
+    @State private var nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+
+    var body: some View {
+        let remain = LiveRules.remainingMs(deadlineMs: room.deadlineMs, serverTimeMs: room.serverTimeMs, nowMs: nowMs)
+        let sec = Int((remain + 999) / 1000)
+        let clamped = min(30, max(0, sec))
+        return VStack(alignment: .leading, spacing: 4) {
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color(white: 0.93)).frame(height: 10)
+                Capsule().fill(accent).frame(width: UIScreen.main.bounds.width * CGFloat(clamped) / 30.0 * 0.85, height: 10)
+                ForEach(room.answerMarkers, id: \.userId) { marker in
+                    let frac = CGFloat(min(30000, max(0, marker.timeMs))) / 30000.0
+                    HStack(spacing: 0) {
+                        Spacer().frame(width: max(0, UIScreen.main.bounds.width * 0.85 * frac - 7))
+                        Circle().fill(accent).frame(width: 14, height: 14)
+                            .overlay(Text(String(marker.name.prefix(1))).font(.system(size: 8)).foregroundStyle(.white))
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .frame(height: 14)
+            HStack {
+                Text("\(clamped)s").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+            }
+        }
+        .onAppear { tick() }
+    }
+
+    private func tick() {
+        nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { tick() }
     }
 }

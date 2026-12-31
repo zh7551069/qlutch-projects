@@ -10,6 +10,7 @@ internal object LiveRules {
     const val NETWORK = "网络异常、请重试"
 
     fun toastForCode(code: String, fallback: String = NETWORK): String = when (code) {
+        "LIVE_TOPIC_GEN_FAILED" -> "题目生成失败，请重试"
         "LIVE_NO_PACK" -> NO_PACK
         "LIVE_BAD_CODE" -> BAD_CODE
         "LIVE_ROOM_FULL" -> ROOM_FULL

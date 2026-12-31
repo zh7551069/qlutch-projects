@@ -10,6 +10,7 @@ enum LiveRules {
 
     static func toastForCode(_ code: String, fallback: String = network) -> String {
         switch code {
+        case "LIVE_TOPIC_GEN_FAILED": return "题目生成失败，请重试"
         case "LIVE_NO_PACK": return noPack
         case "LIVE_BAD_CODE": return badCode
         case "LIVE_ROOM_FULL": return roomFull

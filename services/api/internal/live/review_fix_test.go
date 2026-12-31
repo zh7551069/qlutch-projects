@@ -45,31 +45,85 @@ func TestLoadQuestionsAnyTopic(t *testing.T) {
 	}
 }
 
-func TestPerPlayerAdvanceOnReveal(t *testing.T) {
+
+func TestPerPlayerAdvanceContinuesOnlyThatViewer(t *testing.T) {
 	svc, _ := New(Options{Packs: fakePacks{}, Now: time.Now})
 	svc.mu.Lock()
 	defer svc.mu.Unlock()
 	r := &room{
 		id: "r1", code: "ABCDEF", phase: PhaseReveal, host: "h1",
 		players: map[string]*Player{
-			"h1": {UserID: "h1", Online: true, IsHost: true},
-			"u2": {UserID: "u2", Online: true},
+			"h1": {UserID: "h1", Online: true, IsHost: true, Name: "H"},
+			"u2": {UserID: "u2", Online: true, Name: "U"},
 		},
 		joinOrder: []string{"h1", "u2"},
-		questions: []Question{{Stem: "q1", Options: []string{"a", "b", "c", "d"}, Answer: 0}},
+		questions: []Question{{Stem: "q1", Options: []string{"a", "b", "c", "d"}, Answer: 0}, {Stem: "q2", Options: []string{"a", "b", "c", "d"}, Answer: 1}},
 		qIndex: 0, qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
-		phaseAck: map[string]bool{},
+		interstitialStep: map[string]int{},
+		answers: map[string]int{}, answerAt: map[string]time.Time{},
+		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{},
 	}
 	svc.rooms[r.id] = r
-	r.phaseAck["h1"] = true
-	if svc.allPhaseAckedLocked(r) {
-		t.Fatal("one ack should not advance room")
+	// h1 taps next on reveal -> personal leaderboard immediately
+	r.interstitialStep["h1"] = 1
+	v1 := svc.viewLocked(r, "h1")
+	v2 := svc.viewLocked(r, "u2")
+	if v1.Phase != PhaseLeaderboard {
+		t.Fatalf("h1 want leaderboard got %s", v1.Phase)
 	}
-	r.phaseAck["u2"] = true
-	if !svc.allPhaseAckedLocked(r) {
-		t.Fatal("all ack")
+	if v2.Phase != PhaseReveal {
+		t.Fatalf("u2 must stay reveal got %s", v2.Phase)
+	}
+	if !v1.CanAdvance || !v2.CanAdvance {
+		t.Fatal("both should still be able to advance their own interstitial")
+	}
+	// h1 taps next on leaderboard -> past interstitial; room not advanced yet
+	r.interstitialStep["h1"] = 2
+	v1 = svc.viewLocked(r, "h1")
+	v2 = svc.viewLocked(r, "u2")
+	if v2.Phase != PhaseReveal {
+		t.Fatalf("u2 still reveal got %s", v2.Phase)
+	}
+	if v1.CanAdvance {
+		t.Fatal("h1 already continued must not show next/waiting")
+	}
+	if r.phase != PhaseReveal {
+		t.Fatal("shared phase must stay reveal until all done")
+	}
+	// u2 catches up
+	r.interstitialStep["u2"] = 2
+	if !svc.allInterstitialDoneLocked(r) {
+		t.Fatal("all done")
+	}
+	svc.finishInterstitialLocked(r)
+	if r.phase == PhaseReveal {
+		t.Fatal("shared should leave reveal")
 	}
 }
+
+func TestAnswerMarkersDuringQuestion(t *testing.T) {
+	svc, _ := New(Options{Packs: fakePacks{}, Now: func() time.Time { return time.Unix(1000, 0) }})
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+	start := time.Unix(1000, 0)
+	r := &room{
+		id: "r1", phase: PhaseQuestion, host: "h1",
+		players: map[string]*Player{"h1": {UserID: "h1", Online: true, Name: "H"}, "u2": {UserID: "u2", Online: true, Name: "U"}},
+		joinOrder: []string{"h1", "u2"},
+		questions: []Question{{Stem: "q", Options: []string{"a", "b", "c", "d"}, Answer: 1}},
+		qIndex: 0, questionStarted: start, deadline: start.Add(30 * time.Second),
+		answers: map[string]int{"h1": 2}, answerAt: map[string]time.Time{"h1": start.Add(3 * time.Second)},
+		qXP: map[int]map[string]int{}, activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{},
+	}
+	v := svc.viewLocked(r, "u2")
+	if len(v.AnswerMarkers) != 1 || v.AnswerMarkers[0].UserID != "h1" || v.AnswerMarkers[0].TimeMs != 3000 {
+		t.Fatalf("markers %#v", v.AnswerMarkers)
+	}
+	if v.Players[0].Choice != nil {
+		t.Fatal("must not reveal choice during question")
+	}
+}
+
 
 func TestMovingTargetShuffleSeedOnVictim(t *testing.T) {
 	svc, _ := New(Options{Packs: fakePacks{}, Now: time.Now})

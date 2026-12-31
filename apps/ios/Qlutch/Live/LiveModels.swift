@@ -56,6 +56,13 @@ struct LiveProgress: Equatable {
     var showRemaining: Bool
 }
 
+struct LiveAnswerMarker: Equatable {
+    var userId: String
+    var name: String
+    var avatar: String = ""
+    var timeMs: Int64
+}
+
 struct LiveAnswerReview: Equatable {
     var index: Int
     var stem: String
@@ -119,7 +126,8 @@ struct LiveRoom: Equatable {
     var greyedOptions: [Int]
     var shuffleSeed: Int64
     var questionXp: Int = 0
-    var viewerAcked: Bool = false
+    var canAdvance: Bool = false
+    var answerMarkers: [LiveAnswerMarker] = []
     var viewerUserId: String
     var eventSeq: Int64
     var revealAnswer: Int?
@@ -214,7 +222,8 @@ enum LiveJSON {
             greyedOptions: o["greyed_options"] as? [Int] ?? [],
             shuffleSeed: int64(o["shuffle_seed"]),
             questionXp: o["question_xp"] as? Int ?? 0,
-            viewerAcked: o["viewer_acked"] as? Bool ?? false,
+            canAdvance: o["can_advance"] as? Bool ?? false,
+            answerMarkers: Self.parseAnswerMarkers(o["answer_markers"] as? [[String: Any]]),
             viewerUserId: o["viewer_user_id"] as? String ?? "",
             eventSeq: int64(o["event_seq"]),
             revealAnswer: o["reveal_answer"] as? Int,
@@ -240,6 +249,18 @@ enum LiveJSON {
             LiveLeaderRow(rank: $0["rank"] as? Int ?? 0, userId: $0["user_id"] as? String ?? "", name: $0["name"] as? String ?? "", raceXp: $0["race_xp"] as? Int ?? 0)
         }
         return LiveResults(rows: rows, yourAnswers: answers, correctCount: o["correct_count"] as? Int ?? 0, wrongCount: o["wrong_count"] as? Int ?? 0)
+    }
+
+    private static func parseAnswerMarkers(_ rows: [[String: Any]]?) -> [LiveAnswerMarker] {
+        guard let rows else { return [] }
+        return rows.map {
+            LiveAnswerMarker(
+                userId: $0["user_id"] as? String ?? "",
+                name: $0["name"] as? String ?? "",
+                avatar: $0["avatar"] as? String ?? "",
+                timeMs: int64($0["time_ms"])
+            )
+        }
     }
 
     private static func int64(_ v: Any?) -> Int64 {

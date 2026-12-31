@@ -47,6 +47,13 @@ internal data class LiveBet(
 
 internal data class LiveProgress(val percent: Int, val remaining: Int, val showRemaining: Boolean)
 
+internal data class LiveAnswerMarker(
+    val userId: String,
+    val name: String,
+    val avatar: String = "",
+    val timeMs: Long,
+)
+
 internal data class LiveAnswerReview(
     val index: Int,
     val stem: String,
@@ -93,7 +100,8 @@ internal data class LiveRoom(
     val greyedOptions: List<Int>,
     val shuffleSeed: Long,
     val questionXp: Int = 0,
-    val viewerAcked: Boolean = false,
+    val canAdvance: Boolean = false,
+    val answerMarkers: List<LiveAnswerMarker> = emptyList(),
     val viewerUserId: String = "",
     val eventSeq: Long,
     val revealAnswer: Int?,
@@ -170,7 +178,8 @@ private fun roomFromJson(o: JSONObject): LiveRoom {
         greyedOptions = o.optJSONArray("greyed_options").toInts(),
         shuffleSeed = o.optLong("shuffle_seed"),
         questionXp = o.optInt("question_xp"),
-        viewerAcked = o.optBoolean("viewer_acked"),
+        canAdvance = o.optBoolean("can_advance"),
+        answerMarkers = parseAnswerMarkers(o.optJSONArray("answer_markers")),
         viewerUserId = o.optString("viewer_user_id"),
         eventSeq = o.optLong("event_seq"),
         revealAnswer = if (o.has("reveal_answer") && !o.isNull("reveal_answer")) o.optInt("reveal_answer") else null,
@@ -273,4 +282,22 @@ private fun JSONArray?.toReactions(): List<LiveReaction> {
         val m = optJSONObject(i) ?: return@mapNotNull null
         LiveReaction(m.optString("id"), m.optString("user_id"), m.optString("name"), m.optString("emoji"), m.optLong("at_ms"))
     }
+}
+
+
+private fun parseAnswerMarkers(arr: org.json.JSONArray?): List<LiveAnswerMarker> {
+    if (arr == null) return emptyList()
+    val out = ArrayList<LiveAnswerMarker>()
+    for (i in 0 until arr.length()) {
+        val a = arr.optJSONObject(i) ?: continue
+        out.add(
+            LiveAnswerMarker(
+                userId = a.optString("user_id"),
+                name = a.optString("name"),
+                avatar = a.optString("avatar"),
+                timeMs = a.optLong("time_ms"),
+            ),
+        )
+    }
+    return out
 }

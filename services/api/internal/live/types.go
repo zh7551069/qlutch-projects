@@ -119,6 +119,13 @@ type LeaveNotice struct {
 	Text string "json:\"text\""
 }
 
+type AnswerMarker struct {
+	UserID string "json:\"user_id\""
+	Name   string "json:\"name\""
+	Avatar string "json:\"avatar,omitempty\""
+	TimeMs  int64  "json:\"time_ms\""
+}
+
 type RoomView struct {
 	RoomID        string          "json:\"room_id\""
 	Code          string          "json:\"code\""
@@ -139,10 +146,11 @@ type RoomView struct {
 	ServerTimeMS  int64           "json:\"server_time_ms\""
 	InviteURL     string          "json:\"invite_url,omitempty\""
 	GreyedOptions []int           "json:\"greyed_options,omitempty\""
+	AnswerMarkers []AnswerMarker           "json:\"answer_markers,omitempty\""
 	ShuffleSeed   int64           "json:\"shuffle_seed,omitempty\""
 	ViewerUserID  string          "json:\"viewer_user_id,omitempty\""
 	QuestionXP    int             "json:\"question_xp,omitempty\""
-	ViewerAcked   bool            "json:\"viewer_acked,omitempty\""
+	CanAdvance   bool            "json:\"can_advance,omitempty\""
 	EventSeq      int64           "json:\"event_seq\""
 	RevealAnswer  *int            "json:\"reveal_answer,omitempty\""
 	AbortMessage  string          "json:\"abort_message,omitempty\""
@@ -196,7 +204,7 @@ type room struct {
 	reviews        map[string][]AnswerReview
 	messages       []ChatMessage
 	reactions      []ReactionEvent
-	phaseAck       map[string]bool
+	interstitialStep map[string]int
 }
 
 type Event struct {

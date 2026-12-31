@@ -201,8 +201,9 @@ internal fun LiveQuestionScreen(
             Box(Modifier.fillMaxWidth().height(10.dp).align(Alignment.CenterStart).clip(RoundedCornerShape(5.dp)).background(Soft)) {
                 Box(Modifier.fillMaxWidth(sec / 30f).height(10.dp).background(Accent))
             }
-            room.players.filter { it.choice != null && it.questionTimeMs > 0L }.forEach { p ->
-                val frac = (p.questionTimeMs.coerceIn(0L, 30000L) / 30000f)
+            val markers = if (room.answerMarkers.isNotEmpty()) room.answerMarkers else emptyList()
+            markers.forEach { p ->
+                val frac = (p.timeMs.coerceIn(0L, 30000L) / 30000f)
                 Box(
                     Modifier.align(Alignment.CenterStart).fillMaxWidth(frac),
                     contentAlignment = Alignment.CenterEnd,
@@ -257,14 +258,12 @@ internal fun LiveQuestionScreen(
             val elapsed = self?.questionTimeMs ?: 0L
             Text("用时 " + String.format("%.1f", elapsed / 1000.0) + "s · 本题 +" + room.questionXp + " XP", color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
-            if (room.viewerAcked) {
-                Text("已确认，等待其他玩家…", color = Muted)
-            } else {
+            if (room.canAdvance) {
                 LivePrimaryButton("下一步", onClick = onNext)
             }
         } else if (answered) {
             Spacer(Modifier.height(16.dp))
-            Text("已提交，等待其他人…", color = Muted)
+            Text("已提交", color = Muted)
         }
     }
 }
@@ -284,9 +283,7 @@ internal fun LiveLeaderboardScreen(room: LiveRoom, scale: Float, onNext: () -> U
             }
         }
         Spacer(Modifier.weight(1f))
-        if (room.viewerAcked) {
-            Text("已确认，等待其他玩家…", color = Muted, modifier = Modifier.fillMaxWidth().padding(12.dp), textAlign = TextAlign.Center)
-        } else {
+        if (room.canAdvance) {
             LivePrimaryButton("下一步", onClick = onNext)
         }
     }

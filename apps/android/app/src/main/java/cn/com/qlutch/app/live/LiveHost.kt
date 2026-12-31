@@ -105,7 +105,17 @@ internal fun LiveHost(
         else toast(LiveRules.toastForCode(call.code, call.message))
     }
 
-    LaunchedEffect(accessToken, mode) {
+    fun applyJoined(callRoom: LiveRoom) {
+        joining = false
+        selfId = callRoom.viewerUserId.ifBlank {
+            callRoom.players.lastOrNull { !it.isHost }?.userId
+                ?: callRoom.players.firstOrNull()?.userId.orEmpty()
+        }
+        applyRoom(callRoom)
+        LiveRemote.openEvents(accessToken, callRoom.roomId, { r -> main.post { applyRoom(r) } }, running)
+    }
+
+    LaunchedEffect(accessToken, mode, initialCode) {
         if (mode == LiveEntryMode.Host) {
             val call = withContext(Dispatchers.IO) { LiveRemote.create(accessToken) }
             if (call.room == null) {
@@ -118,6 +128,16 @@ internal fun LiveHost(
             withContext(Dispatchers.IO) {
                 LiveRemote.openEvents(accessToken, call.room.roomId, { r -> main.post { applyRoom(r) } }, running)
             }
+        } else if (mode == LiveEntryMode.Join && initialCode.isNotBlank()) {
+            joinCode = initialCode
+            val call = withContext(Dispatchers.IO) { LiveRemote.join(accessToken, initialCode) }
+            if (call.room == null) {
+                fail(call)
+                // Already started / bad code: leave join flow after toast
+                onClose()
+                return@LaunchedEffect
+            }
+            applyJoined(call.room)
         }
     }
 
@@ -153,17 +173,7 @@ internal fun LiveHost(
                     Thread {
                         val call = LiveRemote.join(accessToken, joinCode)
                         main.post {
-                            if (call.room == null) {
-                                fail(call)
-                            } else {
-                                joining = false
-                                selfId = call.room.viewerUserId.ifBlank {
-                                    call.room.players.lastOrNull { !it.isHost }?.userId
-                                        ?: call.room.players.firstOrNull()?.userId.orEmpty()
-                                }
-                                applyRoom(call.room)
-                                LiveRemote.openEvents(accessToken, call.room.roomId, { r -> main.post { applyRoom(r) } }, running)
-                            }
+                            if (call.room == null) fail(call) else applyJoined(call.room)
                         }
                     }.start()
                 },

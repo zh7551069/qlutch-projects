@@ -14,6 +14,7 @@ struct RootView: View {
     @State private var purpose = FlowLogic.purposeRegister
     @State private var accessToken = ""
     @State private var pendingPack: String? = nil
+    @State private var pendingLiveJoin: String? = nil
     @State private var showAiChat = false
     @State private var aiChatSessionId = ""
     @State private var openedCoursePackId: String? = nil
@@ -48,6 +49,13 @@ struct RootView: View {
         }
         .onOpenURL { url in
             if let code = PackLink.parseLiveJoin(url) {
+                if phase == "home", !accessToken.isEmpty {
+                    racingMode = .join
+                    racingInitialCode = code
+                    racingOpen = true
+                } else {
+                    pendingLiveJoin = code
+                }
                 NotificationCenter.default.post(name: Notification.Name("qlutchLiveJoin"), object: code)
             } else if let id = PackLink.parse(url) {
                 pendingPack = id
@@ -58,9 +66,17 @@ struct RootView: View {
             }
         }
         .onChange(of: phase) { _, next in
-            if next == "home", let pendingPack, !accessToken.isEmpty {
-                packId = pendingPack
-                self.pendingPack = nil
+            if next == "home", !accessToken.isEmpty {
+                if let pendingPack {
+                    packId = pendingPack
+                    self.pendingPack = nil
+                }
+                if let code = pendingLiveJoin, !code.isEmpty {
+                    racingMode = .join
+                    racingInitialCode = code
+                    racingOpen = true
+                    pendingLiveJoin = nil
+                }
             }
         }
         // 会话被清空（退出登录 / refresh 被服务端拒绝）→ 回登录页。
@@ -581,7 +597,14 @@ struct RootView: View {
                 .zIndex(11)
             }
         }
-                .fullScreenCover(isPresented: $racingOpen) {
+                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("qlutchLiveJoin"))) { note in
+            if let code = note.object as? String, !code.isEmpty {
+                racingMode = .join
+                racingInitialCode = code
+                racingOpen = true
+            }
+        }
+        .fullScreenCover(isPresented: $racingOpen) {
             LiveHostView(accessToken: accessToken, mode: racingMode, initialCode: racingInitialCode, onClose: { racingOpen = false; racingInitialCode = "" })
         }
 .onChange(of: tab) { _, next in

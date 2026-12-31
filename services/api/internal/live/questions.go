@@ -28,7 +28,7 @@ func (s *Service) loadQuestions(ctx context.Context, userID string, cfg RoomConf
 	}
 	if err != nil {
 		msg := err.Error()
-		if msg == "LIVE_NO_PACK" || msg == "LIVE_NO_CARDS" {
+		if msg == "LIVE_NO_PACK" || msg == "LIVE_NO_CARDS" || msg == "LIVE_TOPIC_GEN_FAILED" {
 			return nil, codeErr(msg)
 		}
 		return nil, codeErr("INTERNAL")

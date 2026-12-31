@@ -114,7 +114,7 @@ func (s *Service) enterQuestionLocked(r *room) {
 	r.betSelected = map[string]Bet{}
 	r.activePower = map[string]PowerUpKind{}
 	r.powerTarget = map[string]string{}
-	r.phaseAck = map[string]bool{}
+	r.interstitialStep = map[string]int{}
 }
 
 func (s *Service) allAnsweredOrTimedOutLocked(r *room, now time.Time) bool {
@@ -178,6 +178,7 @@ func (s *Service) revealLocked(r *room) {
 	_ = now
 	r.phase = PhaseReveal
 	r.deadline = time.Time{}
+	r.interstitialStep = map[string]int{}
 }
 
 func (s *Service) settleBetsForQuestionLocked(r *room) {
@@ -212,7 +213,7 @@ func (s *Service) afterRevealLocked(r *room) {
 		return
 	}
 	r.phase = PhaseLeaderboard
-	r.phaseAck = map[string]bool{}
+	r.interstitialStep = map[string]int{}
 }
 
 func (s *Service) afterLeaderboardLocked(r *room) {

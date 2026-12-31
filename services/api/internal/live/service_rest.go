@@ -185,27 +185,40 @@ func (s *Service) Advance(ctx context.Context, token, roomID string) Result {
 		return Result{Err: codeErr("NOT_FOUND")}
 	}
 	now := s.now()
+	uid := account.UserID
 	switch r.phase {
 	case PhaseQuestion:
 		if now.After(r.deadline) || s.allAnsweredOrTimedOutLocked(r, now) {
 			s.revealLocked(r)
-			r.phaseAck = map[string]bool{}
+			r.interstitialStep = map[string]int{}
 		}
 	case PhaseReveal:
-		if r.phaseAck == nil {
-			r.phaseAck = map[string]bool{}
+		if r.interstitialStep == nil {
+			r.interstitialStep = map[string]int{}
 		}
-		r.phaseAck[account.UserID] = true
-		if s.allPhaseAckedLocked(r) {
-			s.afterRevealLocked(r)
+		step := r.interstitialStep[uid]
+		last := len(r.questions) > 0 && r.qIndex >= len(r.questions)-1
+		if step == 0 {
+			if last {
+				r.interstitialStep[uid] = 2
+			} else {
+				r.interstitialStep[uid] = 1
+			}
+		} else if step == 1 {
+			r.interstitialStep[uid] = 2
+		}
+		// Already at step>=2: no-op for this viewer (do not move others).
+		if s.allInterstitialDoneLocked(r) {
+			s.finishInterstitialLocked(r)
 		}
 	case PhaseLeaderboard:
-		if r.phaseAck == nil {
-			r.phaseAck = map[string]bool{}
+		// Shared leaderboard phase is legacy; treat as personal continue into shared next.
+		if r.interstitialStep == nil {
+			r.interstitialStep = map[string]int{}
 		}
-		r.phaseAck[account.UserID] = true
-		if s.allPhaseAckedLocked(r) {
-			s.afterLeaderboardLocked(r)
+		r.interstitialStep[uid] = 2
+		if s.allInterstitialDoneLocked(r) {
+			s.finishInterstitialLocked(r)
 		}
 	case PhasePowerUp:
 		s.applyPowerDefaultsLocked(r)
@@ -239,7 +252,11 @@ func (s *Service) SelectPower(ctx context.Context, token, roomID string, raw []b
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r := s.rooms[roomID]
-	if r == nil || r.phase != PhasePowerUp {
+	if r == nil {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	eff := s.viewerEffectivePhase(r, account.UserID)
+	if r.phase != PhasePowerUp && !(r.phase == PhaseReveal && eff == PhasePowerUp) {
 		return Result{Err: codeErr("CONFLICT")}
 	}
 	r.powerSelected[account.UserID] = body.Kind
@@ -265,7 +282,11 @@ func (s *Service) SelectBet(ctx context.Context, token, roomID string, raw []byt
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r := s.rooms[roomID]
-	if r == nil || r.phase != PhaseBet {
+	if r == nil {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	eff := s.viewerEffectivePhase(r, account.UserID)
+	if r.phase != PhaseBet && !(r.phase == PhaseReveal && eff == PhaseBet) {
 		return Result{Err: codeErr("CONFLICT")}
 	}
 	target := s.betTargetLocked(r, account.UserID)
@@ -366,7 +387,7 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 	r.powerTarget = map[string]string{}
 	r.betSelected = map[string]Bet{}
 	r.powerSelected = map[string]PowerUpKind{}
-	r.phaseAck = map[string]bool{}
+	r.interstitialStep = map[string]int{}
 	s.enterQuestionLocked(r)
 	r.seq++
 	view := s.viewLocked(r, account.UserID)
@@ -375,19 +396,46 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 }
 
 
-func (s *Service) allPhaseAckedLocked(r *room) bool {
-	if r.phaseAck == nil {
+func (s *Service) allInterstitialDoneLocked(r *room) bool {
+	if r.interstitialStep == nil {
 		return false
 	}
 	for id, p := range r.players {
 		if !p.Online {
 			continue
 		}
-		if !r.phaseAck[id] {
+		if r.interstitialStep[id] < 2 {
 			return false
 		}
 	}
 	return true
+}
+
+func (s *Service) finishInterstitialLocked(r *room) {
+	r.interstitialStep = map[string]int{}
+	last := len(r.questions) > 0 && r.qIndex >= len(r.questions)-1
+	if last {
+		s.enterProgressLocked(r)
+		return
+	}
+	if betBeforeLast(r.qIndex, len(r.questions), r.cfg.SkipInterruptions) {
+		r.phase = PhaseBet
+		r.deadline = s.now().Add(15 * time.Second)
+		if r.betSelected == nil {
+			r.betSelected = map[string]Bet{}
+		}
+		return
+	}
+	if powerAfterReveal(r.qIndex, len(r.questions), r.cfg.SkipInterruptions) {
+		r.phase = PhasePowerUp
+		r.deadline = s.now().Add(18 * time.Second)
+		if r.powerSelected == nil {
+			r.powerSelected = map[string]PowerUpKind{}
+		}
+		return
+	}
+	r.qIndex++
+	s.enterQuestionLocked(r)
 }
 
 func (s *Service) ReturnToLobby(ctx context.Context, token, roomID string) Result {
@@ -420,7 +468,7 @@ func (s *Service) ReturnToLobby(ctx context.Context, token, roomID string) Resul
 	r.activePower = map[string]PowerUpKind{}
 	r.powerTarget = map[string]string{}
 	r.betSelected = map[string]Bet{}
-	r.phaseAck = map[string]bool{}
+	r.interstitialStep = map[string]int{}
 	r.correctCardIDs = map[string]struct{}{}
 	r.qXP = map[int]map[string]int{}
 	r.reviews = map[string][]AnswerReview{}
