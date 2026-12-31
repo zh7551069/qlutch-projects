@@ -333,40 +333,64 @@ func (s *Service) onlineOnQuestionLocked(r *room, qIdx int) []string {
 	return out
 }
 
-func (s *Service) questionReadyToRevealLocked(r *room, qIdx int, now time.Time) bool {
+func (s *Service) answeredQuestionLocked(r *room, qIdx int, uid string) bool {
+	s.ensureAnswerMaps(r, qIdx)
+	_, ok := r.answersByQ[qIdx][uid]
+	return ok
+}
+
+func (s *Service) allOnQuestionAnsweredLocked(r *room, qIdx int, onQ []string) bool {
+	if len(onQ) == 0 {
+		return false
+	}
+	for _, id := range onQ {
+		if !s.answeredQuestionLocked(r, qIdx, id) {
+			return false
+		}
+	}
+	return true
+}
+
+// maybeRevealQuestionLocked reveals players still answering qIdx.
+// If every online player currently on that question has answered, reveal all of them.
+// Otherwise reveal only a player whose own 30 seconds ended without an answer.
+// A later entrant who has not answered and still has time stays on the question.
+// Players already past this question are untouched. Result and leaderboard are not auto-advanced.
+func (s *Service) maybeRevealQuestionLocked(r *room, qIdx int) bool {
+	now := s.now()
 	onQ := s.onlineOnQuestionLocked(r, qIdx)
 	if len(onQ) == 0 {
 		return false
 	}
-	s.ensureAnswerMaps(r, qIdx)
-	allAnswered := true
-	anyTimedOut := false
-	for _, id := range onQ {
-		if _, ok := r.answersByQ[qIdx][id]; !ok {
-			allAnswered = false
-		}
-		vs := r.viewers[id]
-		if vs != nil && !vs.Deadline.IsZero() && now.After(vs.Deadline) {
-			anyTimedOut = true
-		}
-	}
-	return allAnswered || anyTimedOut
-}
-
-// maybeRevealQuestionLocked reveals every online player still on qIdx once that
-// question is finished for them (all current answerers answered, or 30s ended).
-// Players already past this question are untouched.
-func (s *Service) maybeRevealQuestionLocked(r *room, qIdx int) bool {
-	now := s.now()
-	if !s.questionReadyToRevealLocked(r, qIdx, now) {
-		return false
-	}
 	changed := false
-	for _, id := range s.onlineOnQuestionLocked(r, qIdx) {
+	revealOne := func(id string) {
 		before := s.viewerOf(r, id).Stage
 		s.revealForViewerLocked(r, id)
 		if s.viewerOf(r, id).Stage != before {
 			changed = true
+		}
+	}
+	if s.allOnQuestionAnsweredLocked(r, qIdx, onQ) {
+		for _, id := range onQ {
+			revealOne(id)
+		}
+		return changed
+	}
+	for _, id := range onQ {
+		if s.answeredQuestionLocked(r, qIdx, id) {
+			continue
+		}
+		vs := r.viewers[id]
+		if vs != nil && !vs.Deadline.IsZero() && now.After(vs.Deadline) {
+			revealOne(id)
+		}
+	}
+	// Timed-out players have left the question. If everyone still on it has answered,
+	// reveal those who were waiting for the others to finish or time out.
+	remain := s.onlineOnQuestionLocked(r, qIdx)
+	if s.allOnQuestionAnsweredLocked(r, qIdx, remain) {
+		for _, id := range remain {
+			revealOne(id)
 		}
 	}
 	return changed

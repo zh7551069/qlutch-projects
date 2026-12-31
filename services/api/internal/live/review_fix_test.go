@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 )
 
 func TestLoadQuestionsRejectsPlaceholderAndUsesPackCards(t *testing.T) {
@@ -310,65 +312,72 @@ func TestRevealWhenAllOnQuestionAnswered(t *testing.T) {
 }
 
 func TestStartRound2FromFirstResultsViewer(t *testing.T) {
-	svc, _ := New(Options{Packs: fakePacks{}, Now: time.Now})
+	ctx := context.Background()
+	ident, err := identity.New(identity.Options{
+		Sender:      identity.DiscardSender{},
+		CaptchaCode: func() (string, error) { return "7K3M", nil },
+		Code:        func() (string, error) { return "123456", nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, userID := loginXPTestUser(t, ident)
+	svc, err := New(Options{Identity: ident, Packs: fakePacks{}, Now: time.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
 	svc.mu.Lock()
-	defer svc.mu.Unlock()
 	r := &room{
-		id: "r1", code: "ABCDEF", phase: PhaseQuestion, host: "h1",
+		id: "r1", code: "ABCDEF", phase: PhaseQuestion, host: userID,
 		players: map[string]*Player{
-			"h1": {UserID: "h1", Online: true, IsHost: true, Name: "H", RaceXP: 40},
-			"u2": {UserID: "u2", Online: true, Name: "U", RaceXP: 10},
+			userID: {UserID: userID, Online: true, IsHost: true, Name: "H", RaceXP: 40},
+			"u2":   {UserID: "u2", Online: true, Name: "U", RaceXP: 10},
 		},
-		joinOrder: []string{"h1", "u2"},
+		joinOrder: []string{userID, "u2"},
 		questions: []Question{{Stem: "q", Options: []string{"a", "b", "c", "d"}, Answer: 0}},
-		cfg: RoomConfig{PackID: "p", PackTitle: "T", QuestionCount: 5, PackCardTotal: 40},
-		round: 1, raceXPSettled: false,
+		cfg:       RoomConfig{PackID: "p", PackTitle: "T", QuestionCount: 5, PackCardTotal: 40},
+		round:     1, raceXPSettled: false,
 		qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
 		answersByQ: map[int]map[string]int{}, answerAtByQ: map[int]map[string]time.Time{},
 		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{}, powerAtQ: map[string]int{},
 		xpSettledUsers: map[string]bool{},
 		viewers: map[string]*viewerRace{
-			"h1": {QIndex: 0, Stage: PhaseResults},
-			"u2": {QIndex: 0, Stage: PhaseLeaderboard},
+			userID: {QIndex: 0, Stage: PhaseResults},
+			"u2":   {QIndex: 0, Stage: PhaseLeaderboard},
 		},
 	}
 	svc.rooms[r.id] = r
 	svc.byCode[r.code] = r.id
-	svc.enterResultsForViewerLocked(r, "h1")
+	svc.enterResultsForViewerLocked(r, userID)
 	if r.phase == PhaseResults {
+		svc.mu.Unlock()
 		t.Fatal("room phase must stay non-results while u2 unfinished")
 	}
-	if r.viewers["h1"].Stage != PhaseResults {
-		t.Fatal("h1 on results")
+	if r.viewers[userID].Stage != PhaseResults {
+		svc.mu.Unlock()
+		t.Fatal("starter on personal results")
 	}
-	r.questions = []Question{
-		{Stem: "n1", Options: []string{"a", "b", "c", "d"}, Answer: 0},
-		{Stem: "n2", Options: []string{"a", "b", "c", "d"}, Answer: 1},
+	svc.mu.Unlock()
+
+	res := svc.StartRound2(ctx, token, r.id)
+	if res.Err != nil {
+		t.Fatalf("StartRound2 from personal results: %+v", res.Err)
 	}
-	r.round = r.currentRound() + 1
-	r.raceXPSettled = false
-	r.xpSettledUsers = map[string]bool{}
-	r.qXP = map[int]map[string]int{}
-	r.reviews = map[string][]AnswerReview{}
-	r.activePower = map[string]PowerUpKind{}
-	r.powerTarget = map[string]string{}
-	r.powerAtQ = map[string]int{}
-	for _, p := range r.players {
-		p.RaceXP = 0
-		p.Choice = nil
-		p.Correct = nil
-	}
-	svc.enterQuestionLocked(r)
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
 	if r.round != 2 {
 		t.Fatalf("round %d", r.round)
 	}
-	v1 := svc.viewLocked(r, "h1")
+	v1 := svc.viewLocked(r, userID)
 	v2 := svc.viewLocked(r, "u2")
 	if v1.Phase != PhaseQuestion || v2.Phase != PhaseQuestion {
 		t.Fatalf("both should be on new round question got %s %s", v1.Phase, v2.Phase)
 	}
 	if v1.QuestionIndex != 1 || v2.QuestionIndex != 1 {
 		t.Fatal("both on first question")
+	}
+	if r.players[userID].RaceXP != 0 || r.players["u2"].RaceXP != 0 {
+		t.Fatal("new round race XP reset")
 	}
 }
 
@@ -412,6 +421,55 @@ func TestMovingTargetSurvivesChooserReveal(t *testing.T) {
 	svc.revealForViewerLocked(r, "u2")
 	if _, ok := r.activePower["h1"]; ok {
 		t.Fatalf("should clear after target leaves question: %#v %#v", r.activePower, r.powerTarget)
+	}
+}
+
+func TestLaterEntrantNotRevealedByEarlierTimeout(t *testing.T) {
+	now := time.Unix(5000, 0)
+	svc, _ := New(Options{Packs: fakePacks{}, Now: func() time.Time { return now }})
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+	earlyStart := now.Add(-31 * time.Second)
+	lateStart := now.Add(-5 * time.Second)
+	r := &room{
+		id: "r1", phase: PhaseQuestion, host: "h1",
+		players: map[string]*Player{
+			"h1": {UserID: "h1", Online: true, IsHost: true, Name: "H"},
+			"u2": {UserID: "u2", Online: true, Name: "U"},
+		},
+		joinOrder: []string{"h1", "u2"},
+		questions: []Question{{Stem: "q", Options: []string{"a", "b", "c", "d"}, Answer: 1}},
+		qIndex: 0,
+		qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
+		answersByQ: map[int]map[string]int{0: {}},
+		answerAtByQ: map[int]map[string]time.Time{0: {}},
+		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{}, powerAtQ: map[string]int{},
+		viewers: map[string]*viewerRace{
+			"h1": {QIndex: 0, Stage: PhaseQuestion, QStarted: earlyStart, Deadline: earlyStart.Add(30 * time.Second)},
+			"u2": {QIndex: 0, Stage: PhaseQuestion, QStarted: lateStart, Deadline: lateStart.Add(30 * time.Second)},
+		},
+	}
+	if !now.After(r.viewers["h1"].Deadline) {
+		t.Fatal("earlier deadline should have passed")
+	}
+	if now.After(r.viewers["u2"].Deadline) {
+		t.Fatal("later player should still have time")
+	}
+	if !svc.maybeRevealQuestionLocked(r, 0) {
+		t.Fatal("timed-out unanswered player should be revealed")
+	}
+	if r.viewers["h1"].Stage != PhaseReveal {
+		t.Fatalf("earlier player want reveal got %s", r.viewers["h1"].Stage)
+	}
+	if r.viewers["u2"].Stage != PhaseQuestion {
+		t.Fatalf("later player must stay on question got %s", r.viewers["u2"].Stage)
+	}
+	if svc.viewLocked(r, "u2").RevealAnswer != nil {
+		t.Fatal("later player must not see the answer early")
+	}
+	rev := r.reviews["h1"]
+	if len(rev) == 0 || rev[len(rev)-1].Correct {
+		t.Fatal("timeout without answer is wrong")
 	}
 }
 
