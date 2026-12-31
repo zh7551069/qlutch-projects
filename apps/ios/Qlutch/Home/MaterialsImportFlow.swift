@@ -264,30 +264,33 @@ struct MaterialsImportFlow: View {
         GeometryReader { geo in
             let scale = PublicScale.of(geo.size.width)
             let sheetTop: CGFloat = settings ? 74 : (pickDeck ? 40 : (saveInto ? 496 : (stage == "paste" ? 140 : (stage == "step1" ? (photoMenu ? 417 : 506) : (photoMenu ? 417 : 278)))))
-            ScrollView {
-                VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
-                    if settings {
-                        settingsPane(scale)
-                    } else if pickDeck {
-                        pickDeckPane(scale)
-                    } else if saveInto {
-                        saveIntoPane(scale)
-                    } else if stage == "paste" {
-                        pastePane(scale)
-                    } else if stage == "step1" {
-                        stepPane(scale)
-                    } else {
-                        magicPane(scale)
-                    }
+            // 顶边固定在设计位置，白色弹层包住内容（四角圆角），下方露出遮罩——
+            // 不再从设计顶边拉伸到屏幕底造成大片空白（魔法导入、添加笔记等全部阶段一致）。
+            let sheetBody = VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
+                if settings {
+                    settingsPane(scale)
+                } else if pickDeck {
+                    pickDeckPane(scale)
+                } else if saveInto {
+                    saveIntoPane(scale)
+                } else if stage == "paste" {
+                    pastePane(scale)
+                } else if stage == "step1" {
+                    stepPane(scale)
+                } else {
+                    magicPane(scale)
                 }
-                .padding(.horizontal, bridgePx(16, scale))
-                .padding(.top, bridgePx(16, scale))
-                .padding(.bottom, bridgePx(24, scale))
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minHeight: max(0, geo.size.height - bridgePx(sheetTop, scale)), alignment: .top)
+            .padding(.horizontal, bridgePx(16, scale))
+            .padding(.top, bridgePx(16, scale))
+            .padding(.bottom, bridgePx(24, scale))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ViewThatFits(in: .vertical) {
+                sheetBody
+                ScrollView { sheetBody }
+            }
             .background(QlutchDarkTheme.surface(Color.white))
-            .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
+            .clipShape(RoundedRectangle(cornerRadius: bridgePx(28, scale)))
             .padding(.top, bridgePx(sheetTop, scale))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

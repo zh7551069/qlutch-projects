@@ -614,8 +614,24 @@ internal fun MaterialsLibraryPane(
                 else -> 40f
             }
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.BottomCenter) {
-                Column(
-                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || screen == "move" || importOpen) Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)).verticalScroll(rememberScrollState()),
+                if (importOpen) {
+                    // 导入弹框自带遮罩内定位与内容自适应容器，直接挂在遮罩 Box 上，不走下方共享滚动容器。
+                    LaunchedEffect(importOpen) {
+                        val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
+                        if (MaterialsLibraryRemote.ok(res.first)) decks = parseDecks(res.second)
+                    }
+                    MaterialsImportFlow(
+                        accessToken = accessToken,
+                        packId = packId,
+                        packTitle = packTitle,
+                        start = importStart,
+                        decks = decks,
+                        onNewSubdeck = { importOpen = false; subdeckReturn = true; screen = "subdeck" },
+                        onClose = { importOpen = false; ImportDraft.sources = emptyList(); ImportDraft.resumeSave = false; ImportDraft.targetId = ""; ImportDraft.targetTitle = "" },
+                        onSubmitted = { importOpen = false; reload() },
+                    )
+                } else Column(
+                    Modifier.fillMaxSize().padding(top = bridgeDp(sheetTop, scale)).then(if (screen == "delete" || screen == "move") Modifier else Modifier.clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
             if (screen == "edit") {
@@ -980,22 +996,6 @@ internal fun MaterialsLibraryPane(
                 }
             }
         }
-    }
-    if (importOpen) {
-        LaunchedEffect(importOpen) {
-            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
-            if (MaterialsLibraryRemote.ok(res.first)) decks = parseDecks(res.second)
-        }
-        MaterialsImportFlow(
-            accessToken = accessToken,
-            packId = packId,
-            packTitle = packTitle,
-            start = importStart,
-            decks = decks,
-            onNewSubdeck = { importOpen = false; subdeckReturn = true; screen = "subdeck" },
-            onClose = { importOpen = false; ImportDraft.sources = emptyList(); ImportDraft.resumeSave = false; ImportDraft.targetId = ""; ImportDraft.targetTitle = "" },
-            onSubmitted = { importOpen = false; reload() },
-        )
     }
                 }
             if (screen == "move") {

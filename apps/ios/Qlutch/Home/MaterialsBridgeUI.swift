@@ -37,6 +37,10 @@ struct BridgeCircleButton: View {
     var size: CGFloat = 42
     var elevated: Bool = true
     let action: () -> Void
+    // 关闭钮统一公共规格：外圆 Ø40 + 18 盒关闭线性图标（对齐 PublicSheet 圆钮）；
+    // 学习材料弹框家族所有场景共用本组件，一处修改全部生效。其余图标保持调用方尺寸。
+    private var circle: CGFloat { icon == "close" ? 40 : size }
+    private var mark: CGFloat { icon == "close" ? 18 : size * 0.42 }
     var body: some View {
         Button(action: action) {
             Group {
@@ -47,10 +51,10 @@ struct BridgeCircleButton: View {
                         .frame(width: 28 * scale, height: 28 * scale)
                 } else {
                     BridgeArt(name: icon)
-                        .frame(width: bridgePx(size * 0.42, scale), height: bridgePx(size * 0.42, scale))
+                        .frame(width: bridgePx(mark, scale), height: bridgePx(mark, scale))
                 }
             }
-            .frame(width: bridgePx(size, scale), height: bridgePx(size, scale))
+            .frame(width: bridgePx(circle, scale), height: bridgePx(circle, scale))
             .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(Circle())
             .shadow(color: elevated ? Color.black.opacity(0.06) : .clear, radius: elevated ? bridgePx(4, scale) : 0, y: elevated ? bridgePx(2, scale) : 0)

@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -334,7 +334,7 @@ internal fun MaterialsImportFlow(
         if (start == "pdf") pdf.launch("application/pdf")
     }
 
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     val scale = publicContentScale(maxWidth.value)
     val sheetTop = when {
         settings -> 74f
@@ -346,10 +346,17 @@ internal fun MaterialsImportFlow(
         photoMenu -> 417f
         else -> 278f
     }
-    val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-    Column(Modifier.fillMaxWidth().padding(top = bridgeDp(sheetTop, scale))) {
+    // 顶边固定在设计位置，白色弹层包住内容（四角圆角），下方露出遮罩——
+    // 不再从设计顶边拉伸到屏幕底造成大片空白（魔法导入、添加笔记等全部阶段一致）。
+    // 内容超过剩余高度时在弹层内滚动；输入框位置不变，键盘行为与原来一致。
     Column(
-        Modifier.fillMaxWidth().heightIn(min = (screenH - sheetTop * scale).dp).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+        Modifier
+            .fillMaxWidth()
+            .padding(top = bridgeDp(sheetTop, scale))
+            .clip(RoundedCornerShape(bridgeDp(28f, scale)))
+            .background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)
+            .padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale))
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
         when {
@@ -565,7 +572,6 @@ internal fun MaterialsImportFlow(
                 }
             }
         }
-    }
     }
     }
 
