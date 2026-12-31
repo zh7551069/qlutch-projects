@@ -185,6 +185,7 @@ type room struct {
 	seq            int64
 	created        time.Time
 	raceXPSettled  bool
+	round          int
 	aborted        bool
 	correctCardIDs map[string]struct{}
 	qXP            map[int]map[string]int

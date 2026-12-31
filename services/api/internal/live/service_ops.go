@@ -249,35 +249,6 @@ func (s *Service) enterProgressLocked(r *room) {
 	r.deadline = time.Time{}
 }
 
-func (s *Service) enterResultsLocked(r *room) {
-	var awards []struct {
-		userID string
-		amount int
-	}
-	if !r.raceXPSettled && !r.aborted {
-		for id, p := range r.players {
-			s.totals[id] += p.RaceXP
-			if p.RaceXP > 0 {
-				awards = append(awards, struct {
-					userID string
-					amount int
-				}{id, p.RaceXP})
-			}
-		}
-		r.raceXPSettled = true
-	}
-	r.phase = PhaseResults
-	if len(awards) > 0 && s.xp != nil {
-		roomID := r.id
-		xp := s.xp
-		go func() {
-			for _, a := range awards {
-				_ = xp.AwardLiveRaceXP(context.Background(), a.userID, a.amount, roomID)
-			}
-		}()
-	}
-}
-
 func (s *Service) leaderboardLocked(r *room) []LeaderRow {
 	rows := make([]LeaderRow, 0, len(r.players))
 	joinIndex := map[string]int{}

@@ -16,7 +16,7 @@ type PackGate interface {
 }
 
 type XPSettler interface {
-	AwardLiveRaceXP(ctx context.Context, userID string, amount int, roomID string) error
+	AwardLiveRaceXP(ctx context.Context, userID string, amount int, roomID string, round int) error
 }
 
 type Options struct {
@@ -44,6 +44,8 @@ type Service struct {
 	hub        *Hub
 	maxPlayers int
 	totals     map[string]int
+	xpWrites   sync.WaitGroup
+	xpCredits  map[string]*xpCredit
 }
 
 func New(opts Options) (*Service, error) {

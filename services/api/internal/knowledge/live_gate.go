@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/zh7551069/qlutch-projects/services/api/internal/identity"
 )
@@ -39,8 +40,12 @@ func (s *Service) LiveOwnedPackMeta(ctx context.Context, userID, packID string) 
 }
 
 // AwardLiveRaceXP credits durable wallet XP for a finished Live race (P43).
-// Aborted races must not call this. Dedupe key is room-scoped so retries are safe.
-func (s *Service) AwardLiveRaceXP(ctx context.Context, userID string, amount int, roomID string) error {
+// Aborted races must not call this. Each round in a room has its own dedupe key,
+// so retries of one round are safe while later rounds still receive their XP.
+func (s *Service) AwardLiveRaceXP(ctx context.Context, userID string, amount int, roomID string, round int) error {
+	if round < 1 {
+		return errors.New("live XP round must be positive")
+	}
 	if s == nil || userID == "" || roomID == "" || amount <= 0 {
 		return nil
 	}
@@ -52,7 +57,7 @@ func (s *Service) AwardLiveRaceXP(ctx context.Context, userID string, amount int
 		return err
 	}
 	source := "live.race_finish_xp"
-	dedupe := "live:" + roomID + ":" + userID + ":xp"
+	dedupe := "live:" + roomID + ":round:" + strconv.Itoa(round) + ":" + userID + ":xp"
 	if pendingLedger(wallet, source, dedupe) {
 		return nil
 	}

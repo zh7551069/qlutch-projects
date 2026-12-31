@@ -306,6 +306,7 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 	if onlineOthers < 1 {
 		return Result{Err: codeErr("LIVE_NEED_OPPONENT")}
 	}
+	s.retryFailedXPCreditsLocked(r.id)
 	for _, p := range r.players {
 		p.RaceXP = 0
 		p.Choice = nil
@@ -313,6 +314,7 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 	}
 	r.questions = s.buildQuestions(r.cfg)
 	r.qIndex = 0
+	r.round = r.currentRound() + 1
 	r.raceXPSettled = false
 	r.aborted = false
 	r.correctCardIDs = map[string]struct{}{}
