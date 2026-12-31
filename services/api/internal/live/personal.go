@@ -148,9 +148,9 @@ func (s *Service) revealForViewerLocked(r *room, uid string) {
 		})
 	}
 	s.settleBetForViewerLocked(r, uid, qIdx)
-	delete(r.activePower, uid)
-	delete(r.powerTarget, uid)
-	delete(r.powerAtQ, uid)
+	// Clear effects that applied TO this viewer on this question (e.g. Moving Target
+	// stored under the chooser). Do not clear when the chooser reveals early.
+	s.clearPowersAppliedToViewerLocked(r, uid, qIdx)
 	vs.Stage = PhaseReveal
 	vs.Deadline = time.Time{}
 }
@@ -266,14 +266,11 @@ func (s *Service) finishBetForViewerLocked(r *room, uid string) {
 
 func (s *Service) advanceViewerLocked(r *room, uid string) bool {
 	vs := s.viewerOf(r, uid)
-	now := s.now()
 	switch vs.Stage {
 	case PhaseQuestion:
-		if now.After(vs.Deadline) {
-			s.revealForViewerLocked(r, uid)
-			return true
-		}
-		return false
+		// Advance does not skip reveal/leaderboard by countdown; only finish the
+		// question when the cohort is ready (all answered or 30s).
+		return s.maybeRevealQuestionLocked(r, vs.QIndex)
 	case PhaseReveal:
 		last := len(r.questions) > 0 && vs.QIndex >= len(r.questions)-1
 		if last {
@@ -300,19 +297,100 @@ func (s *Service) advanceViewerLocked(r *room, uid string) bool {
 	}
 }
 
+func (s *Service) clearPowersAppliedToViewerLocked(r *room, uid string, qIdx int) {
+	if r.powerAtQ == nil {
+		return
+	}
+	choosers := make([]string, 0)
+	for chooser, atQ := range r.powerAtQ {
+		if atQ != qIdx {
+			continue
+		}
+		if r.powerTarget[chooser] == uid {
+			choosers = append(choosers, chooser)
+		}
+	}
+	for _, chooser := range choosers {
+		delete(r.activePower, chooser)
+		delete(r.powerTarget, chooser)
+		delete(r.powerAtQ, chooser)
+	}
+}
+
+// onlineOnQuestionLocked returns online player ids currently answering qIdx.
+func (s *Service) onlineOnQuestionLocked(r *room, qIdx int) []string {
+	out := make([]string, 0)
+	for id, p := range r.players {
+		if p == nil || !p.Online {
+			continue
+		}
+		vs := r.viewers[id]
+		if vs == nil || vs.Stage != PhaseQuestion || vs.QIndex != qIdx {
+			continue
+		}
+		out = append(out, id)
+	}
+	return out
+}
+
+func (s *Service) questionReadyToRevealLocked(r *room, qIdx int, now time.Time) bool {
+	onQ := s.onlineOnQuestionLocked(r, qIdx)
+	if len(onQ) == 0 {
+		return false
+	}
+	s.ensureAnswerMaps(r, qIdx)
+	allAnswered := true
+	anyTimedOut := false
+	for _, id := range onQ {
+		if _, ok := r.answersByQ[qIdx][id]; !ok {
+			allAnswered = false
+		}
+		vs := r.viewers[id]
+		if vs != nil && !vs.Deadline.IsZero() && now.After(vs.Deadline) {
+			anyTimedOut = true
+		}
+	}
+	return allAnswered || anyTimedOut
+}
+
+// maybeRevealQuestionLocked reveals every online player still on qIdx once that
+// question is finished for them (all current answerers answered, or 30s ended).
+// Players already past this question are untouched.
+func (s *Service) maybeRevealQuestionLocked(r *room, qIdx int) bool {
+	now := s.now()
+	if !s.questionReadyToRevealLocked(r, qIdx, now) {
+		return false
+	}
+	changed := false
+	for _, id := range s.onlineOnQuestionLocked(r, qIdx) {
+		before := s.viewerOf(r, id).Stage
+		s.revealForViewerLocked(r, id)
+		if s.viewerOf(r, id).Stage != before {
+			changed = true
+		}
+	}
+	return changed
+}
+
 func (s *Service) tickViewerLocked(r *room, uid string, now time.Time) bool {
 	vs := r.viewers[uid]
-	if vs == nil || vs.Deadline.IsZero() || !now.After(vs.Deadline) {
+	if vs == nil {
 		return false
 	}
 	switch vs.Stage {
 	case PhaseQuestion:
-		s.revealForViewerLocked(r, uid)
-		return true
+		// Cohort reveal: all on this question answered, or any 30s deadline passed.
+		return s.maybeRevealQuestionLocked(r, vs.QIndex)
 	case PhasePowerUp:
+		if vs.Deadline.IsZero() || !now.After(vs.Deadline) {
+			return false
+		}
 		s.finishPowerForViewerLocked(r, uid)
 		return true
 	case PhaseBet:
+		if vs.Deadline.IsZero() || !now.After(vs.Deadline) {
+			return false
+		}
 		s.finishBetForViewerLocked(r, uid)
 		return true
 	}

@@ -254,3 +254,164 @@ func TestReturnToLobbyAfterAbort(t *testing.T) {
 		t.Fatal("lobby")
 	}
 }
+
+func TestRevealWhenAllOnQuestionAnswered(t *testing.T) {
+	now := time.Unix(1000, 0)
+	svc, _ := New(Options{Packs: fakePacks{}, Now: func() time.Time { return now }})
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+	start := now
+	r := &room{
+		id: "r1", phase: PhaseQuestion, host: "h1",
+		players: map[string]*Player{
+			"h1": {UserID: "h1", Online: true, IsHost: true, Name: "H"},
+			"u2": {UserID: "u2", Online: true, Name: "U"},
+			"u3": {UserID: "u3", Online: true, Name: "X"},
+		},
+		joinOrder: []string{"h1", "u2", "u3"},
+		questions: []Question{
+			{Stem: "q1", Options: []string{"a", "b", "c", "d"}, Answer: 0},
+			{Stem: "q2", Options: []string{"a", "b", "c", "d"}, Answer: 1},
+		},
+		cfg: RoomConfig{QuestionCount: 2, SkipInterruptions: true},
+		qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
+		answersByQ: map[int]map[string]int{0: {}},
+		answerAtByQ: map[int]map[string]time.Time{0: {}},
+		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{}, powerAtQ: map[string]int{},
+		viewers: map[string]*viewerRace{
+			"h1": {QIndex: 0, Stage: PhaseQuestion, QStarted: start, Deadline: start.Add(30 * time.Second)},
+			"u2": {QIndex: 0, Stage: PhaseQuestion, QStarted: start, Deadline: start.Add(30 * time.Second)},
+			"u3": {QIndex: 1, Stage: PhaseQuestion, QStarted: start, Deadline: start.Add(30 * time.Second)},
+		},
+	}
+	svc.rooms[r.id] = r
+	r.answersByQ[0]["h1"] = 0
+	r.answerAtByQ[0]["h1"] = start.Add(2 * time.Second)
+	if svc.maybeRevealQuestionLocked(r, 0) {
+		t.Fatal("must not reveal before all current q0 answerers finish")
+	}
+	if r.viewers["h1"].Stage != PhaseQuestion || r.viewers["u2"].Stage != PhaseQuestion {
+		t.Fatal("still on question")
+	}
+	r.answersByQ[0]["u2"] = 1
+	r.answerAtByQ[0]["u2"] = start.Add(3 * time.Second)
+	if !svc.maybeRevealQuestionLocked(r, 0) {
+		t.Fatal("all on q0 answered -> reveal")
+	}
+	if r.viewers["h1"].Stage != PhaseReveal || r.viewers["u2"].Stage != PhaseReveal {
+		t.Fatal("h1/u2 should be reveal")
+	}
+	if r.viewers["u3"].Stage != PhaseQuestion || r.viewers["u3"].QIndex != 1 {
+		t.Fatal("early continuer stays on later question")
+	}
+	if svc.viewLocked(r, "u3").RevealAnswer != nil {
+		t.Fatal("must not reveal later question early")
+	}
+}
+
+func TestStartRound2FromFirstResultsViewer(t *testing.T) {
+	svc, _ := New(Options{Packs: fakePacks{}, Now: time.Now})
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+	r := &room{
+		id: "r1", code: "ABCDEF", phase: PhaseQuestion, host: "h1",
+		players: map[string]*Player{
+			"h1": {UserID: "h1", Online: true, IsHost: true, Name: "H", RaceXP: 40},
+			"u2": {UserID: "u2", Online: true, Name: "U", RaceXP: 10},
+		},
+		joinOrder: []string{"h1", "u2"},
+		questions: []Question{{Stem: "q", Options: []string{"a", "b", "c", "d"}, Answer: 0}},
+		cfg: RoomConfig{PackID: "p", PackTitle: "T", QuestionCount: 5, PackCardTotal: 40},
+		round: 1, raceXPSettled: false,
+		qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
+		answersByQ: map[int]map[string]int{}, answerAtByQ: map[int]map[string]time.Time{},
+		activePower: map[string]PowerUpKind{}, powerTarget: map[string]string{}, powerAtQ: map[string]int{},
+		xpSettledUsers: map[string]bool{},
+		viewers: map[string]*viewerRace{
+			"h1": {QIndex: 0, Stage: PhaseResults},
+			"u2": {QIndex: 0, Stage: PhaseLeaderboard},
+		},
+	}
+	svc.rooms[r.id] = r
+	svc.byCode[r.code] = r.id
+	svc.enterResultsForViewerLocked(r, "h1")
+	if r.phase == PhaseResults {
+		t.Fatal("room phase must stay non-results while u2 unfinished")
+	}
+	if r.viewers["h1"].Stage != PhaseResults {
+		t.Fatal("h1 on results")
+	}
+	r.questions = []Question{
+		{Stem: "n1", Options: []string{"a", "b", "c", "d"}, Answer: 0},
+		{Stem: "n2", Options: []string{"a", "b", "c", "d"}, Answer: 1},
+	}
+	r.round = r.currentRound() + 1
+	r.raceXPSettled = false
+	r.xpSettledUsers = map[string]bool{}
+	r.qXP = map[int]map[string]int{}
+	r.reviews = map[string][]AnswerReview{}
+	r.activePower = map[string]PowerUpKind{}
+	r.powerTarget = map[string]string{}
+	r.powerAtQ = map[string]int{}
+	for _, p := range r.players {
+		p.RaceXP = 0
+		p.Choice = nil
+		p.Correct = nil
+	}
+	svc.enterQuestionLocked(r)
+	if r.round != 2 {
+		t.Fatalf("round %d", r.round)
+	}
+	v1 := svc.viewLocked(r, "h1")
+	v2 := svc.viewLocked(r, "u2")
+	if v1.Phase != PhaseQuestion || v2.Phase != PhaseQuestion {
+		t.Fatalf("both should be on new round question got %s %s", v1.Phase, v2.Phase)
+	}
+	if v1.QuestionIndex != 1 || v2.QuestionIndex != 1 {
+		t.Fatal("both on first question")
+	}
+}
+
+func TestMovingTargetSurvivesChooserReveal(t *testing.T) {
+	svc, _ := New(Options{Packs: fakePacks{}, Now: time.Now})
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+	start := time.Unix(2000, 0)
+	r := &room{
+		id: "r1", phase: PhaseQuestion, host: "h1",
+		players: map[string]*Player{
+			"h1": {UserID: "h1", Online: true, Name: "H"},
+			"u2": {UserID: "u2", Online: true, Name: "U"},
+		},
+		joinOrder: []string{"h1", "u2"},
+		questions: []Question{{Stem: "q", Options: []string{"a", "b", "c", "d"}, Answer: 1}},
+		qIndex: 0, qXP: map[int]map[string]int{}, reviews: map[string][]AnswerReview{},
+		answersByQ: map[int]map[string]int{0: {"h1": 0}},
+		answerAtByQ: map[int]map[string]time.Time{0: {"h1": start.Add(time.Second)}},
+		activePower: map[string]PowerUpKind{"h1": PowerMovingTarget},
+		powerTarget: map[string]string{"h1": "u2"},
+		powerAtQ: map[string]int{"h1": 0},
+		viewers: map[string]*viewerRace{
+			"h1": {QIndex: 0, Stage: PhaseQuestion, QStarted: start, Deadline: start.Add(30 * time.Second)},
+			"u2": {QIndex: 0, Stage: PhaseQuestion, QStarted: start, Deadline: start.Add(30 * time.Second)},
+		},
+	}
+	svc.revealForViewerLocked(r, "h1")
+	if r.viewers["h1"].Stage != PhaseReveal {
+		t.Fatal("chooser reveal")
+	}
+	if r.activePower["h1"] != PowerMovingTarget || r.powerTarget["h1"] != "u2" || r.powerAtQ["h1"] != 0 {
+		t.Fatalf("moving target cleared too early: %#v %#v %#v", r.activePower, r.powerTarget, r.powerAtQ)
+	}
+	victim := svc.viewLocked(r, "u2")
+	if victim.ShuffleSeed == 0 {
+		t.Fatal("target must still shuffle while answering")
+	}
+	r.answersByQ[0]["u2"] = 1
+	r.answerAtByQ[0]["u2"] = start.Add(2 * time.Second)
+	svc.revealForViewerLocked(r, "u2")
+	if _, ok := r.activePower["h1"]; ok {
+		t.Fatalf("should clear after target leaves question: %#v %#v", r.activePower, r.powerTarget)
+	}
+}
+

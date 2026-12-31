@@ -174,6 +174,7 @@ func (s *Service) Answer(ctx context.Context, token, roomID string, raw []byte) 
 	r.answers = r.answersByQ[qIdx]
 	r.answerAt = r.answerAtByQ[qIdx]
 	s.settleBetsWaitingOnTargetLocked(r, account.UserID, qIdx)
+	s.maybeRevealQuestionLocked(r, qIdx)
 	r.seq++
 	view := s.viewLocked(r, account.UserID)
 	s.hub.Publish(r.id, Event{Seq: r.seq, Type: "room", Room: view})
@@ -313,13 +314,24 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 	}
 	s.mu.Lock()
 	r := s.rooms[roomID]
-	if r == nil || r.phase != PhaseResults {
+	if r == nil {
 		s.mu.Unlock()
 		return Result{Err: codeErr("CONFLICT")}
 	}
-	if p := r.players[account.UserID]; p == nil || !p.Online {
+	p := r.players[account.UserID]
+	if p == nil || !p.Online {
 		s.mu.Unlock()
 		return Result{Err: codeErr("CONFLICT")}
+	}
+	// Any player on personal results may start round 2; also allow when the
+	// shared room is already on results (legacy/all-finished path).
+	vs := s.viewerOf(r, account.UserID)
+	if vs.Stage != PhaseResults && r.phase != PhaseResults {
+		s.mu.Unlock()
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	if vs.Stage != PhaseResults {
+		vs.Stage = PhaseResults
 	}
 	onlineOthers := 0
 	for id, p := range r.players {
@@ -346,8 +358,16 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r = s.rooms[roomID]
-	if r == nil || r.phase != PhaseResults {
+	if r == nil {
 		return Result{Err: codeErr("CONFLICT")}
+	}
+	// Starter must still be on results; another starter may have reset the room.
+	vs = s.viewerOf(r, account.UserID)
+	if vs.Stage != PhaseResults && r.phase != PhaseResults {
+		return Result{Err: codeErr("CONFLICT")}
+	}
+	if vs.Stage != PhaseResults {
+		vs.Stage = PhaseResults
 	}
 	r.questions = questions
 	r.qIndex = 0
@@ -359,9 +379,12 @@ func (s *Service) StartRound2(ctx context.Context, token, roomID string) Result 
 	r.reviews = map[string][]AnswerReview{}
 	r.activePower = map[string]PowerUpKind{}
 	r.powerTarget = map[string]string{}
+	r.powerAtQ = map[string]int{}
 	r.betSelected = map[string]Bet{}
 	r.powerSelected = map[string]PowerUpKind{}
 	r.interstitialStep = map[string]int{}
+	r.xpSettledUsers = map[string]bool{}
+	// Resets every online player onto the new round's first question.
 	s.enterQuestionLocked(r)
 	r.seq++
 	view := s.viewLocked(r, account.UserID)
