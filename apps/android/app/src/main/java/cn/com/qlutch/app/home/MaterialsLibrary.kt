@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.window.Popup
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -173,6 +175,7 @@ internal fun MaterialsLibraryPane(
         if (granted && NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
     }
 
+    var practiceCardTotal by remember { mutableStateOf(0) }
     var liveCards by remember(packId) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var liveNotes by remember(packId) { mutableStateOf<List<KnowledgeMaterialItem>>(emptyList()) }
     var liveImports by remember(packId) { mutableStateOf<List<KnowledgeMaterialItem>>(emptyList()) }
@@ -198,6 +201,7 @@ internal fun MaterialsLibraryPane(
             subdecks = parseDecks(result[1].second)
             lessons = parseLessons(result[2].second)
             liveCards = parsePracticeCards(result[3].second)
+            practiceCardTotal = parsePracticeCardTotal(result[3].second)
             val materials = parseMaterials(result[4].second)
             liveNotes = materials.filter { it.source == "paste_note" }
             liveImports = materials.filter { it.source != "paste_note" }
@@ -322,7 +326,7 @@ internal fun MaterialsLibraryPane(
                     )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("题卡 (" + cardItems.size + ")", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
+                    Text("题卡 (" + (if (practiceCardTotal > 0) practiceCardTotal else cardItems.size) + ")", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF101628)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Bold)
                     BridgeImage("sort", Modifier.size(bridgeDp(18f, scale)))
                 }
                 cardItems.filter { query.isBlank() || it.title.contains(query) }.forEach { card ->
@@ -353,7 +357,23 @@ internal fun MaterialsLibraryPane(
                     BridgeCircleButton(scale, "back", 42f, elevated = false) { screen = "home"; note = null }
                     Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale))) {
                         BridgeCircleButton(scale, "share-arrow", 42f) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
-                        BridgeCircleButton(scale, "more", 42f, elevated = false) { noteMenu = true }
+                        Box {
+                            BridgeCircleButton(scale, "more", 42f, elevated = false) { noteMenu = true }
+                            if (noteMenu) {
+                                val density = LocalDensity.current
+                                val gapY = with(density) { bridgeDp(8f, scale).roundToPx() }
+                                Popup(
+                                    popupPositionProvider = remember(gapY) { cn.com.qlutch.app.ui.PackMenuPositionProvider(gapX = 0, gapY = gapY) },
+                                    onDismissRequest = { noteMenu = false },
+                                    properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+                                ) {
+                                    BridgeMenu(scale, listOf("删除" to "trash")) {
+                                        noteMenu = false
+                                        confirmDeleteNote = true
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 Text(note?.filename?.takeIf { it.isNotBlank() } ?: packTitle, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF040A1B)), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
@@ -414,7 +434,22 @@ internal fun MaterialsLibraryPane(
                                         NoteRecorder.discard()
                                         recordSeconds = 0
                                         recordState = "idle"
-                                    }, contentAlignment = Alignment.Center) { BridgeImage("trash", Modifier.size(bridgeDp(20f, scale))) }
+                                    }, contentAlignment = Alignment.Center) {
+                                        val trashBmp = remember {
+                                            runCatching {
+                                                context.assets.open("materials-bridge/trash.png").use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                                            }.getOrNull()
+                                        }
+                                        if (trashBmp != null) {
+                                            androidx.compose.foundation.Image(
+                                                trashBmp,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(bridgeDp(20f, scale)),
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFDB2626)),
+                                            )
+                                        }
+                                    }
                                 } else {
                                     Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
                                         NoteRecorder.pause()
@@ -549,7 +584,7 @@ internal fun MaterialsLibraryPane(
                         }
                     }
                     if (cardItems.isNotEmpty()) {
-                        BridgeSectionTitle("题卡 (" + cardItems.size + ")", scale)
+                        BridgeSectionTitle("题卡 (" + (if (practiceCardTotal > 0) practiceCardTotal else cardItems.size) + ")", scale)
                         cardItems.take(3).forEach { card -> BridgeCardFace(
                         card.title,
                         answers[card.id],
@@ -636,14 +671,6 @@ internal fun MaterialsLibraryPane(
         }
     }
 
-    if (noteMenu) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            BridgeMenu(scale, listOf("删除" to "trash")) {
-                noteMenu = false
-                confirmDeleteNote = true
-            }
-        }
-    }
 
     menuDeck?.let { deck ->
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -724,7 +751,25 @@ internal fun MaterialsLibraryPane(
                                     val res = withContext(Dispatchers.IO) {
                                         MaterialsLibraryRemote.request("PUT", "/v1/knowledge/packs/$packId/practice-cards/" + saved.id, accessToken, payload.toString())
                                     }
-                                    if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; reload() }
+                                    if (MaterialsLibraryRemote.ok(res.first)) {
+                                        screen = "home"
+                                        reload()
+                                        answers = emptyMap()
+                                        val ids = (cardItems.map { it.id } + starred.map { it.id }).distinct()
+                                        if (ids.isNotEmpty()) {
+                                            val loaded = withContext(Dispatchers.IO) {
+                                                ids.mapNotNull { id ->
+                                                    val detailRes = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/practice-cards/$id", accessToken)
+                                                    if (!MaterialsLibraryRemote.ok(detailRes.first)) null else {
+                                                        val detail = parseDetail(detailRes.second)
+                                                        val answer = detail.options.filter { it.first in detail.correct }.joinToString(" / ") { it.second }
+                                                        id to answer
+                                                    }
+                                                }.toMap()
+                                            }
+                                            answers = loaded
+                                        }
+                                    }
                                 }
                             },
                             contentAlignment = Alignment.Center,
@@ -1155,6 +1200,10 @@ private fun MaterialsLibrarySkeleton(scale: Float) {
             cn.com.qlutch.app.ui.SkeletonBlock(Modifier.fillMaxWidth().height(bridgeDp(89f, scale)), cornerRadius = 22f * scale)
         }
     }
+}
+
+private fun parsePracticeCardTotal(raw: String): Int {
+    return runCatching { JSONObject(raw).optInt("total", 0) }.getOrDefault(0)
 }
 
 private fun parsePracticeCards(raw: String): List<Pair<String, String>> {

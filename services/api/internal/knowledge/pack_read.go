@@ -83,6 +83,7 @@ type practiceListItem struct {
 
 type practiceListView struct {
 	Items      []practiceListItem `json:"items"`
+	Total      int                `json:"total"`
 	NextCursor string             `json:"next_cursor"`
 	HasMore    bool               `json:"has_more"`
 	Account    accountView        `json:"account"`
@@ -359,6 +360,7 @@ func (s *Service) PackPracticeCards(ctx context.Context, accessToken, packID str
 	}
 	return s.marshal(http.StatusOK, practiceListView{
 		Items:      items,
+		Total:      len(cards),
 		NextCursor: next,
 		HasMore:    more,
 		Account:    accountOf(account),

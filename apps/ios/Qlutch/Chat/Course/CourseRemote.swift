@@ -88,6 +88,30 @@ enum CourseRemote {
         var cardType: String = "single_choice"
     }
 
+
+    /// 带登录会话：先取有效 access token；401 AUTH_EXPIRED 时再刷新并重试一次。
+    private static func authorizedData(accessToken: String, request: URLRequest) async -> (Data, Int) {
+        let effective = await AuthSession.shared.validBearer(accessToken)
+        func once(_ token: String) async -> (Data, Int) {
+            var req = request
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            do {
+                let (data, resp) = try await URLSession.shared.data(for: req)
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                return (data, code)
+            } catch {
+                return (Data(), 0)
+            }
+        }
+        let first = await once(effective)
+        let body = String(data: first.0, encoding: .utf8) ?? ""
+        guard first.1 == 401, body.contains("AUTH_EXPIRED") else { return first }
+        guard let fresh = await AuthSession.shared.refresh(stale: effective) else {
+            return AuthSession.shared.hasSession ? (Data(), 0) : first
+        }
+        return await once(fresh)
+    }
+
     static func ensure(accessToken: String, packId: String, nodeId: String) async -> EnsureResult {
         guard let encoded = packId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else {
             return EnsureResult(ok: false, message: "课程生成失败")
@@ -98,8 +122,7 @@ enum CourseRemote {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["node_id": nodeId])
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
-            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            let (data, code) = await authorizedData(accessToken: accessToken, request: req)
             guard (200...299).contains(code),
                   let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let contentObj = root["content"] as? [String: Any],
@@ -159,8 +182,7 @@ enum CourseRemote {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["node_id": "", "new_version": true, "course_title": courseTitle])
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
-            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            let (data, code) = await authorizedData(accessToken: accessToken, request: req)
             guard (200...299).contains(code),
                   let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let contentObj = root["content"] as? [String: Any],
@@ -391,7 +413,7 @@ enum CourseRemote {
         req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = Data("{}".utf8)
-        return await parseEnsureResponse(req)
+        return await parseEnsureResponse(accessToken: accessToken, req)
     }
 
     static func saveDeletedSteps(accessToken: String, packId: String, courseId: String, indexes: [Int]) async -> EnsureResult {
@@ -403,7 +425,7 @@ enum CourseRemote {
         req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["deleted_step_indexes": indexes])
-        return await parseEnsureResponse(req)
+        return await parseEnsureResponse(accessToken: accessToken, req)
     }
 
     static func saveProgress(
@@ -433,7 +455,7 @@ enum CourseRemote {
             "yellow_hearts": yellowHearts,
         ]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        return await parseEnsureResponse(req)
+        return await parseEnsureResponse(accessToken: accessToken, req)
     }
 
     static func answer(
@@ -546,10 +568,9 @@ enum CourseRemote {
         }
     }
 
-    private static func parseEnsureResponse(_ req: URLRequest) async -> EnsureResult {
+    private static func parseEnsureResponse(accessToken: String, _ req: URLRequest) async -> EnsureResult {
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
-            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            let (data, code) = await authorizedData(accessToken: accessToken, request: req)
             guard (200...299).contains(code),
                   let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let contentObj = root["content"] as? [String: Any],
