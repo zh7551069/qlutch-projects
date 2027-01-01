@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/zh7551069/qlutch-projects/services/api/internal/knowledge/pdftext"
 	"log/slog"
 	"strings"
 	"time"
@@ -32,7 +33,7 @@ type stepCourseRow struct {
 // stepCourseProgress is persisted course progress (learned explains + practiced questions).
 type stepCourseProgress struct {
 	LearnedExplains    []string `json:"learned_explains"`    // "step:<originalIndex>"
-	PracticedQuestions  []string `json:"practiced_questions"` // "step:<originalIndex>:q:<qIndex>"
+	PracticedQuestions []string `json:"practiced_questions"` // "step:<originalIndex>:q:<qIndex>"
 	CourseXP           int      `json:"course_xp"`
 	Combo              int      `json:"combo"`
 	MaxCombo           int      `json:"max_combo"`
@@ -42,13 +43,13 @@ type stepCourseProgress struct {
 
 // stepCourseAnswerResult records per-question outcome for flip-back rules.
 type stepCourseAnswerResult struct {
-	Correct       bool     `json:"correct"`
-	SelectedID    string   `json:"selected_id,omitempty"`
-	WrongIDs      []string `json:"wrong_ids,omitempty"`
-	ShowedAnswer  bool     `json:"showed_answer,omitempty"`
-	HintUsed      int      `json:"hint_used,omitempty"`
-	EverWrong     bool     `json:"ever_wrong,omitempty"`
-	SettledCorrect bool    `json:"settled_correct,omitempty"`
+	Correct        bool     `json:"correct"`
+	SelectedID     string   `json:"selected_id,omitempty"`
+	WrongIDs       []string `json:"wrong_ids,omitempty"`
+	ShowedAnswer   bool     `json:"showed_answer,omitempty"`
+	HintUsed       int      `json:"hint_used,omitempty"`
+	EverWrong      bool     `json:"ever_wrong,omitempty"`
+	SettledCorrect bool     `json:"settled_correct,omitempty"`
 }
 
 type stepCourseContent struct {
@@ -71,7 +72,7 @@ type stepCourseExplain struct {
 	Items     []stepCourseListItem `json:"items"`
 	Closing   string               `json:"closing"`
 	// Blocks is the new ordered content-block model (v0.1.3). Absent on legacy courses.
-	Blocks    []stepCourseBlock    `json:"blocks,omitempty"`
+	Blocks []stepCourseBlock `json:"blocks,omitempty"`
 }
 
 // stepCourseBlock is one display block inside a step explain, in appearance order.
@@ -309,20 +310,20 @@ func (s *Service) stepCourseDTO(ctx context.Context, account identity.AccountSna
 		_ = json.Unmarshal(row.AnswerResultsJSON, &answers)
 	}
 	out := map[string]any{
-		"course_id":             row.ID,
-		"pack_id":               row.PackID,
-		"node_id":               row.NodeID,
-		"course_title":          row.CourseTitle,
-		"content":               content,
-		"ask_log":               askLog,
-		"accent_color":          row.AccentColor,
-		"deleted_step_indexes":  deletedSteps,
-		"progress":              progress,
-		"answer_results":        answers,
-		"created_at":            row.CreatedAt.UTC().Format(time.RFC3339Nano),
-		"updated_at":            row.UpdatedAt.UTC().Format(time.RFC3339Nano),
-		"hint_remaining_today":  s.hintRemainingToday(ctx, account.UserID),
-		"hint_inventory":        s.hintInventoryOf(ctx, account.UserID, account),
+		"course_id":            row.ID,
+		"pack_id":              row.PackID,
+		"node_id":              row.NodeID,
+		"course_title":         row.CourseTitle,
+		"content":              content,
+		"ask_log":              askLog,
+		"accent_color":         row.AccentColor,
+		"deleted_step_indexes": deletedSteps,
+		"progress":             progress,
+		"answer_results":       answers,
+		"created_at":           row.CreatedAt.UTC().Format(time.RFC3339Nano),
+		"updated_at":           row.UpdatedAt.UTC().Format(time.RFC3339Nano),
+		"hint_remaining_today": s.hintRemainingToday(ctx, account.UserID),
+		"hint_inventory":       s.hintInventoryOf(ctx, account.UserID, account),
 	}
 	if len(promptMismatch) > 0 && promptMismatch[0] != "" {
 		out["s03_prompt_mismatch"] = promptMismatch[0]
@@ -440,10 +441,25 @@ func (s *Service) buildS03UserText(ctx context.Context, pack *pack, nodeID strin
 		if len(sm.Body) == 0 {
 			continue
 		}
-		usable = append(usable, sm)
-		if !strings.HasPrefix(sm.ContentType, "audio/") {
-			texts = append(texts, string(sm.Body))
+		if strings.HasPrefix(sm.ContentType, "audio/") {
+			usable = append(usable, sm)
+			continue
 		}
+		if sm.ContentType == "application/pdf" || strings.HasPrefix(string(sm.Body), "%PDF") {
+			extracted := strings.TrimSpace(pdftext.ExtractReadableText(sm.Body))
+			if extracted == "" {
+				// Do not send raw PDF bytes to the model.
+				continue
+			}
+			texts = append(texts, extracted)
+			usable = append(usable, airuntime.S02Material{
+				ContentType: "text/plain",
+				Body:        []byte(extracted),
+			})
+			continue
+		}
+		usable = append(usable, sm)
+		texts = append(texts, string(sm.Body))
 	}
 	if images == 0 && len(texts) == 0 && !hasAudio(usable) {
 		return "", nil, codeErr("COURSE_MATERIAL_INSUFFICIENT")
@@ -588,4 +604,3 @@ func parseStepCourseAskReply(raw string) (stepCourseAskReply, bool) {
 	}
 	return reply, true
 }
-

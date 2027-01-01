@@ -291,7 +291,19 @@ internal object CourseRemote {
     private fun encode(value: String): String =
         URLEncoder.encode(value, StandardCharsets.UTF_8.name()).replace("+", "%20")
 
+    /** 带登录会话：bearer 换成当前有效 access token；401 AUTH_EXPIRED 时用 refresh_token 刷新并重试一次。 */
     private fun request(method: String, path: String, body: String?, token: String): Pair<Int, String> {
+        val effective = cn.com.qlutch.app.AuthSession.bearerFor(token)
+        val first = once(method, path, body, effective)
+        if (!(first.first == 401 && cn.com.qlutch.app.parseApiProblem(first.first, first.second).code == "AUTH_EXPIRED")) return first
+        val fresh = cn.com.qlutch.app.AuthSession.refresh(effective)
+        if (fresh == null) {
+            return if (cn.com.qlutch.app.AuthSession.hasSession()) (0 to "") else first
+        }
+        return once(method, path, body, fresh)
+    }
+
+    private fun once(method: String, path: String, body: String?, token: String): Pair<Int, String> {
         return runCatching {
             val connection = (URI(ApiConfig.BASE_URL.trimEnd('/') + path).toURL().openConnection() as HttpURLConnection)
             connection.requestMethod = method

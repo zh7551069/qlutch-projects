@@ -3,7 +3,7 @@ title: '笔记开始学习与暂停录音删除'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '5c00691cb0e8a7081d134c08a1b1a7cdb7bda27c'
 route: full
 route_source: pinned
@@ -165,13 +165,13 @@ Android 与 iOS 都走。已登录。从知识包「空状态验收」的学习�
 
 **Execution:**
 
-- [ ] CourseRemote.kt 与 CourseRemote.swift -- 课程 ensure 在 401 AUTH_EXPIRED 时刷新登录并重试一次。不改笔记入口传入的空 node_id。
-- [ ] services/api/internal/knowledge/step_course.go 的 buildS03UserText -- 整包课程生成时，不把 application/pdf 的原始字节当作文字送给模型。解开 PDF 的 FlateDecode 内容流，按该 PDF 的 ToUnicode 映射把字形编码换成可读文字再送入。抽不出可读文字时，不送这份 PDF 的原始字节，仍送 note 的合法 UTF-8 正文。没有任何可读材料时，沿用现有 COURSE_MATERIAL_INSUFFICIENT，在调用模型前返回。
-- [ ] MaterialsLibrary.kt 与 MaterialsLibrary.swift -- 笔记详情自己的更多菜单放到该更多按钮右上角，菜单只有「删除」。
-- [ ] MaterialsLibrary.kt -- 保存题卡成功后重新加载答案，即使卡片 id 集合没有变化。
-- [ ] 服务端题卡列表响应增加该知识包的题卡总数。MaterialsLibrary.kt 与 MaterialsLibrary.swift 的「题卡 (N)」改用这个总数，不用当前页最多 50 张的张数。
-- [ ] 不改 PackPage 为笔记入口另选节点。课程卡片入口不改。
-- [ ] MaterialsLibrary.kt 与 MaterialsLibrary.swift -- 暂停后的删除按钮显示可见的红色垃圾桶。只改这一处图标可见性。
+- [x] CourseRemote.kt 与 CourseRemote.swift -- 课程 ensure 在 401 AUTH_EXPIRED 时刷新登录并重试一次。不改笔记入口传入的空 node_id。
+- [x] services/api/internal/knowledge/step_course.go 的 buildS03UserText -- 整包课程生成时，不把 application/pdf 的原始字节当作文字送给模型。解开 PDF 的 FlateDecode 内容流，按该 PDF 的 ToUnicode 映射把字形编码换成可读文字再送入。抽不出可读文字时，不送这份 PDF 的原始字节，仍送 note 的合法 UTF-8 正文。没有任何可读材料时，沿用现有 COURSE_MATERIAL_INSUFFICIENT，在调用模型前返回。
+- [x] MaterialsLibrary.kt 与 MaterialsLibrary.swift -- 笔记详情自己的更多菜单放到该更多按钮右上角，菜单只有「删除」。
+- [x] MaterialsLibrary.kt -- 保存题卡成功后重新加载答案，即使卡片 id 集合没有变化。
+- [x] 服务端题卡列表响应增加该知识包的题卡总数。MaterialsLibrary.kt 与 MaterialsLibrary.swift 的「题卡 (N)」改用这个总数，不用当前页最多 50 张的张数。
+- [x] 不改 PackPage 为笔记入口另选节点。课程卡片入口不改。
+- [x] MaterialsLibrary.kt 与 MaterialsLibrary.swift -- 暂停后的删除按钮显示可见的红色垃圾桶。只改这一处图标可见性。
 
 **Acceptance Criteria:**
 
@@ -189,8 +189,10 @@ Android 与 iOS 都走。已登录。从知识包「空状态验收」的学习�
 
 ## Verification
 
-- 计划阶段不改代码，不编译，不做界面自测。
-- 实施后再编译 Android 与 iOS，并跑相关单元测试。界面由辉手动测试。
+- Go：`go test ./internal/knowledge/pdftext/` 与 `go test ./internal/knowledge/` 通过。
+- Android：`./gradlew :app:compileDebugKotlin` 通过。
+- iOS：`xcodebuild -scheme Qlutch -sdk iphonesimulator` Debug 编译通过。
+- 不做界面自测、模拟器或真机截图。界面由辉手动测试。
 
 ## 评审
 
@@ -204,3 +206,5 @@ Android 与 iOS 都走。已登录。从知识包「空状态验收」的学习�
 - 2027-01-02 按产品经理PRD ask-jzyb62 再补计划。写明 01:35 是添加课程页「开始课程」对同一 pack 的整包 ensure，登录有效时生成失败。ensure 成功后先到 OutlineDone 章节页，点「开始课程」后才进入讲解。P01 和 P09 补写刷新失败、以及重试仍生成失败时的现状表现。上一版备份：/Users/zenghui/Documents/code/qlutch/v1.0.0/开发/计划 · 笔记开始学习与暂停录音删除（草稿 · 2027-01-02）.bak-20270102-015647.md。评审栏仍空。
 - 2027-01-02 按产品经理PRD ask-xrikm4 再补计划。核对 01:35 的 provider 400。日志没有 provider 错误正文。课程请求会把 PDF 原始字节当作文字送出。拟改法补上不把 PDF 原始字节送给模型。上一版备份：/Users/zenghui/Documents/code/qlutch/v1.0.0/开发/计划 · 笔记开始学习与暂停录音删除（草稿 · 2027-01-02）.bak-20270102-020150.md。评审栏仍空。
 - 2027-01-02 按产品经理PRD ask-elwux6 再补计划。写明 origin/main 没有已有 PDF 文字抽取，生成时从 PDF 字节抽出可读文字；抽不出时不送 PDF 原始字节，仍送 note 正文。补入笔记详情更多、判断题列表标签、移动后计数三条路径。排序图标不列入。随后补明 PDF 可读文字的取得方式：解开 FlateDecode 内容流，按该 PDF 的 ToUnicode 映射换成 Unicode；抽不出时不送 PDF 原始字节，仍送 note 正文。移动后计数仍为 50，是因为列表默认且最多返回 50 张，客户端用这一页的张数做计数。上一版备份：/Users/zenghui/Documents/code/qlutch/v1.0.0/开发/计划 · 笔记开始学习与暂停录音删除（草稿 · 2027-01-02）.bak-20270102-022400.md，md5 4788d141633a34a4cfe6f8f8d1270bb8。产品经理退回的上一版备份仍是 bak-20270102-021602.md，md5 c2ed195c871d76a67f994431dc3472e9。评审栏仍空。
+
+- 2027-01-02 计划核对通过后单独提交计划，再按计划实现。实现停在 built，评审栏仍空，未合 main、未部署、未打包。

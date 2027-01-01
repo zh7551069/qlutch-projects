@@ -61,6 +61,7 @@ struct MaterialsLibraryPane: View {
     @State private var pageScreen = "home"
     @State private var firstLoadPending = true
 
+    @State private var practiceCardTotal = 0
     @State private var liveCards: [(String, String)] = []
     @State private var liveNotes: [KnowledgeMaterialItem] = []
     @State private var liveImports: [KnowledgeMaterialItem] = []
@@ -112,7 +113,7 @@ struct MaterialsLibraryPane: View {
                 .frame(height: bridgePx(50, scale))
                 .bridgeCard(scale, radius: 25)
                 HStack {
-                    Text("题卡 (\(items.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255)))
+                    Text("题卡 (\(practiceCardTotal > 0 ? practiceCardTotal : items.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255)))
                     Spacer()
                     BridgeArt(name: "sort").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
                 }
@@ -124,7 +125,16 @@ struct MaterialsLibraryPane: View {
                     BridgeCircleButton(scale: scale, icon: "back", elevated: false) { screen = "home"; note = nil }
                     Spacer()
                     BridgeCircleButton(scale: scale, icon: "share-arrow") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
-                    BridgeCircleButton(scale: scale, icon: "more", elevated: false) { noteMenu = true }
+                    ZStack(alignment: .topTrailing) {
+                        BridgeCircleButton(scale: scale, icon: "more", elevated: false) { noteMenu = true }
+                        if noteMenu {
+                            BridgeMenu(scale: scale, rows: [("删除", "trash")]) { _ in
+                                noteMenu = false
+                                confirmDeleteNote = true
+                            }
+                            .offset(y: bridgePx(50, scale))
+                        }
+                    }
                 }
                 Text(note?.filename?.isEmpty == false ? note!.filename! : packTitle).font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 4/255, green: 10/255, blue: 27/255)))
                 Text(noteText).font(.system(size: bridgePx(16, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 6/255, green: 10/255, blue: 22/255)))
@@ -167,7 +177,7 @@ struct MaterialsLibraryPane: View {
                                     BridgeArt(name: "mic").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                                 }
                                 Button { NoteRecorder.shared.discard(); recordSeconds = 0; recordState = "idle" } label: {
-                                    BridgeArt(name: "trash").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
+                                    Group { if let img = MaterialsBridgeArt.image("trash") { Image(uiImage: img).resizable().renderingMode(.template).scaledToFit().foregroundStyle(Color(red: 219/255, green: 38/255, blue: 38/255)).frame(width: bridgePx(20, scale), height: bridgePx(20, scale)) } }.frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
                                 }
                             } else {
                                 Button { NoteRecorder.shared.pause(); recordState = "paused" } label: {
@@ -265,7 +275,7 @@ struct MaterialsLibraryPane: View {
                         }.buttonStyle(.plain)
                     }
                     if !items.isEmpty {
-                        Text("题卡 (\(items.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
+                        Text("题卡 (\(practiceCardTotal > 0 ? practiceCardTotal : items.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                         ForEach(Array(items.prefix(3))) { card in BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }, menuExpanded: menuCard?.id == card.id, onDismissMenu: { menuCard = nil }, menuRows: menuCard?.id == card.id ? cardMenuRows : [], onMenuPick: { index in openCardMenu(card, index) }) }
                         if items.count > 3 {
                             Button { screen = "cards" } label: {
@@ -333,15 +343,7 @@ struct MaterialsLibraryPane: View {
                     }
                 }
             }
-            if noteMenu {
-                HStack {
-                    Spacer()
-                    BridgeMenu(scale: scale, rows: [("删除", "trash")]) { _ in
-                        noteMenu = false
-                        confirmDeleteNote = true
-                    }
-                }
-            }
+
             if let deck = menuDeck {
                 HStack {
                     Spacer()
@@ -869,6 +871,7 @@ struct MaterialsLibraryPane: View {
         subdecks = LibraryParse.decks(u.1)
         lessons = LibraryParse.lessons(c.1)
         liveCards = LibraryParse.practicePairs(p.1)
+        practiceCardTotal = LibraryParse.practiceTotal(p.1)
         let parsed = LibraryParse.materials(m.1)
         liveNotes = parsed.filter { $0.source == "paste_note" }
         liveImports = parsed.filter { $0.source != "paste_note" }
@@ -1095,6 +1098,11 @@ enum LibraryParse {
     static func decks(_ raw: String) -> [LibraryDeck] {
         items(raw).map { LibraryDeck(id: $0["pack_id"] as? String ?? "", title: ($0["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "未命名", parent: $0["parent_pack_id"] as? String ?? "") }
     }
+    static func practiceTotal(_ raw: String) -> Int {
+        guard let obj = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any] else { return 0 }
+        return obj["total"] as? Int ?? 0
+    }
+
     static func practicePairs(_ raw: String) -> [(String, String)] {
         items(raw).map { ($0["card_id"] as? String ?? "", $0["title"] as? String ?? "") }
     }
