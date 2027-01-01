@@ -600,7 +600,7 @@ internal fun MaterialsImportFlow(
                     }
                 } else {
                     Spacer(Modifier.height(bridgeDp(32f, scale)))
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E8EF)), RoundedCornerShape(bridgeDp(24f, scale)))) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E8EF)), RoundedCornerShape(bridgeDp(18f, scale)))) {
                         MagicImportRow("拍摄你的笔记", "mi-scan", scale, pdfBadge = false) { photoMenu = true }
                         Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE9EEF2))))
                         MagicImportRow("PDF", "mi-pdf", scale, pdfBadge = true) { pdf.launch("application/pdf") }
@@ -623,11 +623,11 @@ private fun MagicImportTitleRow(scale: Float, onClose: () -> Unit) {
         Row(
             Modifier
                 .align(Alignment.Center)
-                .offset(x = bridgeDp(6f, scale)),
+                .offset(x = bridgeDp(6.95f, scale)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BridgeImage("mi-wand", Modifier.size(bridgeDp(24f, scale)))
-            Spacer(Modifier.width(bridgeDp(8f, scale)))
+            Spacer(Modifier.width(bridgeDp(6.1f, scale)))
             Text("魔法导入", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
         }
         Box(
@@ -649,7 +649,7 @@ private fun MagicImportRow(label: String, icon: String, scale: Float, pdfBadge: 
     Row(
         Modifier
             .fillMaxWidth()
-            .height(bridgeDp(78f, scale))
+            .height(bridgeDp(232f / 3f, scale))
             .clickable(onClick = onClick)
             .padding(start = bridgeDp(16f, scale)),
         verticalAlignment = Alignment.CenterVertically,
