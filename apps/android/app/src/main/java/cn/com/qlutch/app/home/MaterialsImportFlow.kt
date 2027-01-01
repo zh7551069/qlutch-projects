@@ -600,7 +600,7 @@ internal fun MaterialsImportFlow(
                     }
                 } else {
                     Spacer(Modifier.height(bridgeDp(32f, scale)))
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(18f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E8EF)), RoundedCornerShape(bridgeDp(18f, scale)))) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(20.52f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E8EF)), RoundedCornerShape(bridgeDp(20.52f, scale)))) {
                         MagicImportRow("拍摄你的笔记", "mi-scan", scale, pdfBadge = false) { photoMenu = true }
                         Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE9EEF2))))
                         MagicImportRow("PDF", "mi-pdf", scale, pdfBadge = true) { pdf.launch("application/pdf") }

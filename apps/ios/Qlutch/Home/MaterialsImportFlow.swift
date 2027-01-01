@@ -542,8 +542,8 @@ struct MaterialsImportFlow: View {
                 Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale))
                 MagicImportRow(label: "粘贴笔记", icon: "mi-paste", scale: scale, pdfBadge: false) { stage = "paste" }
             }
-            .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale)).stroke(QlutchDarkTheme.border(Color(red: 225/255, green: 232/255, blue: 239/255)), lineWidth: bridgePx(1, scale)))
-            .clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale)))
+            .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale), style: .circular).stroke(QlutchDarkTheme.border(Color(red: 225/255, green: 232/255, blue: 239/255)), lineWidth: bridgePx(1, scale)))
+            .clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale), style: .circular))
         }
     }
 
