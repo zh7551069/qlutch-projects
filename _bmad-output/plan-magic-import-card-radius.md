@@ -8,8 +8,8 @@ baseline_revision: 'bd8e77cc0ed6846d36336ae521224b2b83d00798'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
+review: product
+review_source: 产品经理PRD
 lenses_ran: []
 review_loop_iteration: 0
 context:
@@ -164,6 +164,10 @@ context:
 - 确认三个入口的点击去向和中文文案没有改。
 
 ## 评审
+
+- 结论：通过。可以普通合并进 main，部署内测，并打 Android 和 iOS 真机包。这次评审不代替装包后的华为真机 UI 一致性检查。真机角到直边还没有量。
+- 必改：无。
+- 建议：Android 代码圆角已改为 20.52，装包后在华为真机上量四个角的角到直边，看是否回到稿面 18。iOS 已改为圆形角，半径仍是 18，这次没有 iOS 真机测量。
 
 ## Plan Change Log
 
