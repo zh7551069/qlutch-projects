@@ -451,7 +451,7 @@ struct PackPage: View {
                         case .board: boardList(scale, friends, selfRow)
                         }
                     }
-                    Color.clear.frame(height: px(cardsListOpen ? 24 : 128, scale))
+                    Color.clear.frame(height: px(128, scale))
                 }
             }
             .coordinateSpace(name: "packDetail")
@@ -473,8 +473,8 @@ struct PackPage: View {
                 .background(LinearGradient(colors: [pageColor, pageColor.opacity(0)], startPoint: .top, endPoint: .bottom))
                 Spacer(minLength: 0)
             }
-            learnBar(scale) { scrollToCurrentTick += 1 }
             }
+            learnBar(scale, hidePlus: cardsListOpen) { scrollToCurrentTick += 1 }
         }
     }
 
@@ -673,14 +673,14 @@ struct PackPage: View {
         .padding(.leading, px(CGFloat(indent), scale))
     }
 
-    private func learnBar(_ scale: CGFloat, onCurrentStep: @escaping () -> Void) -> some View {
+    private func learnBar(_ scale: CGFloat, hidePlus: Bool = false, onCurrentStep: @escaping () -> Void) -> some View {
         let currentBelow = currentNodeTop > learnBarTop - 1
         let covered = currentNodeBottom < (px(48, scale) + 56) || currentBelow
         let showCurrent = covered && snap.nodes.contains(where: { $0.kind == "point" && $0.isCurrent })
         return VStack(spacing: px(12, scale)) {
             // 当前进度用公共 ActionButton；箭头永远指向进行中节点。
             ZStack {
-                if showCurrent {
+                if showCurrent && !hidePlus {
                     ActionButton(
                         type: .Secondary,
                         label: PackPageLogic.currentStep,
@@ -696,6 +696,7 @@ struct PackPage: View {
                     }
                     .shadow(color: .black.opacity(0.08), radius: 6 * scale, y: 2 * scale)
                 }
+                if !hidePlus {
                 HStack {
                     Spacer(minLength: 0)
                     Button { knowledge = true } label: {
@@ -706,6 +707,7 @@ struct PackPage: View {
                             .overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                     }
                     .buttonStyle(.plain)
+                }
                 }
             }
             Button { startPointPick() } label: {

@@ -2,7 +2,6 @@
 import SwiftUI
 import PhotosUI
 import Photos
-import Photos
 import UniformTypeIdentifiers
 import AVFoundation
 import UIKit
@@ -645,7 +644,7 @@ struct MaterialsImportFlow: View {
                 }
             }
         }
-        return item.itemIdentifier ?? "照片"
+        return "照片"
     }
 
     private func submit() {

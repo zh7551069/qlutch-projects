@@ -399,7 +399,7 @@ internal fun PackPage(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(scroll)
-                        .padding(bottom = d(if (cardsListOpen) 24f else 128f, scale)),
+                        .padding(bottom = d(128f, scale)),
                 ) {
                     if (!cardsListOpen) {
                         Spacer(Modifier.height(d(48f, scale)))
@@ -508,11 +508,12 @@ internal fun PackPage(
                 }
                 val currentBelow = currentNodeTop > learnBarTop - 1f
                 val currentCovered = currentNodeBottom < navBottomInRoot + 1f || currentBelow
-                if (!cardsListOpen) LearnBar(
+                LearnBar(
                     scale = scale,
                     onStart = startPointPick,
                     onAdd = { knowledge = true },
-                    showCurrentStep = currentCovered && points.any { it.isCurrent },
+                    showAdd = !cardsListOpen,
+                    showCurrentStep = !cardsListOpen && currentCovered && points.any { it.isCurrent },
                     currentStepPointsDown = currentBelow,
                     onCurrentStep = {
                         // 滚到进行中节点：把节点顶对齐到粘性页头下方。
@@ -928,6 +929,7 @@ private fun BoxScope.LearnBar(
     scale: Float,
     onStart: () -> Unit,
     onAdd: () -> Unit,
+    showAdd: Boolean = true,
     showCurrentStep: Boolean = false,
     currentStepPointsDown: Boolean = false,
     onCurrentStep: () -> Unit = {},
@@ -980,6 +982,7 @@ private fun BoxScope.LearnBar(
                     },
                 )
             }
+            if (showAdd) {
             Box(
                 Modifier
                     .align(Alignment.CenterEnd)
@@ -992,6 +995,7 @@ private fun BoxScope.LearnBar(
                 contentAlignment = Alignment.Center,
             ) {
                 GlyphMark(Glyph.Plus, Color.White, Modifier.size(d(23.83f, scale)))
+            }
             }
         }
         Row(
