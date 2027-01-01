@@ -149,6 +149,10 @@ struct BridgeCardFace: View {
     var selected: Bool? = nil
     var onMore: (() -> Void)? = nil
     var onToggle: (() -> Void)? = nil
+    var menuExpanded: Bool = false
+    var onDismissMenu: (() -> Void)? = nil
+    var menuRows: [(String, String?)] = []
+    var onMenuPick: ((Int) -> Void)? = nil
     var body: some View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: bridgePx(8, scale)) {
@@ -170,6 +174,13 @@ struct BridgeCardFace: View {
                 Button(action: onMore) {
                     BridgeArt(name: "more-vert").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
                 }.buttonStyle(.plain)
+                .overlay(alignment: .topTrailing) {
+                    if menuExpanded, let onMenuPick {
+                        BridgeMenu(scale: scale, rows: menuRows, onPick: onMenuPick)
+                            .offset(x: bridgePx(4, scale), y: bridgePx(28, scale))
+                            .zIndex(20)
+                    }
+                }
             }
             if let selected {
                 RoundedRectangle(cornerRadius: bridgePx(6, scale))
@@ -186,8 +197,15 @@ struct BridgeCardFace: View {
         .padding(.trailing, bridgePx(12, scale))
         .padding(.vertical, bridgePx(10, scale))
         .bridgeCard(scale, radius: 22)
+        .zIndex(menuExpanded ? 30 : 0)
         .contentShape(Rectangle())
-        .onTapGesture { onToggle?() }
+        .onTapGesture {
+            if menuExpanded {
+                onDismissMenu?()
+            } else {
+                onToggle?()
+            }
+        }
     }
 }
 

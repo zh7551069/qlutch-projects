@@ -14,6 +14,7 @@ struct MaterialsLibraryPane: View {
     var onOpenPack: (String) -> Void = { _ in }
     var onOpenCourse: (String) -> Void = { _ in }
     var onStudy: () -> Void = {}
+    var onCardsListOpen: (Bool) -> Void = { _ in }
 
     @State private var starred: [LibraryCard] = []
     @State private var subdecks: [LibraryDeck] = []
@@ -58,20 +59,21 @@ struct MaterialsLibraryPane: View {
     @State private var noteBodies: [String: String] = [:]
     @State private var deckQuery = ""
     @State private var pageScreen = "home"
+    @State private var firstLoadPending = true
 
-    @State private var liveCards: [(String, String)]?
-    @State private var liveNotes: [KnowledgeMaterialItem]?
-    @State private var liveImports: [KnowledgeMaterialItem]?
+    @State private var liveCards: [(String, String)] = []
+    @State private var liveNotes: [KnowledgeMaterialItem] = []
+    @State private var liveImports: [KnowledgeMaterialItem] = []
 
-    private var shownCards: [KnowledgePracticeCard] { cards }
+    private var cardPairs: [(String, String)] { liveCards }
 
-    private var cardPairs: [(String, String)] {
-        if let liveCards { return liveCards }
-        return cards.map { ($0.card_id, $0.title ?? "") }
+    private var noteItems: [KnowledgeMaterialItem] { liveNotes }
+    private var importItems: [KnowledgeMaterialItem] { liveImports }
+
+    private var cardMenuRows: [(String, String?)] {
+        guard let card = menuCard else { return [] }
+        return [(card.starred ? "取消收藏" : "收藏", "star"), ("编辑", "pencil"), ("分享", "share-arrow"), ("移动", nil), ("删除", "trash")]
     }
-
-    private var noteItems: [KnowledgeMaterialItem] { liveNotes ?? notes }
-    private var importItems: [KnowledgeMaterialItem] { liveImports ?? imports }
 
     private var cardItems: [LibraryCard] {
         cardPairs.reversed().map { LibraryCard(id: $0.0, title: $0.1.isEmpty ? "未命名" : $0.1, starred: false) }
@@ -84,19 +86,24 @@ struct MaterialsLibraryPane: View {
         let empty = items.isEmpty && noteItems.isEmpty && importItems.isEmpty && lessons.isEmpty && subdecks.isEmpty && starred.isEmpty
 
         VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
-            if loadFailed { Text("加载失败").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.ink(Color.primary)) }
-            if screen == "delete" || screen == "move" {
+            if firstLoadPending {
+                MaterialsLibrarySkeleton(scale: scale)
+            } else if loadFailed && empty {
+                Text("加载失败").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
+            }
+            if !firstLoadPending && (screen == "delete" || screen == "move") {
                 ForEach(items) { card in
                     BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, selected: selected.contains(card.id), onToggle: {
                         if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
                     })
                 }
-            } else if pageScreen == "cards" {
+            } else if !firstLoadPending && pageScreen == "cards" {
                 HStack(spacing: bridgePx(8, scale)) {
                     BridgeCircleButton(scale: scale, icon: "back", size: 46, elevated: false) { screen = "home" }
                     Text("题卡").font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 8/255, green: 16/255, blue: 36/255)))
                     Spacer()
                 }
+                .padding(.top, 8)
                 HStack(spacing: bridgePx(10, scale)) {
                     BridgeArt(name: "search").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
                     TextField("搜索题卡…", text: $query).font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 8/255, green: 16/255, blue: 36/255)))
@@ -110,7 +117,7 @@ struct MaterialsLibraryPane: View {
                     BridgeArt(name: "sort").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
                 }
                 ForEach(items.filter { query.isEmpty || $0.title.contains(query) }) { card in
-                    BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card })
+                    BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }, menuExpanded: menuCard?.id == card.id, onDismissMenu: { menuCard = nil }, menuRows: menuCard?.id == card.id ? cardMenuRows : [], onMenuPick: { index in openCardMenu(card, index) })
                 }
             } else if pageScreen == "note" {
                 HStack {
@@ -198,7 +205,7 @@ struct MaterialsLibraryPane: View {
                     .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
                     .shadow(color: Color.black.opacity(0.08), radius: bridgePx(6, scale), y: bridgePx(2, scale))
                 }
-            } else {
+            } else if !firstLoadPending {
                 if loadFailed && empty {
                     Text("加载失败").foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 } else if !empty {
@@ -247,7 +254,7 @@ struct MaterialsLibraryPane: View {
                             BridgeArt(name: "star").frame(width: bridgePx(22, scale), height: bridgePx(21, scale))
                             Text("收藏题卡 (\(starred.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                         }
-                        ForEach(starred) { card in BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }) }
+                        ForEach(starred) { card in BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }, menuExpanded: menuCard?.id == card.id, onDismissMenu: { menuCard = nil }, menuRows: menuCard?.id == card.id ? cardMenuRows : [], onMenuPick: { index in openCardMenu(card, index) }) }
                         Button { onStudy() } label: {
                             HStack(spacing: bridgePx(8, scale)) {
                                 BridgeArt(name: "gamepad").frame(width: bridgePx(26, scale), height: bridgePx(18, scale))
@@ -259,7 +266,7 @@ struct MaterialsLibraryPane: View {
                     }
                     if !items.isEmpty {
                         Text("题卡 (\(items.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
-                        ForEach(Array(items.prefix(3))) { card in BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }) }
+                        ForEach(Array(items.prefix(3))) { card in BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }, menuExpanded: menuCard?.id == card.id, onDismissMenu: { menuCard = nil }, menuRows: menuCard?.id == card.id ? cardMenuRows : [], onMenuPick: { index in openCardMenu(card, index) }) }
                         if items.count > 3 {
                             Button { screen = "cards" } label: {
                                 Text("查看全部").font(.system(size: bridgePx(14, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.black))
@@ -332,20 +339,6 @@ struct MaterialsLibraryPane: View {
                     BridgeMenu(scale: scale, rows: [("删除", "trash")]) { _ in
                         noteMenu = false
                         confirmDeleteNote = true
-                    }
-                }
-            }
-            if let card = menuCard {
-                HStack {
-                    Spacer()
-                    BridgeMenu(scale: scale, rows: [(card.starred ? "取消收藏" : "收藏", "star"), ("编辑", "pencil"), ("分享", "share-arrow"), ("移动", nil), ("删除", "trash")]) { index in
-                        switch index {
-                        case 0: toggleStar(card)
-                        case 1: openEdit(card)
-                        case 2: menuCard = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId))
-                        case 3: selected = [card.id]; menuCard = nil; screen = "move"; loadDecks()
-                        default: selected = [card.id]; menuCard = nil; screen = "delete"
-                        }
                     }
                 }
             }
@@ -803,6 +796,10 @@ struct MaterialsLibraryPane: View {
         .onChange(of: screen) { _, value in
             if value == "home" || value == "cards" || value == "note" { pageScreen = value }
         }
+        .onChange(of: pageScreen) { _, value in
+            onCardsListOpen(value == "cards")
+        }
+        .onDisappear { onCardsListOpen(false) }
         .overlay {
             if confirmExitEdit {
                 PublicConfirmDialog(title: "", message: "退出后，已修改内容不会保留", topLabel: "依然退出", bottomLabel: "返回修改", onTop: { confirmExitEdit = false; screen = "home" }, onBottom: { confirmExitEdit = false }, onDismiss: { confirmExitEdit = false }, scale: scale)
@@ -845,6 +842,16 @@ struct MaterialsLibraryPane: View {
         NotificationCenter.default.post(name: .qlutchOpenAiChatLesson, object: ["packId": packId, "regen": hasCourse, "courseId": lessons.first?.id ?? ""])
     }
 
+    private func openCardMenu(_ card: LibraryCard, _ index: Int) {
+        switch index {
+        case 0: toggleStar(card)
+        case 1: openEdit(card)
+        case 2: menuCard = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId))
+        case 3: selected = [card.id]; menuCard = nil; screen = "move"; loadDecks()
+        default: selected = [card.id]; menuCard = nil; screen = "delete"
+        }
+    }
+
     private func reload() async {
         async let stars = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/starred-cards", token: accessToken)
         async let subs = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/subdecks", token: accessToken)
@@ -854,6 +861,7 @@ struct MaterialsLibraryPane: View {
         let s = await stars, u = await subs, c = await courses, p = await practice, m = await materials
         if !(200..<300).contains(s.0) || !(200..<300).contains(u.0) || !(200..<300).contains(c.0) || !(200..<300).contains(p.0) || !(200..<300).contains(m.0) {
             loadFailed = true
+            firstLoadPending = false
             return
         }
         loadFailed = false
@@ -864,6 +872,7 @@ struct MaterialsLibraryPane: View {
         let parsed = LibraryParse.materials(m.1)
         liveNotes = parsed.filter { $0.source == "paste_note" }
         liveImports = parsed.filter { $0.source != "paste_note" }
+        firstLoadPending = false
         await loadAnswers()
         await loadNoteBodies()
     }
@@ -1155,4 +1164,23 @@ private func loadImportThumb(token: String, item: KnowledgeMaterialItem) async -
         }
     }
     return nil
+}
+
+
+private struct MaterialsLibrarySkeleton: View {
+    let scale: CGFloat
+    var body: some View {
+        VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
+            SkeletonBlock(cornerRadius: bridgePx(22, scale)).frame(maxWidth: .infinity).frame(height: bridgePx(72, scale))
+            HStack(spacing: bridgePx(8, scale)) {
+                ForEach(0..<3, id: \.self) { _ in
+                    SkeletonBlock(cornerRadius: bridgePx(22, scale)).frame(width: bridgePx(161, scale), height: bridgePx(126, scale))
+                }
+            }
+            SkeletonBlock(cornerRadius: bridgePx(6, scale)).frame(width: bridgePx(120, scale), height: bridgePx(18, scale))
+            ForEach(0..<3, id: \.self) { _ in
+                SkeletonBlock(cornerRadius: bridgePx(22, scale)).frame(maxWidth: .infinity).frame(height: bridgePx(89, scale))
+            }
+        }
+    }
 }

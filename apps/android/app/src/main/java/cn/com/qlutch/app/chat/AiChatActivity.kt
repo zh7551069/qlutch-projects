@@ -299,7 +299,8 @@ internal fun AiChatScreen(
     var draft by remember { mutableStateOf("") }
     var mapNodes by remember { mutableStateOf<List<PackNodeView>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
-    var recognizing by remember { mutableStateOf(initialSessionId.isBlank()) }
+    var recognizing by remember { mutableStateOf(initialSessionId.isBlank() && lessonPackId.isBlank()) }
+    var lessonFailToasted by remember { mutableStateOf(false) }
     var composerThinking by remember { mutableStateOf(false) }
     var retrying by remember { mutableStateOf(false) }
     // 题卡生成的开始时间（服务端 created_at）与用户是否点了停止。
@@ -555,7 +556,18 @@ internal fun AiChatScreen(
 
     LaunchedEffect(Unit) {
         if (initialSessionId.isNotBlank()) return@LaunchedEffect
+        if (lessonPackId.isNotBlank()) {
+            recognizing = false
+            state = AiChatLogic.afterFirstThought(state, packName = state.packName)
+            return@LaunchedEffect
+        }
         runRecognize(fromRetry = false)
+    }
+
+    LaunchedEffect(state.retryCards.size, lessonPackId) {
+        if (lessonPackId.isBlank() || state.retryCards.isEmpty() || lessonFailToasted) return@LaunchedEffect
+        lessonFailToasted = true
+        showCapsule("生成失败")
     }
 
 
@@ -1211,7 +1223,7 @@ internal fun AiChatScreen(
                             }
                         }
 
-                        AiChatLogic.TimelineKind.Retry -> state.retryCards.firstOrNull { it.id == entry.id }?.let { card ->
+                        AiChatLogic.TimelineKind.Retry -> if (lessonPackId.isBlank()) state.retryCards.firstOrNull { it.id == entry.id }?.let { card ->
                         val enabled = card.enabled && !retrying
                         Column(
                             Modifier

@@ -193,6 +193,7 @@ struct PackPage: View {
     var onOpenPack: (String) -> Void = { _ in }
 
     @State private var tab = PackTab.path
+    @State private var cardsListOpen = false
     @State private var stickyTitleVisible = false
     @State private var stickyTabsVisible = false
     @State private var moreMenuOpen = false
@@ -431,24 +432,26 @@ struct PackPage: View {
             ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: px(48, scale))
-                    titleRow(scale)
-                        .background(GeometryReader { geo in
-                            Color.clear.preference(key: PackTitleBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
-                        })
-                    if snap.owned { ownerChip(scale) }
-                    tabs(scale)
-                        .background(GeometryReader { geo in
-                            Color.clear.preference(key: PackTabsBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
-                        })
+                    if !cardsListOpen {
+                        Color.clear.frame(height: px(48, scale))
+                        titleRow(scale)
+                            .background(GeometryReader { geo in
+                                Color.clear.preference(key: PackTitleBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
+                            })
+                        if snap.owned { ownerChip(scale) }
+                        tabs(scale)
+                            .background(GeometryReader { geo in
+                                Color.clear.preference(key: PackTabsBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
+                            })
+                    }
                     Group {
                         switch tab {
                         case .path: pathList(scale, points)
-                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards, onOpenPack: { id in NotificationCenter.default.post(name: .qlutchOpenMaterialsPack, object: id) }, onOpenCourse: { node in tutorNodeId = node; showTutorCourse = true }, onStudy: { startPointPick() })
+                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards, onOpenPack: { id in NotificationCenter.default.post(name: .qlutchOpenMaterialsPack, object: id) }, onOpenCourse: { node in tutorNodeId = node; showTutorCourse = true }, onStudy: { startPointPick() }, onCardsListOpen: { cardsListOpen = $0 })
                         case .board: boardList(scale, friends, selfRow)
                         }
                     }
-                    Color.clear.frame(height: px(128, scale))
+                    Color.clear.frame(height: px(cardsListOpen ? 24 : 128, scale))
                 }
             }
             .coordinateSpace(name: "packDetail")
@@ -461,6 +464,7 @@ struct PackPage: View {
                 }
             }
             }
+            if !cardsListOpen {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     nav(scale, stickyTitle: stickyTitleVisible ? snap.title : nil)
@@ -470,6 +474,7 @@ struct PackPage: View {
                 Spacer(minLength: 0)
             }
             learnBar(scale) { scrollToCurrentTick += 1 }
+            }
         }
     }
 

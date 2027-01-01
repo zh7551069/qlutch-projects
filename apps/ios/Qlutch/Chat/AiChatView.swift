@@ -24,6 +24,7 @@ struct AiChatView: View {
     @State private var saving = false
     @State private var retrying = false
     @State private var recognizing = true // set false when restoring a session
+    @State private var lessonFailToasted = false
     @State private var mapNodes: [PackNodeView] = []
     // 题卡生成的开始时间（服务端 created_at）与用户是否点了停止。
     @State private var practiceStartedAt: Date?
@@ -278,7 +279,12 @@ struct AiChatView: View {
                     mapNodes = await AiChatSave.loadMapNodes(packId: state.packId)
                 }
             } else if initialSessionId.isEmpty {
-                await recognizeOnEnter()
+                if !lessonPackId.isEmpty {
+                    recognizing = false
+                    state = AiChatLogic.afterFirstThought(state, packName: state.packName)
+                } else {
+                    await recognizeOnEnter()
+                }
             }
         }
         .onChange(of: state.title) { _, _ in persistSnapshot() }
@@ -777,14 +783,21 @@ struct AiChatView: View {
     }
 
     @ViewBuilder private func retryCardView(_ card: AiChatRetryCard, scale: CGFloat) -> some View {
-            let enabled = card.enabled && !retrying
+        if !lessonPackId.isEmpty {
+            Color.clear.frame(height: 0).onAppear {
+                if !lessonFailToasted {
+                    lessonFailToasted = true
+                    TopToastCenter.shared.showCapsule("生成失败")
+                }
+            }
+        } else {
             VStack(alignment: .leading, spacing: 12) {
                 Text(AiChatLogic.failGenerate)
                     .foregroundStyle(card.enabled ? QlutchDarkTheme.ink(ink) : muted)
                 ActionButton(
                     type: .Primary,
                     label: (card.enabled && retrying) ? "重试中…" : "重试",
-                    enabled: enabled,
+                    enabled: card.enabled && !retrying,
                     loading: card.enabled && retrying,
                     scale: scale,
                     widthPx: nil,
@@ -796,6 +809,7 @@ struct AiChatView: View {
             .background(card.enabled ? QlutchDarkTheme.surface(Color.white) : Color(red: 243/255, green: 244/255, blue: 246/255))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(QlutchDarkTheme.border(cardLine), lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
     }
 
     private func modeButton(_ title: String, _ subtitle: String?, _ mode: AiChatMode, icon: String, scale: CGFloat, enabled: Bool = true) -> some View {

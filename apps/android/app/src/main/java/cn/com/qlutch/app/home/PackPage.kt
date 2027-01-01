@@ -200,6 +200,7 @@ internal fun PackPage(
     var tab by remember { mutableStateOf(PackTab.PATH) }
     var importing by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
+    var cardsListOpen by remember { mutableStateOf(false) }
     var currentNodeTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var currentNodeBottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var learnBarTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
@@ -398,24 +399,26 @@ internal fun PackPage(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(scroll)
-                        .padding(bottom = d(128f, scale)),
+                        .padding(bottom = d(if (cardsListOpen) 24f else 128f, scale)),
                 ) {
-                    Spacer(Modifier.height(d(48f, scale)))
-                    DetailTitle(
-                        scale,
-                        snap.title,
-                        modifier = Modifier.onGloballyPositioned { coords ->
-                            titleBottomInRoot = coords.positionInRoot().y + coords.size.height
-                        },
-                    )
-                    if (snap.owned) OwnerChip(scale)
-                    DetailTabs(
-                        scale,
-                        tab,
-                        modifier = Modifier.onGloballyPositioned { coords ->
-                            tabsBottomInRoot = coords.positionInRoot().y + coords.size.height
-                        },
-                    ) { tab = it }
+                    if (!cardsListOpen) {
+                        Spacer(Modifier.height(d(48f, scale)))
+                        DetailTitle(
+                            scale,
+                            snap.title,
+                            modifier = Modifier.onGloballyPositioned { coords ->
+                                titleBottomInRoot = coords.positionInRoot().y + coords.size.height
+                            },
+                        )
+                        if (snap.owned) OwnerChip(scale)
+                        DetailTabs(
+                            scale,
+                            tab,
+                            modifier = Modifier.onGloballyPositioned { coords ->
+                                tabsBottomInRoot = coords.positionInRoot().y + coords.size.height
+                            },
+                        ) { tab = it }
+                    }
                     when (tab) {
                         PackTab.PATH -> PublicKnowledgeMap(
                             nodes = points,
@@ -442,11 +445,12 @@ internal fun PackPage(
                                 tutorNodeId = node
                                 showTutorCourse = true
                             },
+                            onCardsListOpen = { cardsListOpen = it },
                         )
                         PackTab.BOARD -> BoardList(scale, ready, friends, selfXp, selfRank, ping, snap.title, snap.cards.size, packId, nestedScroll = true)
                     }
                 }
-                Column(
+                if (!cardsListOpen) Column(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
@@ -504,7 +508,7 @@ internal fun PackPage(
                 }
                 val currentBelow = currentNodeTop > learnBarTop - 1f
                 val currentCovered = currentNodeBottom < navBottomInRoot + 1f || currentBelow
-                LearnBar(
+                if (!cardsListOpen) LearnBar(
                     scale = scale,
                     onStart = startPointPick,
                     onAdd = { knowledge = true },

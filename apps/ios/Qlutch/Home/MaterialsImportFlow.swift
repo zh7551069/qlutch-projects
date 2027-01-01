@@ -1,6 +1,8 @@
 
 import SwiftUI
 import PhotosUI
+import Photos
+import Photos
 import UniformTypeIdentifiers
 import AVFoundation
 import UIKit
@@ -333,7 +335,8 @@ struct MaterialsImportFlow: View {
             guard let item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self) {
-                    add(ImportSourceItem(kind: "photo", name: "照片", contentType: "image/jpeg", bytes: data, source: "camera"))
+                    let name = photoDisplayName(for: item)
+                    add(ImportSourceItem(kind: "photo", name: name, contentType: "image/jpeg", bytes: data, source: "camera"))
                 }
             }
         }
@@ -630,6 +633,19 @@ struct MaterialsImportFlow: View {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else { return }
         add(ImportSourceItem(kind: kind, name: url.lastPathComponent, contentType: fallback, bytes: data, source: source))
+    }
+
+    private func photoDisplayName(for item: PhotosPickerItem) -> String {
+        if let id = item.itemIdentifier {
+            let assets = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil)
+            if let asset = assets.firstObject {
+                let resources = PHAssetResource.assetResources(for: asset)
+                if let name = resources.first?.originalFilename, !name.isEmpty {
+                    return name
+                }
+            }
+        }
+        return item.itemIdentifier ?? "照片"
     }
 
     private func submit() {
