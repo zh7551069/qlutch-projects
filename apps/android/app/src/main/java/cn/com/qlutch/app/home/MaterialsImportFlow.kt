@@ -382,17 +382,27 @@ internal fun MaterialsImportFlow(
         sheetView.viewTreeObserver.addOnGlobalLayoutListener(observer)
         onDispose { sheetView.viewTreeObserver.removeOnGlobalLayoutListener(observer) }
     }
+    val isMagicChoices = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && !photoMenu
+    val maxSheetHeight = maxHeight - bridgeDp(sheetTop, scale)
+    val magicSheetHeight = bridgeDp(564f, scale).let { target -> if (target < maxSheetHeight) target else maxSheetHeight }
+    val sheetModifier = Modifier
+        .fillMaxWidth()
+        .align(Alignment.BottomCenter)
+        .offset { IntOffset(0, -keyboardPx) }
+        .then(
+            if (isMagicChoices) Modifier.height(magicSheetHeight)
+            else Modifier.heightIn(max = maxSheetHeight),
+        )
+        .clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale)))
+        .background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)
+        .padding(horizontal = bridgeDp(16f, scale))
+        .then(
+            if (isMagicChoices) Modifier.padding(top = bridgeDp(19f, scale))
+            else Modifier.padding(vertical = bridgeDp(16f, scale)).verticalScroll(rememberScrollState()),
+        )
     Column(
-        Modifier
-            .fillMaxWidth()
-            .align(Alignment.BottomCenter)
-            .offset { IntOffset(0, -keyboardPx) }
-            .heightIn(max = maxHeight - bridgeDp(sheetTop, scale))
-            .clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale)))
-            .background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White)
-            .padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale))
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
+        sheetModifier,
+        verticalArrangement = if (isMagicChoices) Arrangement.Top else Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
         when {
             settings -> {
@@ -579,15 +589,7 @@ internal fun MaterialsImportFlow(
                 BridgePrimaryButton("导入", scale, enabled = sources.isNotEmpty()) { saveInto = true }
             }
             else -> {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.size(bridgeDp(42f, scale)))
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        BridgeImage("pencil", Modifier.size(bridgeDp(24f, scale)))
-                        Spacer(Modifier.width(bridgeDp(6f, scale)))
-                        Text("魔法导入", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
-                    }
-                    BridgeCircleButton(scale, "close", 42f, onClick = onClose)
-                }
+                MagicImportTitleRow(scale = scale, onClose = onClose)
                 if (photoMenu) {
                     BridgeOptionList(scale, listOf("拍照", "相册", "从文件选择")) { index ->
                         when (index) {
@@ -597,19 +599,89 @@ internal fun MaterialsImportFlow(
                         }
                     }
                 } else {
+                    Spacer(Modifier.height(bridgeDp(32f, scale)))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE1E8EF)), RoundedCornerShape(bridgeDp(24f, scale)))) {
-                        BridgeImportRow("拍摄你的笔记", "ill-import", scale) { photoMenu = true }
+                        MagicImportRow("拍摄你的笔记", "mi-scan", scale, pdfBadge = false) { photoMenu = true }
                         Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE9EEF2))))
-                        BridgeImportRow("PDF", "pdf-badge", scale) { pdf.launch("application/pdf") }
+                        MagicImportRow("PDF", "mi-pdf", scale, pdfBadge = true) { pdf.launch("application/pdf") }
                         Box(Modifier.fillMaxWidth().height(bridgeDp(1f, scale)).background(cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE9EEF2))))
-                        BridgeImportRow("粘贴笔记", "ill-notes", scale) { stage = "paste" }
+                        MagicImportRow("粘贴笔记", "mi-paste", scale, pdfBadge = false) { stage = "paste" }
                     }
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }
     }
     }
 
+}
+
+
+@Composable
+private fun MagicImportTitleRow(scale: Float, onClose: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(bridgeDp(42f, scale))) {
+        Row(
+            Modifier
+                .align(Alignment.Center)
+                .offset(x = bridgeDp(6f, scale)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BridgeImage("mi-wand", Modifier.size(bridgeDp(24f, scale)))
+            Spacer(Modifier.width(bridgeDp(8f, scale)))
+            Text("魔法导入", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+        }
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .size(bridgeDp(42f, scale))
+                .clip(CircleShape)
+                .border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE6E8ED)), CircleShape)
+                .clickable(onClick = onClose),
+            contentAlignment = Alignment.Center,
+        ) {
+            BridgeImage("mi-close-x", Modifier.size(bridgeDp(10f, scale)))
+        }
+    }
+}
+
+@Composable
+private fun MagicImportRow(label: String, icon: String, scale: Float, pdfBadge: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(bridgeDp(78f, scale))
+            .clickable(onClick = onClick)
+            .padding(start = bridgeDp(16f, scale)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (pdfBadge) {
+            BridgeImage(icon, Modifier.size(bridgeDp(36f, scale)))
+        } else {
+            Box(
+                Modifier
+                    .size(bridgeDp(38f, scale))
+                    .clip(CircleShape)
+                    .background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF4F6F8))),
+                contentAlignment = Alignment.Center,
+            ) {
+                BridgeImage(icon, Modifier.size(bridgeDp(22f, scale)))
+            }
+        }
+        Spacer(Modifier.width(bridgeDp(14f, scale)))
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)),
+            fontSize = bridgeSp(16f, scale),
+            fontWeight = FontWeight.SemiBold,
+        )
+        BridgeImage(
+            "mi-chevron",
+            Modifier
+                .padding(end = bridgeDp(28f, scale))
+                .size(width = bridgeDp(7f, scale), height = bridgeDp(12f, scale)),
+        )
+    }
 }
 
 private fun waitJob(token: String, jobId: String): Boolean {

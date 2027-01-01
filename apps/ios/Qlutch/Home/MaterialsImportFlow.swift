@@ -277,8 +277,12 @@ struct MaterialsImportFlow: View {
         GeometryReader { geo in
             let scale = PublicScale.of(geo.size.width)
             let sheetTop: CGFloat = settings ? 74 : (pickDeck ? 40 : (saveInto ? 496 : (stage == "paste" ? 140 : (stage == "step1" ? (photoMenu ? 417 : 506) : (photoMenu ? 417 : 278)))))
+            let isMagicChoices = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && !photoMenu
+            let maxSheetHeight = max(0, geo.size.height - bridgePx(sheetTop, scale))
+            let magicSheetHeight = min(bridgePx(564, scale), maxSheetHeight)
             // sheetTop 是弹层满高时的顶边上限；弹层贴屏幕底（键盘上方），内容自适应。
-            let sheetBody = VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
+            // 魔法导入三行态固定 564，顶边距卡片 93，卡片下留白 237；其他阶段仍贴底自适应。
+            let sheetBody = VStack(alignment: .leading, spacing: isMagicChoices ? 0 : bridgePx(12, scale)) {
                 if settings {
                     settingsPane(scale)
                 } else if pickDeck {
@@ -292,18 +296,27 @@ struct MaterialsImportFlow: View {
                 } else {
                     magicPane(scale)
                 }
+                if isMagicChoices {
+                    Spacer(minLength: 0)
+                }
             }
             .padding(.horizontal, bridgePx(16, scale))
-            .padding(.top, bridgePx(16, scale))
-            .padding(.bottom, bridgePx(24, scale))
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, bridgePx(isMagicChoices ? 19 : 16, scale))
+            .padding(.bottom, bridgePx(isMagicChoices ? 0 : 24, scale))
+            .frame(maxWidth: .infinity, maxHeight: isMagicChoices ? magicSheetHeight : nil, alignment: .topLeading)
             // 弹层从屏幕底部出现（贴底自适应，与 PublicSheet 半弹框同一模型）：内容短时贴底矮卡，
             // 内容长时顶边最多升到设计上限 sheetTop（相对键盘上方的可见高度），再高就在弹层内滚动。
-            ViewThatFits(in: .vertical) {
-                sheetBody
-                ScrollView { sheetBody }
+            Group {
+                if isMagicChoices {
+                    sheetBody
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        sheetBody
+                        ScrollView { sheetBody }
+                    }
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: max(0, geo.size.height - bridgePx(sheetTop, scale)), alignment: .bottom)
+            .frame(maxWidth: .infinity, maxHeight: isMagicChoices ? magicSheetHeight : maxSheetHeight, alignment: .bottom)
             .background(QlutchDarkTheme.surface(Color.white))
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             .frame(maxHeight: .infinity, alignment: .bottom)
@@ -513,14 +526,7 @@ struct MaterialsImportFlow: View {
     }
 
     @ViewBuilder private func magicPane(_ scale: CGFloat) -> some View {
-        HStack {
-            Color.clear.frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
-            HStack(spacing: bridgePx(6, scale)) {
-                BridgeArt(name: "pencil").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
-                Text("魔法导入").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 5/255, green: 13/255, blue: 31/255)))
-            }.frame(maxWidth: .infinity)
-            BridgeCircleButton(scale: scale, icon: "close", action: onClose)
-        }
+        MagicImportTitleRow(scale: scale, onClose: onClose)
         if photoMenu {
             BridgeOptionList(scale: scale, labels: ["拍照", "相册", "从文件选择"]) { index in
                 if index == 0 { showCamera = true }
@@ -528,15 +534,72 @@ struct MaterialsImportFlow: View {
                 else { showImageFile = true }
             }
         } else {
+            Color.clear.frame(height: bridgePx(32, scale))
             VStack(spacing: 0) {
-                BridgeImportRow(label: "拍摄你的笔记", icon: "ill-import", scale: scale) { photoMenu = true }
+                MagicImportRow(label: "拍摄你的笔记", icon: "mi-scan", scale: scale, pdfBadge: false) { photoMenu = true }
                 Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale))
-                BridgeImportRow(label: "PDF", icon: "pdf-badge", scale: scale) { showPDF = true }
+                MagicImportRow(label: "PDF", icon: "mi-pdf", scale: scale, pdfBadge: true) { showPDF = true }
                 Color(red: 233/255, green: 238/255, blue: 242/255).frame(height: bridgePx(1, scale))
-                BridgeImportRow(label: "粘贴笔记", icon: "ill-notes", scale: scale) { stage = "paste" }
+                MagicImportRow(label: "粘贴笔记", icon: "mi-paste", scale: scale, pdfBadge: false) { stage = "paste" }
             }
             .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(QlutchDarkTheme.border(Color(red: 225/255, green: 232/255, blue: 239/255)), lineWidth: bridgePx(1.5, scale)))
             .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
+        }
+    }
+
+    private struct MagicImportTitleRow: View {
+        let scale: CGFloat
+        let onClose: () -> Void
+        var body: some View {
+            ZStack {
+                HStack(spacing: bridgePx(8, scale)) {
+                    BridgeArt(name: "mi-wand").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
+                    Text("魔法导入").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 5/255, green: 13/255, blue: 31/255)))
+                }
+                .offset(x: bridgePx(6, scale))
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(action: onClose) {
+                        BridgeArt(name: "mi-close-x")
+                            .frame(width: bridgePx(10, scale), height: bridgePx(10, scale))
+                            .frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
+                            .overlay(Circle().stroke(QlutchDarkTheme.border(Color(red: 230/255, green: 232/255, blue: 237/255)), lineWidth: bridgePx(1, scale)))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(height: bridgePx(42, scale))
+        }
+    }
+
+    private struct MagicImportRow: View {
+        let label: String
+        let icon: String
+        let scale: CGFloat
+        let pdfBadge: Bool
+        let action: () -> Void
+        var body: some View {
+            Button(action: action) {
+                HStack(spacing: bridgePx(14, scale)) {
+                    if pdfBadge {
+                        BridgeArt(name: icon).frame(width: bridgePx(36, scale), height: bridgePx(36, scale))
+                    } else {
+                        BridgeArt(name: icon)
+                            .frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                            .frame(width: bridgePx(38, scale), height: bridgePx(38, scale))
+                            .background(QlutchDarkTheme.surface(Color(red: 244/255, green: 246/255, blue: 248/255)))
+                            .clipShape(Circle())
+                    }
+                    Text(label).font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 5/255, green: 13/255, blue: 31/255)))
+                    Spacer(minLength: 0)
+                    BridgeArt(name: "mi-chevron")
+                        .frame(width: bridgePx(7, scale), height: bridgePx(12, scale))
+                        .padding(.trailing, bridgePx(28, scale))
+                }
+                .padding(.leading, bridgePx(16, scale))
+                .frame(height: bridgePx(78, scale))
+            }
+            .buttonStyle(.plain)
         }
     }
 
