@@ -2,6 +2,7 @@
 package cn.com.qlutch.app.home
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -332,7 +333,10 @@ internal fun MaterialsImportFlow(
     fun readUri(uri: Uri, kind: String, source: String, fallbackType: String) {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return
         val type = context.contentResolver.getType(uri) ?: fallbackType
-        val name = uri.lastPathSegment?.substringAfterLast('/') ?: kind
+        val display = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+        val name = display?.takeIf { it.isNotBlank() } ?: kind
         add(ImportSource(kind, name, type, bytes, source))
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->

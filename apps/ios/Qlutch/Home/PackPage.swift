@@ -193,6 +193,7 @@ struct PackPage: View {
     var onOpenPack: (String) -> Void = { _ in }
 
     @State private var tab = PackTab.path
+    @State private var cardsListOpen = false
     @State private var stickyTitleVisible = false
     @State private var stickyTabsVisible = false
     @State private var moreMenuOpen = false
@@ -431,20 +432,22 @@ struct PackPage: View {
             ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: px(48, scale))
-                    titleRow(scale)
-                        .background(GeometryReader { geo in
-                            Color.clear.preference(key: PackTitleBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
-                        })
-                    if snap.owned { ownerChip(scale) }
-                    tabs(scale)
-                        .background(GeometryReader { geo in
-                            Color.clear.preference(key: PackTabsBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
-                        })
+                    if !cardsListOpen {
+                        Color.clear.frame(height: px(48, scale))
+                        titleRow(scale)
+                            .background(GeometryReader { geo in
+                                Color.clear.preference(key: PackTitleBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
+                            })
+                        if snap.owned { ownerChip(scale) }
+                        tabs(scale)
+                            .background(GeometryReader { geo in
+                                Color.clear.preference(key: PackTabsBottomKey.self, value: geo.frame(in: .named("packDetail")).maxY)
+                            })
+                    }
                     Group {
                         switch tab {
                         case .path: pathList(scale, points)
-                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards, onOpenPack: { id in NotificationCenter.default.post(name: .qlutchOpenMaterialsPack, object: id) }, onOpenCourse: { node in tutorNodeId = node; showTutorCourse = true }, onStudy: { startPointPick() })
+                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards, onOpenPack: { id in NotificationCenter.default.post(name: .qlutchOpenMaterialsPack, object: id) }, onOpenCourse: { node in tutorNodeId = node; showTutorCourse = true }, onStudy: { startPointPick() }, onCardsListOpen: { cardsListOpen = $0 })
                         case .board: boardList(scale, friends, selfRow)
                         }
                     }
@@ -461,6 +464,7 @@ struct PackPage: View {
                 }
             }
             }
+            if !cardsListOpen {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     nav(scale, stickyTitle: stickyTitleVisible ? snap.title : nil)
@@ -469,7 +473,8 @@ struct PackPage: View {
                 .background(LinearGradient(colors: [pageColor, pageColor.opacity(0)], startPoint: .top, endPoint: .bottom))
                 Spacer(minLength: 0)
             }
-            learnBar(scale) { scrollToCurrentTick += 1 }
+            }
+            learnBar(scale, hidePlus: cardsListOpen) { scrollToCurrentTick += 1 }
         }
     }
 
@@ -668,14 +673,14 @@ struct PackPage: View {
         .padding(.leading, px(CGFloat(indent), scale))
     }
 
-    private func learnBar(_ scale: CGFloat, onCurrentStep: @escaping () -> Void) -> some View {
+    private func learnBar(_ scale: CGFloat, hidePlus: Bool = false, onCurrentStep: @escaping () -> Void) -> some View {
         let currentBelow = currentNodeTop > learnBarTop - 1
         let covered = currentNodeBottom < (px(48, scale) + 56) || currentBelow
         let showCurrent = covered && snap.nodes.contains(where: { $0.kind == "point" && $0.isCurrent })
         return VStack(spacing: px(12, scale)) {
             // 当前进度用公共 ActionButton；箭头永远指向进行中节点。
             ZStack {
-                if showCurrent {
+                if showCurrent && !hidePlus {
                     ActionButton(
                         type: .Secondary,
                         label: PackPageLogic.currentStep,
@@ -691,6 +696,7 @@ struct PackPage: View {
                     }
                     .shadow(color: .black.opacity(0.08), radius: 6 * scale, y: 2 * scale)
                 }
+                if !hidePlus {
                 HStack {
                     Spacer(minLength: 0)
                     Button { knowledge = true } label: {
@@ -701,6 +707,7 @@ struct PackPage: View {
                             .overlay(Circle().stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
                     }
                     .buttonStyle(.plain)
+                }
                 }
             }
             Button { startPointPick() } label: {

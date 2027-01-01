@@ -1,5 +1,13 @@
 package cn.com.qlutch.app.home
 
+import cn.com.qlutch.app.ui.PackMenuPositionProvider
+
+import androidx.compose.ui.window.PopupProperties
+
+import androidx.compose.ui.window.Popup
+
+import androidx.compose.ui.platform.LocalDensity
+
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -210,6 +218,9 @@ internal fun BridgeCardFace(
     selected: Boolean? = null,
     onMore: (() -> Unit)? = null,
     onToggle: (() -> Unit)? = null,
+    menuExpanded: Boolean = false,
+    onDismissMenu: () -> Unit = {},
+    menuContent: (@Composable () -> Unit)? = null,
 ) {
     Box(
         Modifier
@@ -249,6 +260,17 @@ internal fun BridgeCardFace(
                 contentAlignment = Alignment.Center,
             ) {
                 BridgeImage("more-vert", Modifier.size(bridgeDp(18f, scale)))
+                if (menuExpanded && menuContent != null) {
+                    val density = LocalDensity.current
+                    val gapY = with(density) { bridgeDp(8f, scale).roundToPx() }
+                    Popup(
+                        popupPositionProvider = remember(gapY) { PackMenuPositionProvider(gapX = 0, gapY = gapY) },
+                        onDismissRequest = onDismissMenu,
+                        properties = PopupProperties(focusable = true),
+                    ) {
+                        menuContent()
+                    }
+                }
             }
         }
         if (selected != null) {

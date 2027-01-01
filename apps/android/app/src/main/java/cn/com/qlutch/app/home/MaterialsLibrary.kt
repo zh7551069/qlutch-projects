@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -118,6 +119,7 @@ internal fun MaterialsLibraryPane(
     onOpenPack: (String) -> Unit = {},
     onOpenCourse: (String) -> Unit = {},
     onStudy: () -> Unit = {},
+    onCardsListOpen: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -171,9 +173,10 @@ internal fun MaterialsLibraryPane(
         if (granted && NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
     }
 
-    var liveCards by remember(packId) { mutableStateOf(cards) }
-    var liveNotes by remember(packId) { mutableStateOf(notes) }
-    var liveImports by remember(packId) { mutableStateOf(imports) }
+    var liveCards by remember(packId) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var liveNotes by remember(packId) { mutableStateOf<List<KnowledgeMaterialItem>>(emptyList()) }
+    var liveImports by remember(packId) { mutableStateOf<List<KnowledgeMaterialItem>>(emptyList()) }
+    var firstLoadPending by remember(packId) { mutableStateOf(true) }
     fun reload() {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -187,6 +190,7 @@ internal fun MaterialsLibraryPane(
             }
             if (result.any { !MaterialsLibraryRemote.ok(it.first) }) {
                 loadFailed = true
+                firstLoadPending = false
                 return@launch
             }
             loadFailed = false
@@ -197,6 +201,7 @@ internal fun MaterialsLibraryPane(
             val materials = parseMaterials(result[4].second)
             liveNotes = materials.filter { it.source == "paste_note" }
             liveImports = materials.filter { it.source != "paste_note" }
+            firstLoadPending = false
         }
     }
     LaunchedEffect(packId) { reload() }
@@ -214,6 +219,44 @@ internal fun MaterialsLibraryPane(
     var deckQuery by remember { mutableStateOf("") }
     var pageScreen by remember { mutableStateOf("home") }
     LaunchedEffect(screen) { if (screen == "home" || screen == "cards" || screen == "note") pageScreen = screen }
+    LaunchedEffect(pageScreen) { onCardsListOpen(pageScreen == "cards") }
+    DisposableEffect(Unit) { onDispose { onCardsListOpen(false) } }
+
+    fun openCardMenuAction(card: LibraryCard, index: Int) {
+        when (index) {
+            0 -> scope.launch {
+                val method = if (card.starred) "DELETE" else "PUT"
+                val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request(method, "/v1/knowledge/packs/$packId/practice-cards/" + card.id + "/star", accessToken) }
+                menuCard = null
+                if (MaterialsLibraryRemote.ok(res.first)) reload()
+            }
+            1 -> {
+                menuCard = null
+                scope.launch {
+                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/practice-cards/" + card.id, accessToken) }
+                    if (!MaterialsLibraryRemote.ok(res.first)) return@launch
+                    val detail = parseDetail(res.second)
+                    edit = detail
+                    editStem = detail.stem
+                    editOptions = detail.options
+                    editCorrect = detail.correct
+                    editMode = "text"
+                    screen = "edit"
+                }
+            }
+            2 -> { menuCard = null; ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
+            3 -> {
+                selected = setOf(card.id)
+                menuCard = null
+                screen = "move"
+                scope.launch {
+                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
+                    decks = if (MaterialsLibraryRemote.ok(res.first)) parseDecks(res.second) else emptyList()
+                }
+            }
+            4 -> { selected = setOf(card.id); menuCard = null; screen = "delete" }
+        }
+    }
     LaunchedEffect(cardItems.map { it.id }, starred.map { it.id }) {
         val ids = (cardItems.map { it.id } + starred.map { it.id }).distinct()
         if (ids.isEmpty()) return@LaunchedEffect
@@ -244,17 +287,19 @@ internal fun MaterialsLibraryPane(
         Modifier.fillMaxWidth().padding(start = bridgeDp(16f, scale), end = bridgeDp(16f, scale), top = bridgeDp(16f, scale), bottom = bridgeDp(128f, scale)),
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
-        if (loadFailed) Text("加载失败", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)), fontSize = bridgeSp(14f, scale))
-        if (screen == "delete" || screen == "move") {
+        if (firstLoadPending) {
+            MaterialsLibrarySkeleton(scale)
+        } else if (loadFailed) Text("加载失败", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)), fontSize = bridgeSp(14f, scale))
+        if (!firstLoadPending && (screen == "delete" || screen == "move")) {
             cardItems.forEach { card ->
                 val on = card.id in selected
                 BridgeCardFace(card.title, answers[card.id], scale, selected = on, onToggle = {
                     selected = if (on) selected - card.id else selected + card.id
                 })
             }
-        } else when (pageScreen) {
+        } else if (!firstLoadPending) when (pageScreen) {
             "cards" -> {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
                     BridgeCircleButton(scale, "back", 46f, elevated = false) { screen = "home" }
                     Spacer(Modifier.width(bridgeDp(8f, scale)))
                     Text("题卡", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF081024)), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
@@ -281,7 +326,26 @@ internal fun MaterialsLibraryPane(
                     BridgeImage("sort", Modifier.size(bridgeDp(18f, scale)))
                 }
                 cardItems.filter { query.isBlank() || it.title.contains(query) }.forEach { card ->
-                    BridgeCardFace(card.title, answers[card.id], scale, onMore = { menuCard = card })
+                    BridgeCardFace(
+                        card.title,
+                        answers[card.id],
+                        scale,
+                        onMore = { menuCard = card },
+                        menuExpanded = menuCard?.id == card.id,
+                        onDismissMenu = { menuCard = null },
+                        menuContent = {
+                            BridgeMenu(
+                                scale,
+                                listOf(
+                                    (if (card.starred) "取消收藏" else "收藏") to "star",
+                                    "编辑" to "pencil",
+                                    "分享" to "share-arrow",
+                                    "移动" to null,
+                                    "删除" to "trash",
+                                ),
+                            ) { index -> openCardMenuAction(card, index) }
+                        },
+                    )
                 }
             }
             "note" -> {
@@ -454,7 +518,26 @@ internal fun MaterialsLibraryPane(
                             Spacer(Modifier.width(bridgeDp(6f, scale)))
                             BridgeSectionTitle("收藏题卡 (" + starred.size + ")", scale)
                         }
-                        starred.forEach { card -> BridgeCardFace(card.title, answers[card.id], scale, onMore = { menuCard = card }) }
+                        starred.forEach { card -> BridgeCardFace(
+                        card.title,
+                        answers[card.id],
+                        scale,
+                        onMore = { menuCard = card },
+                        menuExpanded = menuCard?.id == card.id,
+                        onDismissMenu = { menuCard = null },
+                        menuContent = {
+                            BridgeMenu(
+                                scale,
+                                listOf(
+                                    (if (card.starred) "取消收藏" else "收藏") to "star",
+                                    "编辑" to "pencil",
+                                    "分享" to "share-arrow",
+                                    "移动" to null,
+                                    "删除" to "trash",
+                                ),
+                            ) { index -> openCardMenuAction(card, index) }
+                        },
+                    ) }
                         Row(
                             Modifier.fillMaxWidth().height(bridgeDp(50f, scale)).bridgeCard(scale, 25f).clickable { onStudy() },
                             horizontalArrangement = Arrangement.Center,
@@ -467,7 +550,26 @@ internal fun MaterialsLibraryPane(
                     }
                     if (cardItems.isNotEmpty()) {
                         BridgeSectionTitle("题卡 (" + cardItems.size + ")", scale)
-                        cardItems.take(3).forEach { card -> BridgeCardFace(card.title, answers[card.id], scale, onMore = { menuCard = card }) }
+                        cardItems.take(3).forEach { card -> BridgeCardFace(
+                        card.title,
+                        answers[card.id],
+                        scale,
+                        onMore = { menuCard = card },
+                        menuExpanded = menuCard?.id == card.id,
+                        onDismissMenu = { menuCard = null },
+                        menuContent = {
+                            BridgeMenu(
+                                scale,
+                                listOf(
+                                    (if (card.starred) "取消收藏" else "收藏") to "star",
+                                    "编辑" to "pencil",
+                                    "分享" to "share-arrow",
+                                    "移动" to null,
+                                    "删除" to "trash",
+                                ),
+                            ) { index -> openCardMenuAction(card, index) }
+                        },
+                    ) }
                         if (cardItems.size > 3) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Row(
@@ -539,54 +641,6 @@ internal fun MaterialsLibraryPane(
             BridgeMenu(scale, listOf("删除" to "trash")) {
                 noteMenu = false
                 confirmDeleteNote = true
-            }
-        }
-    }
-    menuCard?.let { card ->
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            BridgeMenu(
-                scale,
-                listOf(
-                    (if (card.starred) "取消收藏" else "收藏") to "star",
-                    "编辑" to "pencil",
-                    "分享" to "share-arrow",
-                    "移动" to null,
-                    "删除" to "trash",
-                ),
-            ) { index ->
-                when (index) {
-                    0 -> scope.launch {
-                        val method = if (card.starred) "DELETE" else "PUT"
-                        val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request(method, "/v1/knowledge/packs/$packId/practice-cards/" + card.id + "/star", accessToken) }
-                        menuCard = null
-                        if (MaterialsLibraryRemote.ok(res.first)) reload()
-                    }
-                    1 -> {
-                        menuCard = null
-                        scope.launch {
-                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/practice-cards/" + card.id, accessToken) }
-                            if (!MaterialsLibraryRemote.ok(res.first)) return@launch
-                            val detail = parseDetail(res.second)
-                            edit = detail
-                            editStem = detail.stem
-                            editOptions = detail.options
-                            editCorrect = detail.correct
-                            editMode = "text"
-                            screen = "edit"
-                        }
-                    }
-                    2 -> { menuCard = null; ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
-                    3 -> {
-                        selected = setOf(card.id)
-                        menuCard = null
-                        screen = "move"
-                        scope.launch {
-                            val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
-                            decks = if (MaterialsLibraryRemote.ok(res.first)) parseDecks(res.second) else emptyList()
-                        }
-                    }
-                    4 -> { selected = setOf(card.id); menuCard = null; screen = "delete" }
-                }
             }
         }
     }
@@ -1086,6 +1140,22 @@ internal fun MaterialsLibraryPane(
     }
 }
 
+
+@Composable
+private fun MaterialsLibrarySkeleton(scale: Float) {
+    Column(verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
+        cn.com.qlutch.app.ui.SkeletonBlock(Modifier.fillMaxWidth().height(bridgeDp(72f, scale)), cornerRadius = 22f * scale)
+        Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
+            repeat(3) {
+                cn.com.qlutch.app.ui.SkeletonBlock(Modifier.width(bridgeDp(161f, scale)).height(bridgeDp(126f, scale)), cornerRadius = 22f * scale)
+            }
+        }
+        cn.com.qlutch.app.ui.SkeletonBlock(Modifier.width(bridgeDp(120f, scale)).height(bridgeDp(18f, scale)), cornerRadius = 6f * scale)
+        repeat(3) {
+            cn.com.qlutch.app.ui.SkeletonBlock(Modifier.fillMaxWidth().height(bridgeDp(89f, scale)), cornerRadius = 22f * scale)
+        }
+    }
+}
 
 private fun parsePracticeCards(raw: String): List<Pair<String, String>> {
     val items = JSONObject(raw).optJSONArray("items") ?: return emptyList()
