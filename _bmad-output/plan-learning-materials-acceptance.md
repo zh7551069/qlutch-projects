@@ -8,8 +8,8 @@ baseline_revision: '3490cc015a1fa6a0e52dc30be9f320fe2c6ec4a6'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
+review: product
+review_source: 产品经理PRD
 lenses_ran: []
 review_loop_iteration: 0
 context:
@@ -216,6 +216,11 @@ Android 与 iOS 都走。已登录。从某个知识包详情进入。默认页�
 - 确认没有改「保存后生成后来出现了题卡」。
 
 ## 评审
+
+- 结论：通过。
+- 必改：无。题卡全部列表打开时，底部「开始学习」保留，悬浮加号藏起。详情顶部返回、分享、搜索、更多仍只在列表打开时藏起。
+- 建议：iOS 相册读不到 originalFilename 时仍回退为「照片」。计划写过拿不到文件名时不要继续只显示「照片」。能读到 originalFilename 时用文件名。这一条留到装包后的真机复查，不挡这次合入。
+- 依据：产品经理PRD ask-5mldhr。实现提交 396d3ad079aab4205da71983066886a51894cbb1。
 
 ## Plan Change Log
 
