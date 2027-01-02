@@ -203,8 +203,8 @@ internal fun BridgeShareCard(scale: Float, onClick: () -> Unit) {
         BridgeImage("coin", Modifier.size(bridgeDp(34f, scale)))
         Spacer(Modifier.width(bridgeDp(10f, scale)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(bridgeDp(2f, scale))) {
-            Text("分享知识包，赚金币", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0D121F)), fontSize = bridgeSp(12.5f, scale), fontWeight = FontWeight.Medium)
-            Text("每次保存 +250 金币", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF464E5C)), fontSize = bridgeSp(11f, scale), fontWeight = FontWeight.Normal)
+            Text("分享知识包，赚金币", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000000)), fontSize = bridgeSp(12.5f, scale), fontWeight = FontWeight.Medium, fontFamily = cn.com.qlutch.app.shell.meSc)
+            Text("每次保存 +250 金币", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF676E7D)), fontSize = bridgeSp(11f, scale), fontWeight = FontWeight.Normal, fontFamily = cn.com.qlutch.app.shell.meSc)
         }
         BridgeImage("share-arrow", Modifier.size(bridgeDp(24f, scale)))
     }
