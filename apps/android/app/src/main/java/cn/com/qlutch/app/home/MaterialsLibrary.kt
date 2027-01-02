@@ -872,7 +872,8 @@ internal fun MaterialsLibraryPane(
                 }
             }
             if (screen == "move-target") {
-                BridgeSheetHeader("选择卡组", scale, { screen = "home"; selected = emptySet() })
+                BridgeSheetHeaderCloseEndCircle("选择卡组", scale, insetFromEdge = true) { screen = "home"; selected = emptySet() }
+                Text("正在移动 " + selected.size + " 张", modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5C6878)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -884,7 +885,6 @@ internal fun MaterialsLibraryPane(
                         inner()
                     })
                 }
-                Text("正在移动 " + selected.size + " 张", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5C6878)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 decks.filter { it.id != packId && (deckQuery.isBlank() || it.title.contains(deckQuery)) }.forEach { deck ->
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
@@ -1098,12 +1098,12 @@ internal fun MaterialsLibraryPane(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
-                    BridgeSheetHeader("移动题卡", scale, { screen = "home"; selected = emptySet() })
+                    BridgeSheetHeaderCloseEnd("移动题卡", scale) { screen = "home"; selected = emptySet() }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("已选 " + selected.size.toString(), color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF596770)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
                         Text("全选", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F1729)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })
                     }
-                    BridgePrimaryButton("移动", scale, enabled = selected.isNotEmpty(), color = Color(0xFF0B1220)) {
+                    BridgePrimaryButton("移动", scale, enabled = selected.isNotEmpty(), color = Color(0xFF0B1220), leading = { BridgeMoveButtonGlyph(scale) }) {
                         screen = "move-target"
                         scope.launch {
                             val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/deck-targets", accessToken) }
@@ -1117,7 +1117,7 @@ internal fun MaterialsLibraryPane(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(14f, scale)),
                 ) {
-                    BridgeSheetHeader("删除题卡", scale, { screen = "home"; selected = emptySet() })
+                    BridgeSheetHeaderCloseEnd("删除题卡", scale) { screen = "home"; selected = emptySet() }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("已选 " + selected.size.toString(), color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF596770)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
                         Text("全选", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F1729)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { selected = cardItems.map { it.id }.toSet() })

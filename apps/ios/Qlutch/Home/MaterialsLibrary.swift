@@ -487,7 +487,8 @@ struct MaterialsLibraryPane: View {
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
             if screen == "move-target" {
-                BridgeSheetHeader(title: "选择卡组", scale: scale, onClose: { screen = "home"; selected = [] })
+                BridgeSheetHeaderCloseEndCircle(title: "选择卡组", scale: scale, onClose: { screen = "home"; selected = [] })
+                Text("正在移动 \(selected.count) 张").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 92/255, green: 104/255, blue: 120/255))).frame(maxWidth: .infinity, alignment: .center)
                 HStack(spacing: bridgePx(10, scale)) {
                     BridgeArt(name: "search").frame(width: bridgePx(26, scale), height: bridgePx(26, scale))
                     TextField("搜索我的卡组", text: $deckQuery).font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255)))
@@ -497,7 +498,6 @@ struct MaterialsLibraryPane: View {
                 .background(QlutchDarkTheme.surface(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 237/255, blue: 240/255)), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)))
-                Text("正在移动 \(selected.count) 张").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 92/255, green: 104/255, blue: 120/255)))
                 ForEach(decks.filter { $0.id != packId && (deckQuery.isEmpty || $0.title.contains(deckQuery)) }) { deck in
                     Button { move(to: deck.id) } label: {
                         HStack(spacing: bridgePx(16, scale)) {
@@ -667,13 +667,13 @@ struct MaterialsLibraryPane: View {
                 }
             if screen == "move" {
                 VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
-                    BridgeSheetHeader(title: "移动题卡", scale: scale, onClose: { screen = "home"; selected = [] })
+                    BridgeSheetHeaderCloseEnd(title: "移动题卡", scale: scale, onClose: { screen = "home"; selected = [] })
                     HStack {
                         Text("已选 \(selected.count)").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 89/255, green: 97/255, blue: 112/255)))
                         Spacer()
                         Button("全选") { selected = Set(items.map(\.id)) }.font(.system(size: bridgePx(14, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 41/255)))
                     }
-                    BridgePrimaryButton(label: "移动", scale: scale, enabled: !selected.isEmpty) {
+                    BridgePrimaryButton(label: "移动", scale: scale, enabled: !selected.isEmpty, showsMoveIcon: true) {
                         screen = "move-target"
                         loadDecks()
                     }
@@ -685,7 +685,7 @@ struct MaterialsLibraryPane: View {
             }
             if screen == "delete" {
                 VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
-                    BridgeSheetHeader(title: "删除题卡", scale: scale, onClose: { screen = "home"; selected = [] })
+                    BridgeSheetHeaderCloseEnd(title: "删除题卡", scale: scale, onClose: { screen = "home"; selected = [] })
                     HStack {
                         Text("已选 \(selected.count)").font(.system(size: bridgePx(14, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 89/255, green: 97/255, blue: 112/255)))
                         Spacer()

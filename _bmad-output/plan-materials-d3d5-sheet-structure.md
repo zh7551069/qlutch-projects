@@ -3,7 +3,7 @@ title: 'D3删除卡片 D4移动卡片选择 D5移动目标选择'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '94ad71bccc07175ad70258aba2f4cb62fd004d6d'
 route: full
 route_source: pinned
@@ -235,6 +235,16 @@ Bridge 文案是英文。应用已定中文，继续用：
 ## 评审
 
 ## Implementation Notes
+
+- 2027-01-02 实现。计划提交 236e417015702907150f3073b184174cdcf65ca0 只含本计划文件，父提交 94ad71bccc07175ad70258aba2f4cb62fd004d6d。
+- Android：MaterialsBridgeUi.kt 新增 BridgeSheetHeaderCloseEnd（D3、D4 右上 36×36 浅灰圆 #F6F6F7 加叉 #111827，标题居中）、BridgeSheetHeaderCloseEndCircle（D5 右上 42×42 白圆、描边 #ECEDF0、叉 #111420）、BridgeMoveButtonGlyph（card-move 路径改白色）。BridgePrimaryButton 增加可选 leading，默认不变。BridgeCardMenuGlyph 增加可选 tint，默认不变。BridgeSheetHeader 与 BridgeCircleButton 未改。
+- Android：MaterialsLibrary.kt 的 D3、D4 改用右上浅灰圆关闭；D4「移动」传入白色移动图标；D5 改用右上白圆描边关闭，并把「正在移动 N 张」移到标题下、搜索上，水平居中。
+- iOS：MaterialsBridgeUI.swift 与 MaterialsLibrary.swift 做同样改动。BridgePrimaryButton 增加可选 showsMoveIcon，默认不变。
+- 叉按 Bridge 矢量绘制：D3、D4 用 j5qkiv.svg（11 视图，居中放在 16 外框），D5 用 tyi43l.svg（12 视图，居中放在 18 外框）。
+- 位置：D3、D4 关闭圆距右 20、相对弹层顶 17；D5 关闭圆距右 16、相对弹层顶 9。Android 的 D5 容器没有 16 内边距，所以按屏幕边计算；iOS 的 D5 容器有 16 内边距，按内容边计算。
+- 中文文案、请求、勾选、全选、关闭后的去向未改。其他共用标题行的弹层仍是左侧裸叉。
+- Android compileDebugKotlin 通过。iOS Debug 模拟器构建 BUILD SUCCEEDED。未做界面自测。评审栏留空。
+
 
 ## Plan Change Log
 
