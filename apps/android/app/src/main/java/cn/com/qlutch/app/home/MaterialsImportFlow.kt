@@ -154,12 +154,12 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
         val dialogTopPx = maxOf(WindowInsets.statusBars.getTop(density), WindowInsets.displayCutout.getTop(density))
         val systemTop = with(density) { maxOf(activityTopPx, dialogTopPx).toDp() }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        BoxWithConstraints {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val scale = publicContentScale(maxWidth.value)
         val designTop = bridgeDp(42f, scale)
         val cardTop = if (systemTop > designTop) systemTop else designTop
         Column(
-            Modifier.fillMaxWidth().padding(top = cardTop).clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+            Modifier.width(bridgeDp(354f, scale)).padding(top = cardTop).height(bridgeDp(151f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -172,11 +172,22 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
             }
             when (ImportResultCenter.phase) {
                 "thinking" -> {
-                    ImportResultCenter.steps.forEach { Text(it, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(15f, scale)) }
+                    val thinkingScroll = rememberScrollState()
+                    LaunchedEffect(ImportResultCenter.steps, thinkingScroll.maxValue) {
+                        thinkingScroll.scrollTo(thinkingScroll.maxValue)
+                    }
+                    Column(
+                        Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(thinkingScroll),
+                        verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
+                    ) {
+                        ImportResultCenter.steps.forEach { Text(it, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(15f, scale)) }
+                    }
                 }
                 "success" -> {
                     val count = ImportResultCenter.cardCount ?: 0
-                    Text("已生成 " + count.toString() + " 张题卡，导入完成", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
+                    Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                        Text("已生成 " + count.toString() + " 张题卡，导入完成", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
+                    }
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0D1429)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(20f, scale))) else Modifier).clickable {
                             ImportResultCenter.visible = false
@@ -195,7 +206,9 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                 "failed" -> {
                     val name = ImportResultCenter.fileName
                     val text = if (name.isBlank()) "上一次导入的材料，生成题卡失败" else name + "，生成题卡失败"
-                    Text(text, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
+                    Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                        Text(text, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
+                    }
                 }
             }
         }
