@@ -15,6 +15,8 @@ struct MaterialsLibraryPane: View {
     var onOpenCourse: (String) -> Void = { _ in }
     var onStudy: () -> Void = {}
     var onCardsListOpen: (Bool) -> Void = { _ in }
+    var onNoteDetailOpen: (Bool) -> Void = { _ in }
+    @ObservedObject var footer: NoteFooterBridge
 
     @State private var starred: [LibraryCard] = []
     @State private var subdecks: [LibraryDeck] = []
@@ -43,8 +45,14 @@ struct MaterialsLibraryPane: View {
     @State private var editOptions: [(String, String)] = []
     @State private var editCorrect: [String] = []
     @State private var editMode = "text"
-    @State private var recordState = "idle"
-    @State private var recordSeconds = 0
+    private var recordState: String {
+        get { footer.recordState }
+        nonmutating set { footer.recordState = newValue }
+    }
+    private var recordSeconds: Int {
+        get { footer.recordSeconds }
+        nonmutating set { footer.recordSeconds = newValue }
+    }
     @State private var micDenied = false
     @State private var paste = false
     @State private var pasteText = ""
@@ -122,7 +130,7 @@ struct MaterialsLibraryPane: View {
                 }
             } else if pageScreen == "note" {
                 HStack {
-                    BridgeCircleButton(scale: scale, icon: "back", elevated: false) { screen = "home"; note = nil }
+                    BridgeCircleButton(scale: scale, icon: "back", elevated: false) { screen = "home"; note = nil; onNoteDetailOpen(false) }
                     Spacer()
                     BridgeCircleButton(scale: scale, icon: "share-arrow") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
                     ZStack(alignment: .topTrailing) {
@@ -138,83 +146,6 @@ struct MaterialsLibraryPane: View {
                 }
                 Text(note?.filename?.isEmpty == false ? note!.filename! : packTitle).font(.system(size: bridgePx(25, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 4/255, green: 10/255, blue: 27/255)))
                 Text(noteText).font(.system(size: bridgePx(16, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 6/255, green: 10/255, blue: 22/255)))
-                HStack(spacing: bridgePx(12, scale)) {
-                    if recordState == "idle" {
-                        Button {
-                            switch AVAudioSession.sharedInstance().recordPermission {
-                            case .granted:
-                                if NoteRecorder.shared.start() { recordSeconds = 0; recordState = "recording" }
-                            case .denied:
-                                micDenied = true
-                                micAsk = true
-                            default:
-                                micDenied = false
-                                micAsk = true
-                            }
-                        } label: {
-                            BridgeArt(name: "mic").frame(width: bridgePx(24, scale), height: bridgePx(24, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
-                        }.buttonStyle(.plain)
-                    }
-                    Button { onOpenCourse("") } label: {
-                        HStack(spacing: bridgePx(8, scale)) {
-                            BridgeArt(name: "study-gamepad").frame(width: bridgePx(28, scale), height: bridgePx(21, scale))
-                            Text("开始学习").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
-                        }
-                        .frame(maxWidth: .infinity).frame(height: bridgePx(50, scale))
-                        .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 15/255, green: 23/255, blue: 42/255))
-                        .clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
-                        .overlay(RoundedRectangle(cornerRadius: bridgePx(25, scale)).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
-                    }.buttonStyle(.plain)
-                    Button { polish() } label: {
-                        BridgeArt(name: "sparkle").frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
-                    }.buttonStyle(.plain)
-                }
-                if recordState != "idle" {
-                    VStack(alignment: .leading, spacing: bridgePx(8, scale)) {
-                        HStack {
-                            if recordState == "paused" {
-                                Button { NoteRecorder.shared.resume(); recordState = "recording" } label: {
-                                    BridgeArt(name: "mic").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
-                                }
-                                Button { NoteRecorder.shared.discard(); recordSeconds = 0; recordState = "idle" } label: {
-                                    Group { if let img = MaterialsBridgeArt.image("trash") { Image(uiImage: img).resizable().renderingMode(.template).scaledToFit().foregroundStyle(Color(red: 219/255, green: 38/255, blue: 38/255)).frame(width: bridgePx(20, scale), height: bridgePx(20, scale)) } }.frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
-                                }
-                            } else {
-                                Button { NoteRecorder.shared.pause(); recordState = "paused" } label: {
-                                    HStack(spacing: bridgePx(4, scale)) {
-                                        RoundedRectangle(cornerRadius: 1).fill(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255))).frame(width: bridgePx(3, scale), height: bridgePx(14, scale))
-                                        RoundedRectangle(cornerRadius: 1).fill(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255))).frame(width: bridgePx(3, scale), height: bridgePx(14, scale))
-                                    }
-                                    .frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
-                                }
-                            }
-                            Spacer()
-                            HStack(alignment: .center, spacing: bridgePx(3, scale)) {
-                                ForEach([8, 14, 6, 18, 10, 16, 7, 12, 5, 15, 9, 13], id: \.self) { h in
-                                    RoundedRectangle(cornerRadius: 1.5).fill(Color(red: 203/255, green: 213/255, blue: 225/255)).frame(width: bridgePx(3, scale), height: bridgePx(CGFloat(h), scale))
-                                }
-                            }
-                            Text(String(format: "%02d:%02d", recordSeconds / 60, recordSeconds % 60))
-                                .font(.system(size: bridgePx(14, scale), weight: .medium))
-                                .foregroundStyle(.white)
-                        }
-                        Button { generateNotes() } label: {
-                            Text("生成笔记").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(recordState == "paused" ? QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)) : Color(red: 176/255, green: 180/255, blue: 186/255))
-                                .frame(maxWidth: .infinity).frame(height: bridgePx(46, scale))
-                                .background(recordState == "paused" ? QlutchDarkTheme.surface(Color.white) : Color(red: 229/255, green: 231/255, blue: 235/255))
-                                .overlay(RoundedRectangle(cornerRadius: bridgePx(23, scale)).stroke(recordState == "paused" && QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
-                                .clipShape(RoundedRectangle(cornerRadius: bridgePx(23, scale)))
-                        }.disabled(recordState != "paused")
-                    }
-                    .padding(bridgePx(10, scale))
-                    .frame(height: bridgePx(108, scale))
-                    .background(Color(red: 15/255, green: 23/255, blue: 42/255))
-                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(28, scale)))
-                    .padding(bridgePx(6, scale))
-                    .background(QlutchDarkTheme.surface(Color.white))
-                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
-                    .shadow(color: Color.black.opacity(0.08), radius: bridgePx(6, scale), y: bridgePx(2, scale))
-                }
             } else if !firstLoadPending {
                 if loadFailed && empty {
                     Text("加载失败").foregroundStyle(QlutchDarkTheme.ink(Color.primary))
@@ -801,7 +732,15 @@ struct MaterialsLibraryPane: View {
         .onChange(of: pageScreen) { _, value in
             onCardsListOpen(value == "cards")
         }
-        .onDisappear { onCardsListOpen(false) }
+        .onDisappear {
+            onCardsListOpen(false)
+            onNoteDetailOpen(false)
+            footer.clearActions()
+        }
+        .onAppear { bindFooterActions() }
+        .onChange(of: confirmDeleteNote) { _, _ in syncConfirmCover() }
+        .onChange(of: micAsk) { _, _ in syncConfirmCover() }
+
         .overlay {
             if confirmExitEdit {
                 PublicConfirmDialog(title: "", message: "退出后，已修改内容不会保留", topLabel: "依然退出", bottomLabel: "返回修改", onTop: { confirmExitEdit = false; screen = "home" }, onBottom: { confirmExitEdit = false }, onDismiss: { confirmExitEdit = false }, scale: scale)
@@ -987,9 +926,42 @@ struct MaterialsLibraryPane: View {
         }
     }
 
+
+    private func bindFooterActions() {
+        footer.onMic = {
+            switch AVAudioSession.sharedInstance().recordPermission {
+            case .granted:
+                if NoteRecorder.shared.start() { recordSeconds = 0; recordState = "recording" }
+            case .denied:
+                micDenied = true
+                micAsk = true
+            default:
+                micDenied = false
+                micAsk = true
+            }
+        }
+        footer.onStudy = { onOpenCourse("") }
+        footer.onPolish = { polish() }
+        footer.onResume = { NoteRecorder.shared.resume(); recordState = "recording" }
+        footer.onDiscard = { NoteRecorder.shared.discard(); recordSeconds = 0; recordState = "idle" }
+        footer.onPause = { NoteRecorder.shared.pause(); recordState = "paused" }
+        footer.onGenerate = { generateNotes() }
+        syncConfirmCover()
+    }
+
+    private func syncConfirmCover() {
+        footer.confirmCovered = confirmDeleteNote || micAsk
+        footer.onConfirmDismiss = {
+            if confirmDeleteNote { confirmDeleteNote = false }
+            if micAsk { micAsk = false }
+        }
+    }
+
     private func openNote(_ item: KnowledgeMaterialItem) {
         note = item
         screen = "note"
+        bindFooterActions()
+        onNoteDetailOpen(true)
         Task {
             let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/\(item.material_id)/text", token: accessToken)
             if (200..<300).contains(res.0), let obj = try? JSONSerialization.jsonObject(with: Data(res.1.utf8)) as? [String: Any] {
@@ -1038,7 +1010,7 @@ struct MaterialsLibraryPane: View {
         guard let id = note?.material_id else { return }
         Task {
             let res = await MaterialsLibraryRemote.request("DELETE", "/v1/knowledge/materials/\(id)", token: accessToken)
-            if (200..<300).contains(res.0) { screen = "home"; note = nil; await reload() }
+            if (200..<300).contains(res.0) { screen = "home"; note = nil; onNoteDetailOpen(false); await reload() }
         }
     }
 
@@ -1222,6 +1194,125 @@ private struct MaterialsLibrarySkeleton: View {
             SkeletonBlock(cornerRadius: bridgePx(6, scale)).frame(width: bridgePx(120, scale), height: bridgePx(18, scale))
             ForEach(0..<3, id: \.self) { _ in
                 SkeletonBlock(cornerRadius: bridgePx(22, scale)).frame(maxWidth: .infinity).frame(height: bridgePx(89, scale))
+            }
+        }
+    }
+}
+
+final class NoteFooterBridge: ObservableObject {
+    @Published var recordState = "idle"
+    @Published var recordSeconds = 0
+    @Published var confirmCovered = false
+    var onMic: () -> Void = {}
+    var onStudy: () -> Void = {}
+    var onPolish: () -> Void = {}
+    var onPause: () -> Void = {}
+    var onResume: () -> Void = {}
+    var onDiscard: () -> Void = {}
+    var onGenerate: () -> Void = {}
+    var onConfirmDismiss: () -> Void = {}
+
+    func clearActions() {
+        onMic = {}
+        onStudy = {}
+        onPolish = {}
+        onPause = {}
+        onResume = {}
+        onDiscard = {}
+        onGenerate = {}
+        onConfirmDismiss = {}
+    }
+}
+
+struct NoteFooter: View {
+    let scale: CGFloat
+    @ObservedObject var footer: NoteFooterBridge
+    @Environment(\.tabSafeBottom) private var tabSafeBottom
+
+    var body: some View {
+        let pageColor = QlutchDarkTheme.page(Color(red: 249/255, green: 250/255, blue: 252/255))
+        let bottomPad = max(tabSafeBottom + bridgePx(12, scale), bridgePx(69, scale))
+        VStack(spacing: bridgePx(12, scale)) {
+            if footer.recordState == "idle" {
+                HStack(spacing: bridgePx(12, scale)) {
+                    if footer.recordState == "idle" {
+                        Button { footer.onMic() } label: {
+                            BridgeArt(name: "mic").frame(width: bridgePx(24, scale), height: bridgePx(24, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
+                        }.buttonStyle(.plain)
+                    }
+                    Button { footer.onStudy() } label: {
+                        HStack(spacing: bridgePx(8, scale)) {
+                            BridgeArt(name: "study-gamepad").frame(width: bridgePx(28, scale), height: bridgePx(21, scale))
+                            Text("开始学习").font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
+                        }
+                        .frame(maxWidth: .infinity).frame(height: bridgePx(50, scale))
+                        .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 15/255, green: 23/255, blue: 42/255))
+                        .clipShape(RoundedRectangle(cornerRadius: bridgePx(25, scale)))
+                        .overlay(RoundedRectangle(cornerRadius: bridgePx(25, scale)).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
+                    }.buttonStyle(.plain)
+                    Button { footer.onPolish() } label: {
+                        BridgeArt(name: "sparkle").frame(width: bridgePx(26, scale), height: bridgePx(26, scale)).frame(width: bridgePx(50, scale), height: bridgePx(50, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
+                    }.buttonStyle(.plain)
+                }
+            } else {
+                if footer.recordState != "idle" {
+                    VStack(alignment: .leading, spacing: bridgePx(8, scale)) {
+                        HStack {
+                            if footer.recordState == "paused" {
+                                Button { footer.onResume() } label: {
+                                    BridgeArt(name: "mic").frame(width: bridgePx(20, scale), height: bridgePx(20, scale)).frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
+                                }
+                                Button { footer.onDiscard() } label: {
+                                    Group { if let img = MaterialsBridgeArt.image("trash") { Image(uiImage: img).resizable().renderingMode(.template).scaledToFit().foregroundStyle(Color(red: 219/255, green: 38/255, blue: 38/255)).frame(width: bridgePx(20, scale), height: bridgePx(20, scale)) } }.frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
+                                }
+                            } else {
+                                Button { footer.onPause() } label: {
+                                    HStack(spacing: bridgePx(4, scale)) {
+                                        RoundedRectangle(cornerRadius: 1).fill(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255))).frame(width: bridgePx(3, scale), height: bridgePx(14, scale))
+                                        RoundedRectangle(cornerRadius: 1).fill(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255))).frame(width: bridgePx(3, scale), height: bridgePx(14, scale))
+                                    }
+                                    .frame(width: bridgePx(40, scale), height: bridgePx(40, scale)).background(QlutchDarkTheme.surface(Color.white)).clipShape(Circle())
+                                }
+                            }
+                            Spacer()
+                            HStack(alignment: .center, spacing: bridgePx(3, scale)) {
+                                ForEach([8, 14, 6, 18, 10, 16, 7, 12, 5, 15, 9, 13], id: \.self) { h in
+                                    RoundedRectangle(cornerRadius: 1.5).fill(Color(red: 203/255, green: 213/255, blue: 225/255)).frame(width: bridgePx(3, scale), height: bridgePx(CGFloat(h), scale))
+                                }
+                            }
+                            Text(String(format: "%02d:%02d", footer.recordSeconds / 60, footer.recordSeconds % 60))
+                                .font(.system(size: bridgePx(14, scale), weight: .medium))
+                                .foregroundStyle(.white)
+                        }
+                        Button { footer.onGenerate() } label: {
+                            Text("生成笔记").font(.system(size: bridgePx(16, scale), weight: .semibold)).foregroundStyle(footer.recordState == "paused" ? QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)) : Color(red: 176/255, green: 180/255, blue: 186/255))
+                                .frame(maxWidth: .infinity).frame(height: bridgePx(46, scale))
+                                .background(footer.recordState == "paused" ? QlutchDarkTheme.surface(Color.white) : Color(red: 229/255, green: 231/255, blue: 235/255))
+                                .overlay(RoundedRectangle(cornerRadius: bridgePx(23, scale)).stroke(footer.recordState == "paused" && QlutchDarkTheme.active ? QlutchDarkTheme.border : Color.clear, lineWidth: 1))
+                                .clipShape(RoundedRectangle(cornerRadius: bridgePx(23, scale)))
+                        }.disabled(footer.recordState != "paused")
+                    }
+                    .padding(bridgePx(10, scale))
+                    .frame(height: bridgePx(108, scale))
+                    .background(Color(red: 15/255, green: 23/255, blue: 42/255))
+                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(28, scale)))
+                    .padding(bridgePx(6, scale))
+                    .background(QlutchDarkTheme.surface(Color.white))
+                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(16, scale)))
+                    .shadow(color: Color.black.opacity(0.08), radius: bridgePx(6, scale), y: bridgePx(2, scale))
+                }
+            }
+        }
+        .padding(.horizontal, bridgePx(16, scale))
+        .padding(.top, bridgePx(12, scale))
+        .padding(.bottom, bottomPad)
+        .frame(maxWidth: .infinity)
+        .background(pageColor)
+        .overlay {
+            if footer.confirmCovered {
+                (QlutchDarkTheme.active ? QlutchDarkTheme.scrim.opacity(0.72) : Color(red: 15/255, green: 23/255, blue: 42/255).opacity(0.40))
+                    .contentShape(Rectangle())
+                    .onTapGesture { footer.onConfirmDismiss() }
             }
         }
     }

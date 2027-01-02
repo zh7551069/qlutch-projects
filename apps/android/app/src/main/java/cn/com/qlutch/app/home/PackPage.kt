@@ -58,6 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -201,6 +203,11 @@ internal fun PackPage(
     var importing by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
     var cardsListOpen by remember { mutableStateOf(false) }
+    var noteDetailOpen by remember { mutableStateOf(false) }
+    val noteFooter = remember(packId) { NoteFooterBridge() }
+    var savedNoteScroll by remember { mutableIntStateOf(0) }
+    var restoreNoteScroll by remember { mutableStateOf(false) }
+    var noteFooterHeightPx by remember { mutableIntStateOf(0) }
     var currentNodeTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var currentNodeBottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var learnBarTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
@@ -389,19 +396,34 @@ internal fun PackPage(
             val selfXp = PackPageLogic.selfExperience(snap.board.map { it.is_self to it.experience })
             val selfRank = snap.board.firstOrNull { it.is_self }?.rank ?: 0L
             val scroll = rememberScrollState()
+            LaunchedEffect(noteDetailOpen) {
+                if (noteDetailOpen) {
+                    scroll.scrollTo(0)
+                } else if (restoreNoteScroll) {
+                    restoreNoteScroll = false
+                    scroll.scrollTo(savedNoteScroll)
+                }
+            }
             var navBottomInRoot by remember { mutableFloatStateOf(0f) }
             var titleBottomInRoot by remember { mutableFloatStateOf(Float.MAX_VALUE) }
             var tabsBottomInRoot by remember { mutableFloatStateOf(Float.MAX_VALUE) }
             val stickyTitle = titleBottomInRoot <= navBottomInRoot + 1f
             val stickyTabs = tabsBottomInRoot <= navBottomInRoot + 1f
             Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                val densityForFooter = LocalDensity.current
+                val measuredFooter = with(densityForFooter) { noteFooterHeightPx.toDp() }
+                val estimatedFooter = bridgeDp(12f, scale) + bridgeDp(50f, scale) + bridgeDp(69f, scale)
+                val footerInset = if (noteFooterHeightPx > 0) measuredFooter else estimatedFooter
                 Column(
                     Modifier
                         .fillMaxSize()
+                        .then(
+                            if (noteDetailOpen) Modifier.padding(bottom = footerInset).clipToBounds() else Modifier,
+                        )
                         .verticalScroll(scroll)
-                        .padding(bottom = d(128f, scale)),
+                        .padding(bottom = if (noteDetailOpen) bridgeDp(12f, scale) else d(128f, scale)),
                 ) {
-                    if (!cardsListOpen) {
+                    if (!cardsListOpen && !noteDetailOpen) {
                         Spacer(Modifier.height(d(48f, scale)))
                         DetailTitle(
                             scale,
@@ -446,11 +468,21 @@ internal fun PackPage(
                                 showTutorCourse = true
                             },
                             onCardsListOpen = { cardsListOpen = it },
+                            onNoteDetailOpen = { open ->
+                                if (open && !noteDetailOpen) {
+                                    savedNoteScroll = scroll.value
+                                    noteDetailOpen = true
+                                } else if (!open && noteDetailOpen) {
+                                    noteDetailOpen = false
+                                    restoreNoteScroll = true
+                                }
+                            },
+                            noteFooter = noteFooter,
                         )
                         PackTab.BOARD -> BoardList(scale, ready, friends, selfXp, selfRank, ping, snap.title, snap.cards.size, packId, nestedScroll = true)
                     }
                 }
-                if (!cardsListOpen) Column(
+                if (!cardsListOpen && !noteDetailOpen) Column(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
@@ -508,6 +540,15 @@ internal fun PackPage(
                 }
                 val currentBelow = currentNodeTop > learnBarTop - 1f
                 val currentCovered = currentNodeBottom < navBottomInRoot + 1f || currentBelow
+                if (noteDetailOpen && tab == PackTab.MATERIALS) {
+                    NoteFooter(
+                        scale = scale,
+                        bridge = noteFooter,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { noteFooterHeightPx = it.height },
+                    )
+                } else if (!noteDetailOpen) {
                 LearnBar(
                     scale = scale,
                     onStart = startPointPick,
@@ -522,6 +563,7 @@ internal fun PackPage(
                     },
                     onBarTopInRoot = { learnBarTop = it },
                 )
+                }
             }
         }
         if (knowledge) {

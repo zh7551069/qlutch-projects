@@ -8,6 +8,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -36,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,6 +113,29 @@ internal object MaterialsLibraryRemote {
     fun ok(code: Int) = code in 200..299
 }
 
+
+internal class NoteFooterBridge {
+    var recordState by mutableStateOf("idle")
+    var recordSeconds by androidx.compose.runtime.mutableIntStateOf(0)
+    var onMic: () -> Unit = {}
+    var onStudy: () -> Unit = {}
+    var onPolish: () -> Unit = {}
+    var onPause: () -> Unit = {}
+    var onResume: () -> Unit = {}
+    var onDiscard: () -> Unit = {}
+    var onGenerate: () -> Unit = {}
+
+    fun clearActions() {
+        onMic = {}
+        onStudy = {}
+        onPolish = {}
+        onPause = {}
+        onResume = {}
+        onDiscard = {}
+        onGenerate = {}
+    }
+}
+
 @Composable
 internal fun MaterialsLibraryPane(
     scale: Float,
@@ -122,6 +149,8 @@ internal fun MaterialsLibraryPane(
     onOpenCourse: (String) -> Unit = {},
     onStudy: () -> Unit = {},
     onCardsListOpen: (Boolean) -> Unit = {},
+    onNoteDetailOpen: (Boolean) -> Unit = {},
+    noteFooter: NoteFooterBridge? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -162,8 +191,9 @@ internal fun MaterialsLibraryPane(
     var deckPickFailed by remember { mutableStateOf(false) }
     var micAsk by remember { mutableStateOf(false) }
     var micDenied by remember { mutableStateOf(false) }
-    var recordState by remember { mutableStateOf("idle") }
-    var recordSeconds by remember { mutableStateOf(0) }
+    val footerBridge = noteFooter ?: remember { NoteFooterBridge() }
+    var recordState by footerBridge::recordState
+    var recordSeconds by footerBridge::recordSeconds
     LaunchedEffect(recordState) {
         while (recordState == "recording") {
             kotlinx.coroutines.delay(1000)
@@ -226,7 +256,13 @@ internal fun MaterialsLibraryPane(
     var pageScreen by remember { mutableStateOf("home") }
     LaunchedEffect(screen) { if (screen == "home" || screen == "cards" || screen == "note") pageScreen = screen }
     LaunchedEffect(pageScreen) { onCardsListOpen(pageScreen == "cards") }
-    DisposableEffect(Unit) { onDispose { onCardsListOpen(false) } }
+    DisposableEffect(Unit) {
+        onDispose {
+            onCardsListOpen(false)
+            onNoteDetailOpen(false)
+            footerBridge.clearActions()
+        }
+    }
 
     fun openCardMenuAction(card: LibraryCard, index: Int) {
         when (index) {
@@ -289,8 +325,70 @@ internal fun MaterialsLibraryPane(
         noteBodies = loaded
     }
 
+
+    fun bindFooterActions() {
+        footerBridge.onMic = {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                if (NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
+            } else {
+                val asked = context.getSharedPreferences("qlutch_note_mic", 0).getBoolean("asked", false)
+                micDenied = asked
+                micAsk = true
+            }
+        }
+        footerBridge.onStudy = { onOpenCourse("") }
+        footerBridge.onPolish = {
+            val id = note?.material_id
+            if (id != null) {
+                scope.launch {
+                    val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/$id/polish", accessToken, "{}") }
+                    if (MaterialsLibraryRemote.ok(res.first)) noteText = JSONObject(res.second).optString("text", noteText)
+                    else TopToastCenter.show("AI润色失败，请重试", TopToastKind.Error)
+                }
+            }
+        }
+        footerBridge.onResume = {
+            NoteRecorder.resume()
+            recordState = "recording"
+        }
+        footerBridge.onDiscard = {
+            NoteRecorder.discard()
+            recordSeconds = 0
+            recordState = "idle"
+        }
+        footerBridge.onPause = {
+            NoteRecorder.pause()
+            recordState = "paused"
+        }
+        footerBridge.onGenerate = {
+            val noteId = note?.material_id
+            if (noteId != null) {
+                NoteRecorder.stop()
+                val file = NoteRecorder.file
+                if (file != null) {
+                    scope.launch {
+                        val summary = withContext(Dispatchers.IO) {
+                            val recId = uploadRecording(accessToken, packId, file) ?: return@withContext null
+                            val body = JSONObject().put("recording_material_id", recId).toString()
+                            val res = MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/" + noteId + "/recording-summaries", accessToken, body)
+                            if (MaterialsLibraryRemote.ok(res.first)) JSONObject(res.second).optString("text") else null
+                        }
+                        if (summary.isNullOrBlank()) TopToastCenter.show("生成笔记失败，请重试", TopToastKind.Error)
+                        else {
+                            noteText = summary
+                            recordState = "idle"
+                            NoteRecorder.discard()
+                        }
+                    }
+                }
+            }
+        }
+    }
+    SideEffect { bindFooterActions() }
+
     Column(
-        Modifier.fillMaxWidth().padding(start = bridgeDp(16f, scale), end = bridgeDp(16f, scale), top = bridgeDp(16f, scale), bottom = bridgeDp(128f, scale)),
+        Modifier.fillMaxWidth().padding(start = bridgeDp(16f, scale), end = bridgeDp(16f, scale), top = bridgeDp(16f, scale), bottom = if (pageScreen == "note") bridgeDp(12f, scale) else bridgeDp(128f, scale)),
         verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
         if (firstLoadPending) {
@@ -356,7 +454,7 @@ internal fun MaterialsLibraryPane(
             }
             "note" -> {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    BridgeCircleButton(scale, "back", 42f, elevated = false) { screen = "home"; note = null }
+                    BridgeCircleButton(scale, "back", 42f, elevated = false) { screen = "home"; note = null; onNoteDetailOpen(false) }
                     Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale))) {
                         BridgeCircleButton(scale, "share-arrow", 42f) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
                         Box {
@@ -380,125 +478,6 @@ internal fun MaterialsLibraryPane(
                 }
                 Text(note?.filename?.takeIf { it.isNotBlank() } ?: packTitle, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF040A1B)), fontSize = bridgeSp(25f, scale), fontWeight = FontWeight.Bold)
                 Text(noteText, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF060A16)), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.Medium)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
-                    if (recordState == "idle") {
-                        Box(
-                            Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
-                                val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                                if (granted) {
-                                    if (NoteRecorder.start(context)) { recordSeconds = 0; recordState = "recording" }
-                                } else {
-                                    val asked = context.getSharedPreferences("qlutch_note_mic", 0).getBoolean("asked", false)
-                                    micDenied = asked
-                                    micAsk = true
-                                }
-                            },
-                            contentAlignment = Alignment.Center,
-                        ) { BridgeImage("mic", Modifier.size(bridgeDp(24f, scale))) }
-                    }
-                    Row(
-                        Modifier.weight(1f).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0F172A)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(25f, scale))) else Modifier).clickable { onOpenCourse("") },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BridgeImage("study-gamepad", Modifier.size(bridgeDp(28f, scale)))
-                        Spacer(Modifier.width(bridgeDp(8f, scale)))
-                        Text("开始学习", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
-                            val id = note?.material_id ?: return@clickable
-                            scope.launch {
-                                val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/$id/polish", accessToken, "{}") }
-                                if (MaterialsLibraryRemote.ok(res.first)) noteText = JSONObject(res.second).optString("text", noteText)
-                                else TopToastCenter.show("AI润色失败，请重试", TopToastKind.Error)
-                            }
-                        },
-                        contentAlignment = Alignment.Center,
-                    ) { BridgeImage("sparkle", Modifier.size(bridgeDp(26f, scale))) }
-                }
-                if (recordState != "idle") {
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(16f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(bridgeDp(6f, scale)),
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().height(bridgeDp(108f, scale)).clip(RoundedCornerShape(bridgeDp(28f, scale))).background(Color(0xFF0F172A)).padding(bridgeDp(10f, scale)),
-                            verticalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                if (recordState == "paused") {
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
-                                        NoteRecorder.resume()
-                                        recordState = "recording"
-                                    }, contentAlignment = Alignment.Center) { BridgeImage("mic", Modifier.size(bridgeDp(20f, scale))) }
-                                    Spacer(Modifier.width(bridgeDp(10f, scale)))
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
-                                        NoteRecorder.discard()
-                                        recordSeconds = 0
-                                        recordState = "idle"
-                                    }, contentAlignment = Alignment.Center) {
-                                        val trashBmp = remember {
-                                            runCatching {
-                                                context.assets.open("materials-bridge/trash.png").use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() }
-                                            }.getOrNull()
-                                        }
-                                        if (trashBmp != null) {
-                                            androidx.compose.foundation.Image(
-                                                trashBmp,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(bridgeDp(20f, scale)),
-                                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                                                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFDB2626)),
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
-                                        NoteRecorder.pause()
-                                        recordState = "paused"
-                                    }, contentAlignment = Alignment.Center) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(4f, scale))) {
-                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A))))
-                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A))))
-                                        }
-                                    }
-                                }
-                                Spacer(Modifier.weight(1f))
-                                Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(3f, scale)), verticalAlignment = Alignment.CenterVertically) {
-                                    listOf(8, 14, 6, 18, 10, 16, 7, 12, 5, 15, 9, 13).forEach { h ->
-                                        Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(h.toFloat(), scale)).clip(RoundedCornerShape(bridgeDp(1.5f, scale))).background(Color(0xFFCBD5E1)))
-                                    }
-                                }
-                                Spacer(Modifier.width(bridgeDp(8f, scale)))
-                                Text(String.format("%02d:%02d", recordSeconds / 60, recordSeconds % 60), color = Color.White, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
-                            }
-                            Box(
-                                Modifier.fillMaxWidth().height(bridgeDp(46f, scale)).clip(RoundedCornerShape(bridgeDp(23f, scale))).background(if (recordState == "paused") { if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White } else Color(0xFFE5E7EB)).then(if (recordState == "paused" && cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.border, RoundedCornerShape(bridgeDp(23f, scale))) else Modifier).clickable(enabled = recordState == "paused") {
-                                    val noteId = note?.material_id ?: return@clickable
-                                    NoteRecorder.stop()
-                                    val file = NoteRecorder.file ?: return@clickable
-                                    scope.launch {
-                                        val summary = withContext(Dispatchers.IO) {
-                                            val recId = uploadRecording(accessToken, packId, file) ?: return@withContext null
-                                            val body = JSONObject().put("recording_material_id", recId).toString()
-                                            val res = MaterialsLibraryRemote.request("POST", "/v1/knowledge/materials/" + noteId + "/recording-summaries", accessToken, body)
-                                            if (MaterialsLibraryRemote.ok(res.first)) JSONObject(res.second).optString("text") else null
-                                        }
-                                        if (summary.isNullOrBlank()) TopToastCenter.show("生成笔记失败，请重试", TopToastKind.Error)
-                                        else {
-                                            noteText = summary
-                                            recordState = "idle"
-                                            NoteRecorder.discard()
-                                        }
-                                    }
-                                },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("生成笔记", color = if (recordState == "paused") cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-                }
             }
             else -> {
                 if (loadFailed && empty) {
@@ -626,6 +605,8 @@ internal fun MaterialsLibraryPane(
                                     Modifier.width(bridgeDp(234f, scale)).height(bridgeDp(168f, scale)).bridgeCard(scale, 22f).clickable {
                                         note = item
                                         screen = "note"
+                                        bindFooterActions()
+                                        onNoteDetailOpen(true)
                                         scope.launch {
                                             val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("GET", "/v1/knowledge/materials/" + item.material_id + "/text", accessToken) }
                                             if (MaterialsLibraryRemote.ok(res.first)) noteText = JSONObject(res.second).optString("text")
@@ -1167,7 +1148,7 @@ internal fun MaterialsLibraryPane(
             val id = note?.material_id ?: return@PublicConfirmDialog
             scope.launch {
                 val res = withContext(Dispatchers.IO) { MaterialsLibraryRemote.request("DELETE", "/v1/knowledge/materials/$id", accessToken) }
-                if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; note = null; reload() }
+                if (MaterialsLibraryRemote.ok(res.first)) { screen = "home"; note = null; onNoteDetailOpen(false); reload() }
             }
         }, onDismiss = { confirmDeleteNote = false }, scale = scale)
     }
@@ -1362,5 +1343,103 @@ private fun renderPdfThumb(bytes: ByteArray): androidx.compose.ui.graphics.Image
         null
     } finally {
         file.delete()
+    }
+}
+
+@Composable
+internal fun NoteFooter(scale: Float, bridge: NoteFooterBridge, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val recordState = bridge.recordState
+    val recordSeconds = bridge.recordSeconds
+    val density = LocalDensity.current
+    val navBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomPad = maxOf(bridgeDp(12f, scale), bridgeDp(69f, scale) - navBottom)
+    val pageBg = if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFFF9FAFC)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(pageBg)
+            .padding(start = bridgeDp(16f, scale), end = bridgeDp(16f, scale), top = bridgeDp(12f, scale), bottom = bottomPad),
+        verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
+    ) {
+        if (recordState == "idle") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale))) {
+                    if (recordState == "idle") {
+                        Box(
+                            Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable { bridge.onMic() },
+                            contentAlignment = Alignment.Center,
+                        ) { BridgeImage("mic", Modifier.size(bridgeDp(24f, scale))) }
+                    }
+                    Row(
+                        Modifier.weight(1f).height(bridgeDp(50f, scale)).clip(RoundedCornerShape(bridgeDp(25f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0F172A)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(25f, scale))) else Modifier).clickable { bridge.onStudy() },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BridgeImage("study-gamepad", Modifier.size(bridgeDp(28f, scale)))
+                        Spacer(Modifier.width(bridgeDp(8f, scale)))
+                        Text("开始学习", color = if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.ink else Color.White, fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        Modifier.size(bridgeDp(50f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable { bridge.onPolish() },
+                        contentAlignment = Alignment.Center,
+                    ) { BridgeImage("sparkle", Modifier.size(bridgeDp(26f, scale))) }
+                }
+
+        } else {
+                if (recordState != "idle") {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(16f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(bridgeDp(6f, scale)),
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().height(bridgeDp(108f, scale)).clip(RoundedCornerShape(bridgeDp(28f, scale))).background(Color(0xFF0F172A)).padding(bridgeDp(10f, scale)),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                if (recordState == "paused") {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable { bridge.onResume() }, contentAlignment = Alignment.Center) { BridgeImage("mic", Modifier.size(bridgeDp(20f, scale))) }
+                                    Spacer(Modifier.width(bridgeDp(10f, scale)))
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable { bridge.onDiscard() }, contentAlignment = Alignment.Center) {
+                                        val trashBmp = remember {
+                                            runCatching {
+                                                context.assets.open("materials-bridge/trash.png").use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                                            }.getOrNull()
+                                        }
+                                        if (trashBmp != null) {
+                                            androidx.compose.foundation.Image(
+                                                trashBmp,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(bridgeDp(20f, scale)),
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFDB2626)),
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Box(Modifier.size(bridgeDp(40f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable { bridge.onPause() }, contentAlignment = Alignment.Center) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(4f, scale))) {
+                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A))))
+                                            Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(14f, scale)).background(cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A))))
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(3f, scale)), verticalAlignment = Alignment.CenterVertically) {
+                                    listOf(8, 14, 6, 18, 10, 16, 7, 12, 5, 15, 9, 13).forEach { h ->
+                                        Box(Modifier.width(bridgeDp(3f, scale)).height(bridgeDp(h.toFloat(), scale)).clip(RoundedCornerShape(bridgeDp(1.5f, scale))).background(Color(0xFFCBD5E1)))
+                                    }
+                                }
+                                Spacer(Modifier.width(bridgeDp(8f, scale)))
+                                Text(String.format("%02d:%02d", recordSeconds / 60, recordSeconds % 60), color = Color.White, fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Medium)
+                            }
+                            Box(
+                                Modifier.fillMaxWidth().height(bridgeDp(46f, scale)).clip(RoundedCornerShape(bridgeDp(23f, scale))).background(if (recordState == "paused") { if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White } else Color(0xFFE5E7EB)).then(if (recordState == "paused" && cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.border, RoundedCornerShape(bridgeDp(23f, scale))) else Modifier).clickable(enabled = recordState == "paused") { bridge.onGenerate() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("生成笔记", color = if (recordState == "paused") cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0F172A)) else Color(0xFFB0B4BA), fontSize = bridgeSp(16f, scale), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+        }
     }
 }
