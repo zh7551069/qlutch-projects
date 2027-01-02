@@ -3,7 +3,7 @@ title: '生成题卡顶部弹框状态栏'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: 'c5b68ea4828cd4851948b964b989da68343ba3b3'
 route: full
 route_source: pinned
@@ -164,6 +164,15 @@ Android 与 iOS 都走下列入口。下表中的统一位置：
 
 ## Implementation Notes
 
+- 计划提交 5118e5552ef762d5d9dd8966f434c9d833822b87，父提交 c5b68ea4828cd4851948b964b989da68343ba3b3，只含 _bmad-output/plan-materials-generate-card-dialog-status-bar.md，md5 94670ca3ba895f73c0890536fa30fd49。
+- apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsImportFlow.kt：ImportResultHost 在 Dialog 之前读取主窗口的 WindowInsets.statusBars 与 displayCutout 的 top，在 Dialog 内读取弹框窗口的同名值，两者取最大值后按 density 换成 dp。卡片顶边取该系统顶部距离与 bridgeDp(42f, scale) 中的较大者。
+- 顶部留白加在共用 Column 的 fillMaxWidth() 之后、clip 和 background 之前，位于卡片背景之外。思考中、成功、失败共用这一处。
+- 未改 Dialog 的 decorFitsSystemWindows，未改关闭、开始学习、失败文案和轮询。未改 iOS。
+- Android ./gradlew :app:compileDebugKotlin 通过。构建产物放在 ~/Library/Caches/qlutch-build/generate-card-dialog-status-bar-20270102，结束后删除。未做界面自测。
+- 停在 built，待产品评审。未推送，未合 main，未部署，未打包。
+- 评审栏仍空。
+
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-qamzlc。代码基线 origin/main c5b68ea4828cd4851948b964b989da68343ba3b3。只写仓库外草稿，未提交，未改代码。评审栏留空。
+- 2027-01-02 实现完成，状态改为 built。计划提交与实现提交分开。评审栏留空。
