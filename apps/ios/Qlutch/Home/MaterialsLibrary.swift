@@ -489,11 +489,11 @@ struct MaterialsLibraryPane: View {
             if screen == "move-target" {
                 BridgeSheetHeaderCloseEndCircle(title: "选择卡组", scale: scale, onClose: { screen = "home"; selected = [] })
                 Text("正在移动 \(selected.count) 张").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 92/255, green: 104/255, blue: 120/255))).frame(maxWidth: .infinity, alignment: .center)
-                HStack(spacing: bridgePx(10, scale)) {
-                    BridgeArt(name: "search").frame(width: bridgePx(26, scale), height: bridgePx(26, scale))
+                HStack(spacing: bridgePx(11, scale)) {
+                    BridgeArt(name: "search-move-target").frame(width: bridgePx(26, scale), height: bridgePx(26, scale))
                     TextField("搜索我的卡组", text: $deckQuery).font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255)))
                 }
-                .padding(.horizontal, bridgePx(16, scale))
+                .padding(EdgeInsets(top: 0, leading: bridgePx(20, scale), bottom: 0, trailing: bridgePx(16, scale)))
                 .frame(height: bridgePx(55, scale))
                 .background(QlutchDarkTheme.surface(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 237/255, blue: 240/255)), lineWidth: 1))
