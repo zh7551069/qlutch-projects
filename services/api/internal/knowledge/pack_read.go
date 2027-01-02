@@ -319,7 +319,7 @@ func (s *Service) MaterialReadURL(ctx context.Context, accessToken, materialID s
 }
 
 // PackPracticeCards is a read-only list. There is no practice-card table, so items stay empty.
-// Prefetch stems are not returned.
+// Each item title is that stored practice card stem. Prefetch stems are not returned.
 func (s *Service) PackPracticeCards(ctx context.Context, accessToken, packID string, limit int, cursor, nodeID string) Result {
 	account, authErr := s.identity.AccountFromAccess(ctx, accessToken)
 	if authErr != nil {
@@ -329,7 +329,7 @@ func (s *Service) PackPracticeCards(ctx context.Context, accessToken, packID str
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
 	// A non-empty cursor continues after the card whose id is the cursor. practiceCardPage rejects an unknown cursor.
-	// nodeID selects cards for one point. The list stays metadata only: no stem, options, or answers.
+	// nodeID selects cards for one point. Each item title is that card stored stem. Options and answers are not returned.
 	if strings.Contains(nodeID, "\n") {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
@@ -353,7 +353,7 @@ func (s *Service) PackPracticeCards(ctx context.Context, accessToken, packID str
 			PackID:   card.PackID,
 			NodeID:   card.NodeID,
 			Position: card.Position,
-			Title:    card.Title,
+			Title:    card.Stem,
 		})
 	}
 	return s.marshal(http.StatusOK, practiceListView{
