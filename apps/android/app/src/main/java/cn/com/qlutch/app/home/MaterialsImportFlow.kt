@@ -56,8 +56,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import cn.com.qlutch.app.ApiConfig
 import cn.com.qlutch.app.ui.TopToastCenter
 import cn.com.qlutch.app.ui.TopToastKind
@@ -98,6 +96,7 @@ internal object ImportResultCenter {
     var dismissed by mutableStateOf(false)
     var leftPage by mutableStateOf(false)
     var quizPackId by mutableStateOf("")
+    var noticeEpoch by mutableIntStateOf(0)
 
     fun start(token: String, packId: String, packTitle: String, fileName: String, jobs: List<String>) {
         this.token = token
@@ -111,6 +110,7 @@ internal object ImportResultCenter {
         visible = true
         dismissed = false
         leftPage = false
+        noticeEpoch += 1
     }
 
     fun closeDialog() {
@@ -128,14 +128,8 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
             val snapshot = withContext(Dispatchers.IO) { pollJobs(ImportResultCenter.token, ImportResultCenter.jobIds) }
             if (snapshot.steps.isNotEmpty()) ImportResultCenter.steps = snapshot.steps
             if (snapshot.failed) {
-                val foreground = !ImportResultCenter.dismissed && !ImportResultCenter.leftPage && ImportResultCenter.visible
                 ImportResultCenter.phase = "failed"
-                if (foreground) {
-                    ImportResultCenter.visible = false
-                    TopToastCenter.show("生成失败", TopToastKind.Error)
-                } else {
-                    ImportResultCenter.visible = true
-                }
+                ImportResultCenter.visible = true
                 break
             }
             if (snapshot.done) {
@@ -147,20 +141,27 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
             delay(1200)
         }
     }
+    // 思考中通知从这次出现起 3 秒后只隐藏通知，轮询留在上面的 effect 里继续。
+    LaunchedEffect(ImportResultCenter.noticeEpoch) {
+        if (ImportResultCenter.noticeEpoch == 0 || ImportResultCenter.phase != "thinking") return@LaunchedEffect
+        delay(3000)
+        if (ImportResultCenter.phase == "thinking") {
+            ImportResultCenter.visible = false
+        }
+    }
     if (!ImportResultCenter.visible || ImportResultCenter.phase == "idle") return
-    // 主窗口的状态栏和顶部挖孔。弹框窗口第一帧可能还没有 inset，用这里的值兜底。
     val density = LocalDensity.current
     val activityTopPx = maxOf(WindowInsets.statusBars.getTop(density), WindowInsets.displayCutout.getTop(density))
-    Dialog(onDismissRequest = { ImportResultCenter.closeDialog() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val dialogTopPx = maxOf(WindowInsets.statusBars.getTop(density), WindowInsets.displayCutout.getTop(density))
-        val systemTop = with(density) { maxOf(activityTopPx, dialogTopPx).toDp() }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val systemTop = with(density) { activityTopPx.toDp() }
+    // 叠在页面上，不用 Dialog。外层不接收点击，通知以外的点击落到下面的页面。
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val scale = publicContentScale(maxWidth.value)
         val designTop = bridgeDp(42f, scale)
         val cardTop = if (systemTop > designTop) systemTop else designTop
+        val successHeight = if (ImportResultCenter.phase == "success") Modifier.height(bridgeDp(151f, scale)) else Modifier
         Column(
-            Modifier.width(bridgeDp(354f, scale)).padding(top = cardTop).height(bridgeDp(151f, scale)).clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+            Modifier.width(bridgeDp(354f, scale)).padding(top = cardTop).then(successHeight).clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -173,16 +174,8 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
             }
             when (ImportResultCenter.phase) {
                 "thinking" -> {
-                    val thinkingScroll = rememberScrollState()
-                    LaunchedEffect(ImportResultCenter.steps, thinkingScroll.maxValue) {
-                        thinkingScroll.scrollTo(thinkingScroll.maxValue)
-                    }
-                    Column(
-                        Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(thinkingScroll),
-                        verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
-                    ) {
-                        ImportResultCenter.steps.forEach { Text(it, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(15f, scale)) }
-                    }
+                    val latest = ImportResultCenter.steps.lastOrNull() ?: "正在整理知识点…"
+                    Text(latest, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(15f, scale))
                 }
                 "success" -> {
                     val count = ImportResultCenter.cardCount ?: 0
@@ -207,18 +200,13 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                 "failed" -> {
                     val name = ImportResultCenter.fileName
                     val text = if (name.isBlank()) "上一次导入的材料，生成题卡失败" else name + "，生成题卡失败"
-                    Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                        Text(text, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
-                    }
+                    Text(text, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
                 }
             }
         }
         }
-        }
     }
-
 }
-
 
 private fun decodePhotoThumbnail(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
     if (bytes.isEmpty()) return null

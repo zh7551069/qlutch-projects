@@ -30,6 +30,7 @@ final class ImportResultCenter: ObservableObject {
     @Published var dismissed = false
     @Published var leftPage = false
     @Published var quizPackId = ""
+    @Published var noticeEpoch = 0
 
     func start(token: String, packId: String, packTitle: String, fileName: String, jobs: [String]) {
         self.token = token
@@ -43,6 +44,7 @@ final class ImportResultCenter: ObservableObject {
         visible = true
         dismissed = false
         leftPage = false
+        noticeEpoch += 1
     }
 
     func closeDialog() {
@@ -54,79 +56,29 @@ final class ImportResultCenter: ObservableObject {
 struct ImportResultHost: View {
     @ObservedObject var center = ImportResultCenter.shared
     var onStartQuiz: (String) -> Void
+    @State private var hostWidth: CGFloat = 390
 
     var body: some View {
-        ZStack {
+        Group {
             if center.visible && center.phase != "idle" {
-                Color.black.opacity(0.2).ignoresSafeArea()
-                GeometryReader { geo in
-                    let scale = PublicScale.of(geo.size.width)
-                    VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
-                        HStack(spacing: bridgePx(9, scale)) {
-                            RoundedRectangle(cornerRadius: bridgePx(6, scale)).fill(Color(red: 251/255, green: 147/255, blue: 60/255)).frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
-                            Text(center.currentPackTitle).font(.system(size: bridgePx(14, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255))).lineLimit(1)
-                            Spacer()
-                            Button { center.closeDialog() } label: {
-                                BridgeArt(name: "toast-close").frame(width: bridgePx(14, scale), height: bridgePx(14, scale)).frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
-                            }.buttonStyle(.plain)
-                        }
-                        if center.phase == "thinking" {
-                            ViewThatFits(in: .vertical) {
-                                VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
-                                    ForEach(Array(center.steps.enumerated()), id: \.offset) { _, step in
-                                        Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
-                                    }
-                                }
-                                ScrollViewReader { proxy in
-                                    ScrollView {
-                                        VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
-                                            ForEach(Array(center.steps.enumerated()), id: \.offset) { index, step in
-                                                Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255))).id(index)
-                                            }
-                                        }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                    }
-                                    .onAppear { scrollThinkingToLatest(proxy) }
-                                    .onChange(of: center.steps) { _, _ in scrollThinkingToLatest(proxy) }
-                                }
+                let scale = PublicScale.of(hostWidth)
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    noticeCard(scale)
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, bridgePx(56, scale))
+                .frame(maxWidth: .infinity, alignment: .top)
+                .background {
+                    GeometryReader { geo in
+                        Color.clear
+                            .allowsHitTesting(false)
+                            .onAppear { hostWidth = geo.size.width }
+                            .onChange(of: geo.size.width) { _, width in
+                                hostWidth = width
                             }
-                        } else if center.phase == "success" {
-                            ViewThatFits(in: .vertical) {
-                                VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
-                                    Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
-                                    startLearningButton(scale)
-                                }
-                                VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
-                                    ScrollView {
-                                        Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                    }
-                                    startLearningButton(scale)
-                                }
-                            }
-
-                        } else if center.phase == "failed" {
-                            ViewThatFits(in: .vertical) {
-                                Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
-                                    .font(.system(size: bridgePx(14, scale)))
-                                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
-                                ScrollView {
-                                    Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
-                                        .font(.system(size: bridgePx(14, scale)))
-                                        .foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                            }
-                        }
                     }
-                    .padding(.horizontal, bridgePx(16, scale))
-                    .padding(.vertical, bridgePx(16, scale))
-                    .frame(width: bridgePx(354, scale), height: bridgePx(151, scale), alignment: .topLeading)
-                    .background(QlutchDarkTheme.surface(Color.white))
-                    .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
-                    .shadow(color: Color.black.opacity(0.08), radius: bridgePx(8, scale), y: bridgePx(2, scale))
-                    .padding(.top, bridgePx(56, scale))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
                 }
             }
         }
@@ -136,14 +88,8 @@ struct ImportResultHost: View {
                 let snapshot = await pollJobs(token: center.token, jobs: center.jobIds)
                 if !snapshot.steps.isEmpty { center.steps = snapshot.steps }
                 if snapshot.failed {
-                    let foreground = !center.dismissed && !center.leftPage && center.visible
                     center.phase = "failed"
-                    if foreground {
-                        center.visible = false
-                        TopToastCenter.shared.show(message: "生成失败", kind: .error)
-                    } else {
-                        center.visible = true
-                    }
+                    center.visible = true
                     break
                 }
                 if snapshot.done {
@@ -155,11 +101,60 @@ struct ImportResultHost: View {
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
             }
         }
+        .task(id: center.noticeEpoch) {
+            guard center.noticeEpoch > 0, center.phase == "thinking" else { return }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            if center.phase == "thinking" {
+                center.visible = false
+            }
+        }
     }
 
-    private func scrollThinkingToLatest(_ proxy: ScrollViewProxy) {
-        guard let last = center.steps.indices.last else { return }
-        proxy.scrollTo(last, anchor: .bottom)
+    private func noticeCard(_ scale: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+            HStack(spacing: bridgePx(9, scale)) {
+                RoundedRectangle(cornerRadius: bridgePx(6, scale)).fill(Color(red: 251/255, green: 147/255, blue: 60/255)).frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
+                Text(center.currentPackTitle).font(.system(size: bridgePx(14, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255))).lineLimit(1)
+                Spacer()
+                Button { center.closeDialog() } label: {
+                    BridgeArt(name: "toast-close").frame(width: bridgePx(14, scale), height: bridgePx(14, scale)).frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                }.buttonStyle(.plain)
+            }
+            if center.phase == "thinking" {
+                Text(center.steps.last ?? "正在整理知识点…")
+                    .font(.system(size: bridgePx(15, scale)))
+                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else if center.phase == "success" {
+                ViewThatFits(in: .vertical) {
+                    VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                        Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                        startLearningButton(scale)
+                    }
+                    VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                        ScrollView {
+                            Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        startLearningButton(scale)
+                    }
+                }
+            } else if center.phase == "failed" {
+                Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
+                    .font(.system(size: bridgePx(14, scale)))
+                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, bridgePx(16, scale))
+        .padding(.vertical, bridgePx(16, scale))
+        .frame(width: bridgePx(354, scale), alignment: .topLeading)
+        .frame(height: center.phase == "success" ? bridgePx(151, scale) : nil, alignment: .topLeading)
+        .background(QlutchDarkTheme.surface(Color.white))
+        .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
+        .shadow(color: Color.black.opacity(0.08), radius: bridgePx(8, scale), y: bridgePx(2, scale))
     }
 
     private func startLearningButton(_ scale: CGFloat) -> some View {
