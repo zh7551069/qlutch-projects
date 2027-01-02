@@ -160,8 +160,9 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
         val designTop = bridgeDp(42f, scale)
         val cardTop = if (systemTop > designTop) systemTop else designTop
         val successHeight = if (ImportResultCenter.phase == "success") Modifier.height(bridgeDp(151f, scale)) else Modifier
+        val bottomPad = if (ImportResultCenter.phase == "success") bridgeDp(19f, scale) else bridgeDp(14f, scale)
         Column(
-            Modifier.width(bridgeDp(354f, scale)).padding(top = cardTop).then(successHeight).clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+            Modifier.width(bridgeDp(354f, scale)).padding(top = cardTop).then(successHeight).clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(start = bridgeDp(16f, scale), end = bridgeDp(16f, scale), top = bridgeDp(16f, scale), bottom = bottomPad),
             verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -179,8 +180,8 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                 }
                 "success" -> {
                     val count = ImportResultCenter.cardCount ?: 0
-                    Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                        Text("已生成 " + count.toString() + " 张题卡，导入完成", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                        Text("已生成 " + count.toString() + " 张题卡，导入完成", modifier = Modifier.padding(start = bridgeDp(33f, scale)), color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF737885)), fontSize = bridgeSp(14f, scale))
                     }
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).background(if (cn.com.qlutch.app.ui.qlutchDarkActive()) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color(0xFF0D1429)).then(if (cn.com.qlutch.app.ui.qlutchDarkActive()) Modifier.border(bridgeDp(2f, scale), cn.com.qlutch.app.ui.QlutchDarkTheme.primaryStroke, RoundedCornerShape(bridgeDp(20f, scale))) else Modifier).clickable {

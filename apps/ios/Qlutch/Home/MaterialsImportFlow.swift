@@ -128,17 +128,23 @@ struct ImportResultHost: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if center.phase == "success" {
                 ViewThatFits(in: .vertical) {
-                    VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                    VStack(alignment: .leading, spacing: 0) {
                         Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                            .padding(.leading, bridgePx(33, scale))
+                        Spacer(minLength: bridgePx(10, scale))
                         startLearningButton(scale)
                     }
-                    VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                    .frame(maxHeight: .infinity, alignment: .topLeading)
+                    VStack(alignment: .leading, spacing: 0) {
                         ScrollView {
                             Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.leading, bridgePx(33, scale))
                         }
+                        Spacer(minLength: bridgePx(10, scale))
                         startLearningButton(scale)
                     }
+                    .frame(maxHeight: .infinity, alignment: .topLeading)
                 }
             } else if center.phase == "failed" {
                 Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
@@ -149,7 +155,8 @@ struct ImportResultHost: View {
             }
         }
         .padding(.horizontal, bridgePx(16, scale))
-        .padding(.vertical, bridgePx(16, scale))
+        .padding(.top, bridgePx(16, scale))
+        .padding(.bottom, bridgePx(center.phase == "success" ? 19 : 14, scale))
         .frame(width: bridgePx(354, scale), alignment: .topLeading)
         .frame(height: center.phase == "success" ? bridgePx(151, scale) : nil, alignment: .topLeading)
         .background(QlutchDarkTheme.surface(Color.white))

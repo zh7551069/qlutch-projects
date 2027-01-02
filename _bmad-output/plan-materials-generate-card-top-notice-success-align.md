@@ -3,7 +3,7 @@ title: '生成题卡顶部通知成功正文与按钮位置'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '207df9d08c3196574e08e35ea408816de07b9355'
 route: full
 route_source: pinned
@@ -184,6 +184,15 @@ context:
 
 ## Implementation Notes
 
+- 计划提交 8507f1dd3ffac048ba1037ed7e86f4b349345684 只含本计划文件，提交时 md5 为 9c6c8fb9b13b48555d3f945ab43e3a4c。实现提交的父提交是该计划提交。
+- Android apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsImportFlow.kt：成功正文加左侧缩进 33×scale。成功正文滚动列由 weight(1f, fill = false) 改为 weight(1f)，占满标题和按钮之间的剩余高度，把开始学习按钮推到卡片底部。成功下内边距改为 19，上内边距和横向内边距保持 16。思考中和失败上内边距保持 16，下内边距改为 14。高度仍跟内容。
+- iOS apps/ios/Qlutch/Home/MaterialsImportFlow.swift：成功正文加左侧缩进 33×scale。成功正文和开始学习按钮之间放入 Spacer(minLength: 10×scale)，成功内容 frame(maxHeight: .infinity)，在固定高度 151 内把按钮推到底。成功下内边距改为 19。思考中和失败上内边距保持 16，下内边距改为 14。正文超出时仍走原有纵向滚动分支，按钮保持可见。
+- 未改鸿蒙、接口、轮询、文案、按钮宽高和左右位置、卡片顶宽左缘、遮罩和关闭行为。
+- Android :app:compileDebugKotlin BUILD SUCCESSFUL。iOS Debug 模拟器 xcodebuild BUILD SUCCEEDED。未做界面自测。
+- 评审栏留空，留给产品经理另写。
+
+
 ## Plan Change Log
 
 - 2027-01-02 新草稿。同一交付物第二轮。依据产品经理PRD ask-rqqsix。代码基线 origin/main 207df9d08c3196574e08e35ea408816de07b9355。只写仓库外草稿，未提交，未改代码。评审栏留空。未找到这份交付物的锁定说明。
+- 2027-01-02 计划单独提交后实现。状态改为 built。评审栏仍空。
