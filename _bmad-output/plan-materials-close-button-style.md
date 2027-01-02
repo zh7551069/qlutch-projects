@@ -265,6 +265,10 @@ Android 与 iOS 都覆盖。打开弹层看到的关闭，按下表换成或保�
 
 ## 评审
 
+结论：通过。
+必改：无。
+建议：合入并打包后装到华为再量各关闭位置。iOS 未做真机核对。
+
 ## Implementation Notes
 
 ## Plan Change Log
