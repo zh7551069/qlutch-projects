@@ -162,6 +162,10 @@ context:
 
 ## 评审
 
+结论：通过。
+必改：无。
+建议：位置要等装到华为后再量。iOS 未做真机核对。
+
 ## Implementation Notes
 
 ## Plan Change Log
