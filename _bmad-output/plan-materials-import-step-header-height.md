@@ -3,7 +3,7 @@ title: '导入第1步标题行与弹层高度'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '3dce235ee4693360eb311fb5ca38102b786cf305'
 route: full
 route_source: pinned
@@ -182,6 +182,16 @@ context:
 
 ## Implementation Notes
 
+- 计划提交 d660052391b80fa630cea67f73045c901a9cf821，父提交 3dce235ee4693360eb311fb5ca38102b786cf305，只含 _bmad-output/plan-materials-import-step-header-height.md，md5 683e67599c910ef50d844f7b94499ff1。
+- apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsImportFlow.kt：导入第 1 步改为 Step1TitleRow。标题居中，左侧 mi-wand，右侧 42 关闭圆钮，关闭仍调用 onClose。未展开照片加号菜单时，弹层固定高度 336×scale 并贴底，上内边距 18，下内边距 56，标题行下间距 32，来源块到导入按钮 40。照片加号菜单展开时不固定 336，沿用原来的贴底自适应。
+- apps/ios/Qlutch/Home/MaterialsImportFlow.swift：同样增加 Step1TitleRow，并在第 1 步且照片加号菜单未展开时固定弹层高度 336×scale，上 18、下 56、标题到内容 32、来源块到按钮 40。菜单展开时不固定 336。
+- BridgeSheetHeader 默认结构和其他调用方未改。缩略图关闭的相对位置和关闭叉外框未改。照片缩略图、PDF 图标和文件名、笔记来源块尺寸未改。
+- Android ./gradlew :app:compileDebugKotlin 通过。iOS xcodebuild Debug 模拟器编译通过。构建产物放在 ~/Library/Caches/qlutch-build/import-step-header-height-20270102，结束后删除。未做界面自测。
+- 停在 built，待产品评审。未推送，未合 main，未部署，未打包。
+- 评审栏仍空。
+
+
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-vgr5lb。代码基线 origin/main 3dce235ee4693360eb311fb5ca38102b786cf305。只写仓库外草稿，未提交，未改代码。评审栏留空。
+- 2027-01-02 产品经理PRD ask-65nc5t 核对通过。计划单独提交。实现完成，状态改为 built。评审栏留空。
