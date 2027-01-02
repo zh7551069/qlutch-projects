@@ -3,7 +3,7 @@ title: '学习材料分享卡字体与颜色'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '5bcfd1603a25c433203d37cd3470d245d30a20d5'
 route: full
 route_source: pinned
@@ -157,11 +157,11 @@ Android 与 iOS 都走。已登录，从知识包详情进入「学习材料」�
 
 **Execution:**
 
-- [ ] 产品经理核对通过，并确认字体方案和深色处理。之后从基线建分支，先把计划单独提交为 _bmad-output/plan-materials-share-card-font-color.md，该提交只含计划。然后才改代码。
-- [ ] apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsBridgeUi.kt -- 第 206 行增加 fontFamily = cn.com.qlutch.app.shell.meSc，颜色改为 qlutchInk(Color(0xFF000000))。第 207 行增加同一 fontFamily，颜色改为 qlutchMuted(Color(0xFF676E7D))。字号和字重不动。
-- [ ] apps/ios/Qlutch/Resources/fonts/ -- 推荐方案下生成两份分享卡专用字体，并在 apps/ios/Info.plist 和 apps/ios/Info-E1.plist 新增登记。
-- [ ] apps/ios/Qlutch/Home/MaterialsBridgeUI.swift -- 第 131 行字体改为专用 Medium 字体，大小仍为 bridgePx(12.5, scale)，颜色改为 QlutchDarkTheme.ink(Color(red: 0, green: 0, blue: 0))。第 132 行改为专用 Regular 字体，大小仍为 bridgePx(11, scale)，颜色改为 QlutchDarkTheme.muted(Color(red: 103/255, green: 110/255, blue: 125/255))。
-- [ ] 实现后停在 built，交产品评审。评审通过前不合 main、不部署、不打包。
+- [x] 产品经理核对通过，并确认字体方案和深色处理。之后从基线建分支，先把计划单独提交为 _bmad-output/plan-materials-share-card-font-color.md，该提交只含计划。然后才改代码。
+- [x] apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsBridgeUi.kt -- 第 206 行增加 fontFamily = cn.com.qlutch.app.shell.meSc，颜色改为 qlutchInk(Color(0xFF000000))。第 207 行增加同一 fontFamily，颜色改为 qlutchMuted(Color(0xFF676E7D))。字号和字重不动。
+- [x] apps/ios/Qlutch/Resources/fonts/ -- 推荐方案下生成两份分享卡专用字体，并在 apps/ios/Info.plist 和 apps/ios/Info-E1.plist 新增登记。
+- [x] apps/ios/Qlutch/Home/MaterialsBridgeUI.swift -- 第 131 行字体改为专用 Medium 字体，大小仍为 bridgePx(12.5, scale)，颜色改为 QlutchDarkTheme.ink(Color(red: 0, green: 0, blue: 0))。第 132 行改为专用 Regular 字体，大小仍为 bridgePx(11, scale)，颜色改为 QlutchDarkTheme.muted(Color(red: 103/255, green: 110/255, blue: 125/255))。
+- [x] 实现后停在 built，交产品评审。评审通过前不合 main、不部署、不打包。
 
 **Acceptance Criteria:**
 
@@ -189,7 +189,15 @@ Android 与 iOS 都走。已登录，从知识包详情进入「学习材料」�
 
 ## Implementation Notes
 
+- 2027-01-02 产品经理确认推荐字体方案和只改浅色。计划单独提交 7c925489，父提交 5bcfd160，只含本计划。
+- Android：BridgeShareCard 两行加 fontFamily = cn.com.qlutch.app.shell.meSc，字重仍 Medium / Normal。浅色主文案 #000000，浅色副文案 #676E7D，仍经 qlutchInk / qlutchMuted，深色仍为 #F7F8FF / #C2C7E8。
+- iOS：从 me_noto_sans_sc.ttf 实例化 500 和 400，并子集到两行全部字符，生成 apps/ios/Qlutch/Resources/fonts/noto_sans_sc_share_medium.ttf（PostScript NotoSansSCShare-Medium）和 noto_sans_sc_share_regular.ttf（PostScript NotoSansSCShare-Regular）。两份都包含两行全部字符，保留 OFL 许可说明。
+- iOS 编译产物中新字体位于 Qlutch.app 根目录，与源文件 sha256 一致。Info.plist 和 Info-E1.plist 新增登记 noto_sans_sc_share_medium.ttf 和 noto_sans_sc_share_regular.ttf，按根目录路径。现有登记项未改。
+- iOS 两行用 .custom(name, fixedSize:)，浅色颜色同上，深色主题函数保留。
+- Android :app:compileDebugKotlin 成功。iOS 模拟器 Debug 编译成功。未做界面自测。
 
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-mjqat4 和 cont27 复查。基线 origin/main 5bcfd1603a25c433203d37cd3470d245d30a20d5。只写仓库外草稿，未提交，未改代码。评审栏留空。
+
+- 2027-01-02 计划核对通过后单独提交计划，再按确认的推荐方案实现。实现停在 built，评审栏仍空，未合 main、未部署、未打包。

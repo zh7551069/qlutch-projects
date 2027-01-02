@@ -41,6 +41,8 @@
 		<string>fonts/noto_sans_sc_semibold.ttf</string>
 		<string>fonts/noto_sans_sc_extrabold.ttf</string>
 		<string>fonts/inter_extrabold.ttf</string>
+		<string>noto_sans_sc_share_medium.ttf</string>
+		<string>noto_sans_sc_share_regular.ttf</string>
 	</array>
 </dict>
 </plist>

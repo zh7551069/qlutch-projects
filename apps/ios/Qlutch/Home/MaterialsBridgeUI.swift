@@ -128,8 +128,8 @@ struct BridgeShareCard: View {
             HStack(spacing: bridgePx(10, scale)) {
                 BridgeArt(name: "coin").frame(width: bridgePx(34, scale), height: bridgePx(34, scale))
                 VStack(alignment: .leading, spacing: bridgePx(2, scale)) {
-                    Text("分享知识包，赚金币").font(.system(size: bridgePx(12.5, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 13/255, green: 18/255, blue: 31/255)))
-                    Text("每次保存 +250 金币").font(.system(size: bridgePx(11, scale), weight: .regular)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 70/255, green: 78/255, blue: 92/255)))
+                    Text("分享知识包，赚金币").font(.custom("NotoSansSCShare-Medium", fixedSize: bridgePx(12.5, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 0, green: 0, blue: 0)))
+                    Text("每次保存 +250 金币").font(.custom("NotoSansSCShare-Regular", fixedSize: bridgePx(11, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 103/255, green: 110/255, blue: 125/255)))
                 }
                 Spacer()
                 BridgeArt(name: "share-arrow").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
