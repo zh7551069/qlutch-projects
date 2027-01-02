@@ -328,9 +328,7 @@ func (s *Service) PackPracticeCards(ctx context.Context, accessToken, packID str
 	if limit < 1 {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
 	}
-	if cursor != "" {
-		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
-	}
+	// A non-empty cursor continues after the card whose id is the cursor. practiceCardPage rejects an unknown cursor.
 	// nodeID selects cards for one point. The list stays metadata only: no stem, options, or answers.
 	if strings.Contains(nodeID, "\n") {
 		return Result{Err: codeErr("VALIDATION_MISSING_FIELD")}
