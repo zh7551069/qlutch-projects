@@ -444,6 +444,7 @@ internal fun MaterialsImportFlow(
     }
     val isMagicChoices = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && !photoMenu
     val isStep1Fixed = !settings && !pickDeck && !saveInto && stage == "step1" && !photoMenu
+    val isPhotoSource = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && photoMenu
     val maxSheetHeight = maxHeight - bridgeDp(sheetTop, scale)
     val magicSheetHeight = bridgeDp(564f, scale).let { target -> if (target < maxSheetHeight) target else maxSheetHeight }
     val step1SheetHeight = bridgeDp(336f, scale).let { target -> if (target < maxSheetHeight) target else maxSheetHeight }
@@ -462,6 +463,7 @@ internal fun MaterialsImportFlow(
         .then(
             if (isMagicChoices) Modifier.padding(top = bridgeDp(19f, scale))
             else if (isStep1Fixed) Modifier.padding(top = bridgeDp(18f, scale), bottom = bridgeDp(56f, scale))
+            else if (isPhotoSource) Modifier.padding(top = bridgeDp(19f, scale), bottom = bridgeDp(16f, scale)).verticalScroll(rememberScrollState())
             else Modifier.padding(vertical = bridgeDp(16f, scale)).verticalScroll(rememberScrollState()),
         )
     Column(
