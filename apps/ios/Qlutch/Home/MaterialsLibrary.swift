@@ -132,7 +132,7 @@ struct MaterialsLibraryPane: View {
                 HStack {
                     BridgeCircleButton(scale: scale, icon: "back", elevated: false) { screen = "home"; note = nil; onNoteDetailOpen(false) }
                     Spacer()
-                    BridgeCircleButton(scale: scale, icon: "share-arrow") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
+                    BridgeCircleButton(scale: scale, icon: "share-arrow") { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId, materialsClose: true)) }
                     ZStack(alignment: .topTrailing) {
                         BridgeCircleButton(scale: scale, icon: "more", elevated: false) { noteMenu = true }
                         if noteMenu {
@@ -150,7 +150,7 @@ struct MaterialsLibraryPane: View {
                 if loadFailed && empty {
                     Text("加载失败").foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                 } else if !empty {
-                    BridgeShareCard(scale: scale) { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId)) }
+                    BridgeShareCard(scale: scale) { ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId, materialsClose: true)) }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: bridgePx(8, scale)) {
                             BridgeShortcut(label: "添加导入", art: "ill-import", scale: scale, width: 161, height: 126) { importStart = "import"; importOpen = true }
@@ -281,7 +281,7 @@ struct MaterialsLibraryPane: View {
                     PublicPackActionMenu(scale: scale) { action in
                         switch action {
                         case .edit: deckEdit = deck; deckEditName = deck.title; menuDeck = nil
-                        case .share: menuDeck = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: deck.title, sheets: "", packId: deck.id))
+                        case .share: menuDeck = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: deck.title, sheets: "", packId: deck.id, materialsClose: true))
                         case .move: deckMove = deck; menuDeck = nil; loadDecks()
                         case .duplicate:
                             menuDeck = nil
@@ -518,7 +518,8 @@ struct MaterialsLibraryPane: View {
                 }
             }
             if screen == "pick-parent" {
-                BridgeSheetHeader(title: "选择卡组", scale: scale, onClose: { screen = "subdeck" })
+                MaterialsSheetHeaderCloseEnd(title: "选择卡组", scale: scale, contentEndInset: 16, onClose: { screen = "subdeck" })
+                .padding(.top, bridgePx(19, scale))
                 HStack(spacing: bridgePx(12, scale)) {
                     BridgeArt(name: "folder-plus").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
                     Text("我的卡组").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
@@ -548,7 +549,7 @@ struct MaterialsLibraryPane: View {
             }
             if screen == "subdeck" {
                 VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
-                    BridgeSheetHeader(title: "添加子卡组", scale: scale, onClose: { screen = "home" })
+                    MaterialsSheetHeaderCloseEnd(title: "添加子卡组", scale: scale, contentEndInset: -1, contentTopOffset: 7, onClose: { screen = "home" })
                     Button {
                         screen = "pick-parent"
                         Task {
@@ -796,7 +797,7 @@ struct MaterialsLibraryPane: View {
         switch index {
         case 0: toggleStar(card)
         case 1: openEdit(card)
-        case 2: menuCard = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId))
+        case 2: menuCard = nil; ShareFlowCenter.shared.openPackShare(SharePackRequest(title: packTitle, sheets: "", packId: packId, materialsClose: true))
         case 3: selected = [card.id]; menuCard = nil; screen = "move"; loadDecks()
         default: selected = [card.id]; menuCard = nil; screen = "delete"
         }

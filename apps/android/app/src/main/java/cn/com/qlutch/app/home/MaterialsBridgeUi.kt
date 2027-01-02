@@ -493,32 +493,56 @@ internal fun BridgeTitleFilledStar(scale: Float) {
     }
 }
 
-// D3/D4/D5 右上关闭。只给这三页用，不改 BridgeSheetHeader 默认的左侧裸叉，也不改 BridgeCircleButton 对 close 的画法。
-private const val BridgeSheetCloseXSmallPath = "M10.2826 9.22193C10.4234 9.36282 10.5026 9.55392 10.5026 9.75318C10.5026 9.95243 10.4234 10.1435 10.2826 10.2844C10.1417 10.4253 9.95056 10.5045 9.7513 10.5045C9.55204 10.5045 9.36095 10.4253 9.22005 10.2844L5.25193 6.31505L1.28255 10.2832C1.14165 10.4241 0.950558 10.5032 0.751301 10.5032C0.552044 10.5032 0.360947 10.4241 0.220051 10.2832C0.0791548 10.1423 2.96917e-09 9.95118 0 9.75193C-2.96917e-09 9.55267 0.0791548 9.36157 0.220051 9.22068L4.18943 5.25255L0.221301 1.28318C0.0804046 1.14228 0.00125003 0.951183 0.00125003 0.751926C0.00125003 0.552669 0.0804046 0.361572 0.221301 0.220676C0.362197 0.0797797 0.553293 0.000624897 0.752551 0.000624895C0.951808 0.000624893 1.1429 0.0797797 1.2838 0.220676L5.25193 4.19005L9.2213 0.220051C9.3622 0.0791546 9.55329 -3.31963e-09 9.75255 0C9.95181 3.31963e-09 10.1429 0.0791546 10.2838 0.220051C10.4247 0.360947 10.5039 0.552043 10.5039 0.751301C10.5039 0.950558 10.4247 1.14165 10.2838 1.28255L6.31443 5.25255L10.2826 9.22193Z"
-private const val BridgeSheetCloseXBoldPath = "M11.5679 10.3747C11.7264 10.5332 11.8154 10.7482 11.8154 10.9723C11.8154 11.1965 11.7264 11.4115 11.5679 11.57C11.4094 11.7285 11.1944 11.8175 10.9702 11.8175C10.746 11.8175 10.5311 11.7285 10.3726 11.57L5.90842 7.10443L1.44287 11.5686C1.28436 11.7271 1.06938 11.8161 0.845214 11.8161C0.621049 11.8161 0.406066 11.7271 0.247557 11.5686C0.0890491 11.4101 3.34031e-09 11.1951 0 10.9709C-3.34031e-09 10.7468 0.0890492 10.5318 0.247557 10.3733L4.7131 5.90912L0.248963 1.44357C0.0904552 1.28506 0.00140628 1.07008 0.00140628 0.845917C0.00140628 0.621752 0.0904552 0.406769 0.248963 0.24826C0.407472 0.0897521 0.622455 0.000703009 0.84662 0.000703007C1.07078 0.000703005 1.28577 0.0897521 1.44428 0.24826L5.90842 4.71381L10.374 0.247557C10.5325 0.0890489 10.7475 -3.73458e-09 10.9716 0C11.1958 3.73458e-09 11.4108 0.0890489 11.5693 0.247557C11.7278 0.406065 11.8168 0.621049 11.8168 0.845213C11.8168 1.06938 11.7278 1.28436 11.5693 1.44287L7.10373 5.90912L11.5679 10.3747Z"
+// 学习材料弹框统一关闭：42 白底圆 + 淡阴影 + #141828 叉。不改 BridgeCircleButton 的 close 分支，也不改 BridgeSheetHeader 默认左侧裸叉。
+@Composable
+internal fun MaterialsSheetCloseButton(scale: Float, onClick: () -> Unit) {
+    cn.com.qlutch.app.ui.MaterialsUnifiedCloseButton(scale = scale, onClick = onClick)
+}
 
 @Composable
-private fun BridgeSheetCloseGlyph(data: String, view: Float, box: Float, color: Color, scale: Float) {
-    val path = remember(data) { PathParser().parsePathString(data).toPath() }
-    Canvas(Modifier.size(bridgeDp(box, scale))) {
-        val unit = size.width / box
-        val inset = (box - view) / 2f
-        translate(left = inset * unit, top = inset * unit) {
-            scale(scaleX = unit, scaleY = unit, pivot = Offset.Zero) {
-                drawPath(path, color)
-            }
+internal fun MaterialsSheetHeaderCloseEnd(
+    title: String,
+    scale: Float,
+    contentEndInset: Float = 16f,
+    contentTopOffset: Float = 0f,
+    onClose: () -> Unit,
+) {
+    Box(Modifier.fillMaxWidth().height(bridgeDp(42f, scale))) {
+        Text(
+            title,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = bridgeDp(42f + maxOf(contentEndInset, 0f), scale)),
+            color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726)),
+            fontSize = bridgeSp(17f, scale),
+            fontWeight = FontWeight.SemiBold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .then(
+                    if (contentEndInset >= 0f) Modifier.padding(end = bridgeDp(contentEndInset, scale))
+                    else Modifier.offset(x = bridgeDp(-contentEndInset, scale))
+                )
+                .offset(y = bridgeDp(contentTopOffset, scale)),
+        ) {
+            MaterialsSheetCloseButton(scale, onClose)
         }
     }
 }
 
-/** D3 删除题卡、D4 移动题卡：标题居中，右上 36×36 浅灰圆 #F6F6F7 加叉 #111827。圆距右 20，相对弹层顶 17（内容 padding 16）。 */
+/** 左上关闭标题行，可选右上 trailing（齿轮）。startInset 相对父容器内容左缘。 */
 @Composable
-internal fun BridgeSheetHeaderCloseEnd(title: String, scale: Float, onClose: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(bridgeDp(36f, scale)).offset(y = bridgeDp(1f, scale)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(Modifier.width(bridgeDp(40f, scale)))
+internal fun MaterialsSheetHeaderCloseStart(
+    title: String,
+    scale: Float,
+    startInset: Float = 16f,
+    trailing: (@Composable () -> Unit)? = null,
+    onClose: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(start = bridgeDp(startInset, scale))) {
+            MaterialsSheetCloseButton(scale, onClose)
+        }
         Text(
             title,
             modifier = Modifier.weight(1f),
@@ -527,48 +551,20 @@ internal fun BridgeSheetHeaderCloseEnd(title: String, scale: Float, onClose: () 
             fontWeight = FontWeight.SemiBold,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Box(
-            Modifier
-                .padding(end = bridgeDp(4f, scale))
-                .size(bridgeDp(36f, scale))
-                .clip(CircleShape)
-                .background(Color(0xFFF6F6F7))
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            BridgeSheetCloseGlyph(BridgeSheetCloseXSmallPath, 11f, 16f, Color(0xFF111827), scale)
-        }
+        if (trailing != null) trailing() else Spacer(Modifier.size(bridgeDp(42f + startInset, scale)))
     }
 }
 
-/** D5 选择卡组：标题居中，右上 42×42 白圆、描边 #ECEDF0、叉 #111420。圆距右 16，相对弹层顶 9。 */
+/** D3/D4：右上统一关闭。父级已有 16 内边距时 contentEndInset=1，对应稿面 x=331。 */
+@Composable
+internal fun BridgeSheetHeaderCloseEnd(title: String, scale: Float, onClose: () -> Unit) {
+    MaterialsSheetHeaderCloseEnd(title, scale, contentEndInset = 1f, onClose = onClose)
+}
+
+/** D5：右上统一关闭。父级无左右内边距时距右 16，对应稿面 x=332。 */
 @Composable
 internal fun BridgeSheetHeaderCloseEndCircle(title: String, scale: Float, insetFromEdge: Boolean, onClose: () -> Unit) {
-    val endPad = if (insetFromEdge) 16f else 0f
-    Box(Modifier.fillMaxWidth().height(bridgeDp(42f, scale))) {
-        Text(
-            title,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = bridgeDp(42f + endPad, scale)),
-            color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726)),
-            fontSize = bridgeSp(17f, scale),
-            fontWeight = FontWeight.SemiBold,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(y = bridgeDp(if (insetFromEdge) 9f else -7f, scale))
-                .padding(end = bridgeDp(endPad, scale))
-                .size(bridgeDp(42f, scale))
-                .clip(CircleShape)
-                .background(Color.White)
-                .border(bridgeDp(1f, scale), Color(0xFFECEDF0), CircleShape)
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            BridgeSheetCloseGlyph(BridgeSheetCloseXBoldPath, 12f, 18f, Color(0xFF111420), scale)
-        }
-    }
+    MaterialsSheetHeaderCloseEnd(title, scale, contentEndInset = if (insetFromEdge) 16f else 0f, contentTopOffset = if (insetFromEdge) 11f else 0f, onClose = onClose)
 }
 
 /** D4 底部「移动」文字左侧的 22×22 白色移动图标，路径与菜单 card-move 相同。 */

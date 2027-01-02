@@ -134,6 +134,8 @@ struct PublicSheet<Content: View>: View {
     var onDismiss: () -> Void
     var dismissOnScrim = true
     var onClose: (() -> Void)? = nil
+    /// 仅学习材料入口分享弹框使用统一关闭样式；默认关闭保持原样。
+    var useMaterialsClose: Bool = false
     var title: AnyView? = nil
     var footer: AnyView? = nil
     var bottomInset: CGFloat = 0
@@ -245,15 +247,23 @@ struct PublicSheet<Content: View>: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     if let onClose {
-                        CircleIconButton(scale: scale, action: onClose) {
-                            CircleIconMark(kind: .Close)
+                        if useMaterialsClose {
+                            MaterialsUnifiedCloseButton(scale: scale, action: onClose)
+                                .offset(
+                                    x: (331 - (horizontalPadding ?? PublicSheetSpec.padX)) * scale,
+                                    y: PublicSheetSpec.closeTop * scale
+                                )
+                        } else {
+                            CircleIconButton(scale: scale, action: onClose) {
+                                CircleIconMark(kind: .Close)
+                            }
+                            // 关闭按钮始终距弹层右边缘 padX（与距上边缘 padTop + closeTop 相等）；
+                            // 内容横向内边距被改小（通栏）时相应右移补偿。
+                            .offset(
+                                x: (PublicSheetSpec.width - PublicSheetSpec.padX - PublicSheetSpec.close - (horizontalPadding ?? PublicSheetSpec.padX)) * scale,
+                                y: PublicSheetSpec.closeTop * scale
+                            )
                         }
-                        // 关闭按钮始终距弹层右边缘 padX（与距上边缘 padTop + closeTop 相等）；
-                        // 内容横向内边距被改小（通栏）时相应右移补偿。
-                        .offset(
-                            x: (PublicSheetSpec.width - PublicSheetSpec.padX - PublicSheetSpec.close - (horizontalPadding ?? PublicSheetSpec.padX)) * scale,
-                            y: PublicSheetSpec.closeTop * scale
-                        )
                     }
                 }
                 .frame(height: PublicSheetSpec.header * scale)
