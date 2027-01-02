@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -216,6 +217,48 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
         }
     }
 
+}
+
+
+private fun decodePhotoThumbnail(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
+    if (bytes.isEmpty()) return null
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) sample *= 2
+    val decoded = android.graphics.BitmapFactory.decodeByteArray(
+        bytes,
+        0,
+        bytes.size,
+        android.graphics.BitmapFactory.Options().apply { inSampleSize = sample },
+    ) ?: return null
+    val orientation = try {
+        android.media.ExifInterface(java.io.ByteArrayInputStream(bytes)).getAttributeInt(
+            android.media.ExifInterface.TAG_ORIENTATION,
+            android.media.ExifInterface.ORIENTATION_NORMAL,
+        )
+    } catch (_: Exception) {
+        android.media.ExifInterface.ORIENTATION_NORMAL
+    }
+    val matrix = android.graphics.Matrix()
+    when (orientation) {
+        android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+        android.media.ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+        android.media.ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.postRotate(90f)
+            matrix.preScale(-1f, 1f)
+        }
+        android.media.ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        android.media.ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.postRotate(270f)
+            matrix.preScale(-1f, 1f)
+        }
+        android.media.ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+    }
+    val oriented = if (matrix.isIdentity) decoded else android.graphics.Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+    return oriented.asImageBitmap()
 }
 
 private data class JobPoll(val done: Boolean, val failed: Boolean, val cards: Int, val steps: List<String>)
@@ -581,11 +624,23 @@ internal fun MaterialsImportFlow(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
                     sources.forEachIndexed { index, source ->
                         Box(Modifier.width(bridgeDp(98f, scale)).height(bridgeDp(98f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF7F8FA)))) {
-                            Column(Modifier.fillMaxSize().padding(bridgeDp(8f, scale)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                if (source.kind == "pdf") BridgeImage("pdf-icon", Modifier.size(bridgeDp(32f, scale)))
-                                else if (source.kind == "note") BridgeImage("ill-notes", Modifier.size(bridgeDp(36f, scale)))
-                                else BridgeImage("ill-import", Modifier.size(bridgeDp(36f, scale)))
-                                Text(source.name, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF141A29)), fontSize = bridgeSp(11f, scale), maxLines = 2)
+                            if (source.kind == "photo") {
+                                val thumb = remember(source.bytes) { decodePhotoThumbnail(source.bytes) }
+                                if (thumb != null) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = thumb,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    )
+                                }
+                            } else {
+                                Column(Modifier.fillMaxSize().padding(bridgeDp(8f, scale)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    if (source.kind == "pdf") BridgeImage("pdf-icon", Modifier.size(bridgeDp(32f, scale)))
+                                    else if (source.kind == "note") BridgeImage("ill-notes", Modifier.size(bridgeDp(36f, scale)))
+                                    else BridgeImage("ill-import", Modifier.size(bridgeDp(36f, scale)))
+                                    Text(source.name, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF141A29)), fontSize = bridgeSp(11f, scale), maxLines = 2)
+                                }
                             }
                             Box(
                                 Modifier.align(Alignment.TopEnd).padding(bridgeDp(6f, scale)).size(bridgeDp(28f, scale)).clip(CircleShape).background(cn.com.qlutch.app.ui.qlutchSurface()).clickable {
