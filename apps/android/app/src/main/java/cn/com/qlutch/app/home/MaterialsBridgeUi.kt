@@ -504,6 +504,7 @@ internal fun MaterialsSheetHeaderCloseEnd(
     title: String,
     scale: Float,
     contentEndInset: Float = 16f,
+    contentTopOffset: Float = 0f,
     onClose: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().height(bridgeDp(42f, scale))) {
@@ -521,7 +522,8 @@ internal fun MaterialsSheetHeaderCloseEnd(
                 .then(
                     if (contentEndInset >= 0f) Modifier.padding(end = bridgeDp(contentEndInset, scale))
                     else Modifier.offset(x = bridgeDp(-contentEndInset, scale))
-                ),
+                )
+                .offset(y = bridgeDp(contentTopOffset, scale)),
         ) {
             MaterialsSheetCloseButton(scale, onClose)
         }
@@ -562,7 +564,7 @@ internal fun BridgeSheetHeaderCloseEnd(title: String, scale: Float, onClose: () 
 /** D5：右上统一关闭。父级无左右内边距时距右 16，对应稿面 x=332。 */
 @Composable
 internal fun BridgeSheetHeaderCloseEndCircle(title: String, scale: Float, insetFromEdge: Boolean, onClose: () -> Unit) {
-    MaterialsSheetHeaderCloseEnd(title, scale, contentEndInset = if (insetFromEdge) 16f else 0f, onClose = onClose)
+    MaterialsSheetHeaderCloseEnd(title, scale, contentEndInset = if (insetFromEdge) 16f else 0f, contentTopOffset = if (insetFromEdge) 11f else 0f, onClose = onClose)
 }
 
 /** D4 底部「移动」文字左侧的 22×22 白色移动图标，路径与菜单 card-move 相同。 */

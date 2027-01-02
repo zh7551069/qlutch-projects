@@ -518,6 +518,7 @@ struct MaterialsSheetHeaderCloseEnd: View {
     let title: String
     let scale: CGFloat
     var contentEndInset: CGFloat = 16
+    var contentTopOffset: CGFloat = 0
     let onClose: () -> Void
     var body: some View {
         ZStack {
@@ -529,7 +530,7 @@ struct MaterialsSheetHeaderCloseEnd: View {
                 Spacer(minLength: 0)
                 MaterialsSheetCloseButton(scale: scale, action: onClose)
                     .padding(.trailing, bridgePx(max(contentEndInset, 0), scale))
-                    .offset(x: contentEndInset < 0 ? bridgePx(-contentEndInset, scale) : 0)
+                    .offset(x: contentEndInset < 0 ? bridgePx(-contentEndInset, scale) : 0, y: bridgePx(contentTopOffset, scale))
             }
         }
         .frame(height: bridgePx(42, scale))
@@ -553,7 +554,7 @@ struct BridgeSheetHeaderCloseEndCircle: View {
     let onClose: () -> Void
     var insetFromEdge: Bool = true
     var body: some View {
-        MaterialsSheetHeaderCloseEnd(title: title, scale: scale, contentEndInset: insetFromEdge ? 16 : 0, onClose: onClose)
+        MaterialsSheetHeaderCloseEnd(title: title, scale: scale, contentEndInset: insetFromEdge ? 16 : 0, contentTopOffset: insetFromEdge ? 11 : 0, onClose: onClose)
     }
 }
 

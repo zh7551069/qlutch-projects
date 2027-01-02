@@ -518,7 +518,7 @@ struct MaterialsLibraryPane: View {
                 }
             }
             if screen == "pick-parent" {
-                MaterialsSheetHeaderCloseEnd(title: "选择卡组", scale: scale, contentEndInset: 16, onClose: { screen = "subdeck" })
+                MaterialsSheetHeaderCloseEnd(title: "选择卡组", scale: scale, contentEndInset: 16, contentTopOffset: 19, onClose: { screen = "subdeck" })
                 HStack(spacing: bridgePx(12, scale)) {
                     BridgeArt(name: "folder-plus").frame(width: bridgePx(18, scale), height: bridgePx(18, scale))
                     Text("我的卡组").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
@@ -548,7 +548,7 @@ struct MaterialsLibraryPane: View {
             }
             if screen == "subdeck" {
                 VStack(alignment: .leading, spacing: bridgePx(12, scale)) {
-                    MaterialsSheetHeaderCloseEnd(title: "添加子卡组", scale: scale, contentEndInset: -1, onClose: { screen = "home" })
+                    MaterialsSheetHeaderCloseEnd(title: "添加子卡组", scale: scale, contentEndInset: -1, contentTopOffset: 7, onClose: { screen = "home" })
                     Button {
                         screen = "pick-parent"
                         Task {

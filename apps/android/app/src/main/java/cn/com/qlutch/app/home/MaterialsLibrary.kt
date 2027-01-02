@@ -909,7 +909,7 @@ internal fun MaterialsLibraryPane(
                 }
             }
             if (screen == "pick-parent") {
-                MaterialsSheetHeaderCloseEnd("选择卡组", scale, contentEndInset = 16f) { screen = "subdeck" }
+                MaterialsSheetHeaderCloseEnd("选择卡组", scale, contentEndInset = 16f, contentTopOffset = 19f) { screen = "subdeck" }
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -951,7 +951,7 @@ internal fun MaterialsLibraryPane(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
-                    MaterialsSheetHeaderCloseEnd("添加子卡组", scale, contentEndInset = -1f) { screen = "home" }
+                    MaterialsSheetHeaderCloseEnd("添加子卡组", scale, contentEndInset = -1f, contentTopOffset = 7f) { screen = "home" }
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFDBE0E8)), RoundedCornerShape(bridgeDp(20f, scale))).clickable {
                             screen = "pick-parent"

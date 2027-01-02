@@ -405,6 +405,7 @@ struct MaterialsImportFlow: View {
         HStack {
             if leading == "close" {
                 MaterialsSheetCloseButton(scale: scale, action: onLeading)
+                    .offset(y: bridgePx(4, scale))
             } else {
                 BridgeCircleButton(scale: scale, icon: leading, action: onLeading)
             }
@@ -516,7 +517,7 @@ struct MaterialsImportFlow: View {
     }
 
     @ViewBuilder private func pastePane(_ scale: CGFloat) -> some View {
-        MaterialsSheetHeaderCloseEnd(title: "从笔记导入", scale: scale, contentEndInset: -1, onClose: onClose)
+        MaterialsSheetHeaderCloseEnd(title: "从笔记导入", scale: scale, contentEndInset: -1, contentTopOffset: 7, onClose: onClose)
         ZStack(alignment: .topLeading) {
             if paste.isEmpty {
                 Text("在这里粘贴笔记…").font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 128/255, green: 139/255, blue: 156/255))).padding(bridgePx(16, scale))
@@ -637,7 +638,7 @@ struct MaterialsImportFlow: View {
                 HStack {
                     Spacer(minLength: 0)
                     MaterialsSheetCloseButton(scale: scale, action: onClose)
-                        .offset(x: bridgePx(1, scale))
+                        .offset(x: bridgePx(1, scale), y: bridgePx(2, scale))
                 }
             }
             .frame(height: bridgePx(42, scale))
@@ -657,6 +658,7 @@ struct MaterialsImportFlow: View {
                 HStack {
                     Spacer(minLength: 0)
                     MaterialsSheetCloseButton(scale: scale, action: onClose)
+                        .offset(y: bridgePx(2, scale))
                 }
             }
             .frame(height: bridgePx(42, scale))

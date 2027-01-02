@@ -471,7 +471,7 @@ internal fun MaterialsImportFlow(
         when {
             settings -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    MaterialsSheetCloseButton(scale) { settings = false }
+                    Box(Modifier.offset(y = bridgeDp(4f, scale))) { MaterialsSheetCloseButton(scale) { settings = false } }
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
@@ -539,7 +539,7 @@ internal fun MaterialsImportFlow(
             }
             saveInto -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    MaterialsSheetCloseButton(scale, onClick = onClose)
+                    Box(Modifier.offset(y = bridgeDp(4f, scale))) { MaterialsSheetCloseButton(scale, onClick = onClose) }
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
@@ -597,7 +597,7 @@ internal fun MaterialsImportFlow(
                 }
             }
             stage == "paste" -> {
-                MaterialsSheetHeaderCloseEnd("从笔记导入", scale, contentEndInset = -1f, onClose = onClose)
+                MaterialsSheetHeaderCloseEnd("从笔记导入", scale, contentEndInset = -1f, contentTopOffset = 7f, onClose = onClose)
                 BasicTextField(
                     paste,
                     { paste = it },
@@ -706,7 +706,7 @@ private fun Step1TitleRow(scale: Float, title: String, onClose: () -> Unit) {
             Spacer(Modifier.width(bridgeDp(6f, scale)))
             Text(title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0A0F1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
         }
-        Box(Modifier.align(Alignment.CenterEnd).offset(x = bridgeDp(1f, scale))) { MaterialsSheetCloseButton(scale, onClose) }
+        Box(Modifier.align(Alignment.CenterEnd).offset(x = bridgeDp(1f, scale), y = bridgeDp(2f, scale))) { MaterialsSheetCloseButton(scale, onClose) }
     }
 }
 
@@ -723,7 +723,7 @@ private fun MagicImportTitleRow(scale: Float, onClose: () -> Unit) {
             Spacer(Modifier.width(bridgeDp(6.1f, scale)))
             Text("魔法导入", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
         }
-        Box(Modifier.align(Alignment.CenterEnd)) { MaterialsSheetCloseButton(scale, onClose) }
+        Box(Modifier.align(Alignment.CenterEnd).offset(y = bridgeDp(2f, scale))) { MaterialsSheetCloseButton(scale, onClose) }
     }
 }
 
