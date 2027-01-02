@@ -40,6 +40,7 @@ struct SharePackRequest: Identifiable, Equatable {
     let sheets: String
     var packId: String = ""
     var packIds: [String] = []
+    var materialsClose: Bool = false
 }
 
 // MARK: - 全局分享流程（任意页面上方可弹出）
@@ -862,6 +863,7 @@ struct SharePackSheet: View {
             PublicSheet(
                 onDismiss: onClose,
                 onClose: onClose,
+                useMaterialsClose: request.materialsClose,
                 title: AnyView(
                     VStack(spacing: 2 * scale) {
                         Text("分享知识包")

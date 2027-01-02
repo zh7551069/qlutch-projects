@@ -116,9 +116,8 @@ struct ImportResultHost: View {
                 RoundedRectangle(cornerRadius: bridgePx(6, scale)).fill(Color(red: 251/255, green: 147/255, blue: 60/255)).frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
                 Text(center.currentPackTitle).font(.system(size: bridgePx(14, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255))).lineLimit(1)
                 Spacer()
-                Button { center.closeDialog() } label: {
-                    BridgeArt(name: "toast-close").frame(width: bridgePx(14, scale), height: bridgePx(14, scale)).frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
-                }.buttonStyle(.plain)
+                MaterialsSheetCloseButton(scale: scale, action: { center.closeDialog() })
+                    .frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
             }
             if center.phase == "thinking" {
                 Text(center.steps.last ?? "正在整理知识点…")
@@ -404,7 +403,11 @@ struct MaterialsImportFlow: View {
 
     private func titleRow(_ title: String, scale: CGFloat, leading: String, onLeading: @escaping () -> Void, trailing: (() -> AnyView)? = nil) -> some View {
         HStack {
-            BridgeCircleButton(scale: scale, icon: leading, action: onLeading)
+            if leading == "close" {
+                MaterialsSheetCloseButton(scale: scale, action: onLeading)
+            } else {
+                BridgeCircleButton(scale: scale, icon: leading, action: onLeading)
+            }
             HStack(spacing: bridgePx(6, scale)) {
                 BridgeArt(name: "pencil").frame(width: bridgePx(20, scale), height: bridgePx(20, scale))
                 Text(title).font(.system(size: bridgePx(title == "魔法导入" ? 18 : 17, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 16/255, green: 22/255, blue: 40/255)))
@@ -513,7 +516,7 @@ struct MaterialsImportFlow: View {
     }
 
     @ViewBuilder private func pastePane(_ scale: CGFloat) -> some View {
-        BridgeSheetHeader(title: "从笔记导入", scale: scale, onClose: onClose)
+        MaterialsSheetHeaderCloseEnd(title: "从笔记导入", scale: scale, contentEndInset: -1, onClose: onClose)
         ZStack(alignment: .topLeading) {
             if paste.isEmpty {
                 Text("在这里粘贴笔记…").font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 128/255, green: 139/255, blue: 156/255))).padding(bridgePx(16, scale))
@@ -633,13 +636,7 @@ struct MaterialsImportFlow: View {
                 }
                 HStack {
                     Spacer(minLength: 0)
-                    Button(action: onClose) {
-                        BridgeArt(name: "mi-close-x")
-                            .frame(width: bridgePx(10, scale), height: bridgePx(10, scale))
-                            .frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
-                            .overlay(Circle().stroke(QlutchDarkTheme.border(Color(red: 230/255, green: 232/255, blue: 237/255)), lineWidth: bridgePx(1, scale)))
-                    }
-                    .buttonStyle(.plain)
+                    MaterialsSheetCloseButton(scale: scale, action: onClose)
                 }
             }
             .frame(height: bridgePx(42, scale))
@@ -658,13 +655,7 @@ struct MaterialsImportFlow: View {
                 .offset(x: bridgePx(6.95, scale))
                 HStack {
                     Spacer(minLength: 0)
-                    Button(action: onClose) {
-                        BridgeArt(name: "mi-close-x")
-                            .frame(width: bridgePx(10, scale), height: bridgePx(10, scale))
-                            .frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
-                            .overlay(Circle().stroke(QlutchDarkTheme.border(Color(red: 230/255, green: 232/255, blue: 237/255)), lineWidth: bridgePx(1, scale)))
-                    }
-                    .buttonStyle(.plain)
+                    MaterialsSheetCloseButton(scale: scale, action: onClose)
                 }
             }
             .frame(height: bridgePx(42, scale))

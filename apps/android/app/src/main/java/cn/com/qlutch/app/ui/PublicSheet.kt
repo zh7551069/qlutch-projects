@@ -205,6 +205,8 @@ internal fun PublicSheet(
     dismissOnScrim: Boolean = true,
     reduceMotion: Boolean = false,
     onClose: (() -> Unit)? = null,
+    /** 仅学习材料入口分享弹框使用统一关闭样式；默认关闭保持原样。 */
+    useMaterialsClose: Boolean = false,
     title: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
     bottomInset: Dp = 0.dp,
@@ -277,7 +279,7 @@ internal fun PublicSheet(
                 ),
         ) {
             if (showHeader) {
-                PublicSheetHeader(scale, onClose, title, hPad)
+                PublicSheetHeader(scale, onClose, title, hPad, useMaterialsClose)
             }
             Column(
                 Modifier
@@ -306,10 +308,11 @@ private fun PublicSheetHeader(
     onClose: (() -> Unit)?,
     title: (@Composable () -> Unit)?,
     horizontalPadding: Dp,
+    useMaterialsClose: Boolean = false,
 ) {
-    // 关闭按钮始终距弹层右边缘 PAD_X（与距上边缘 PAD_TOP + CLOSE_TOP 相等）；
-    // 内容横向内边距被改小（通栏）时相应右移补偿。
-    val closeLeft = designDp(PublicSheetSpec.WIDTH - PublicSheetSpec.PAD_X - PublicSheetSpec.CLOSE, scale) - horizontalPadding
+    // 默认关闭：距弹层右边缘 PAD_X。学习材料统一关闭：42 圆放在稿面 x=331。
+    val closeAbsLeft = if (useMaterialsClose) 331f else (PublicSheetSpec.WIDTH - PublicSheetSpec.PAD_X - PublicSheetSpec.CLOSE)
+    val closeLeft = designDp(closeAbsLeft, scale) - horizontalPadding
     Box(
         Modifier
             .fillMaxWidth()
@@ -318,22 +321,32 @@ private fun PublicSheetHeader(
         if (title != null) {
             Box(
                 Modifier.fillMaxSize(),
-                // 标题始终居中于弹层几何中心，不受右侧关闭/左侧返回按钮占位影响。
                 contentAlignment = Alignment.Center,
             ) {
                 title()
             }
         }
         if (onClose != null) {
-            CircleIconButton(
-                onClick = onClose,
-                modifier = Modifier.offset(
-                    x = closeLeft,
-                    y = designDp(PublicSheetSpec.CLOSE_TOP, scale),
-                ),
-                scale = scale,
-                icon = { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) },
-            )
+            if (useMaterialsClose) {
+                MaterialsUnifiedCloseButton(
+                    scale = scale,
+                    onClick = onClose,
+                    modifier = Modifier.offset(
+                        x = closeLeft,
+                        y = designDp(PublicSheetSpec.CLOSE_TOP, scale),
+                    ),
+                )
+            } else {
+                CircleIconButton(
+                    onClick = onClose,
+                    modifier = Modifier.offset(
+                        x = closeLeft,
+                        y = designDp(PublicSheetSpec.CLOSE_TOP, scale),
+                    ),
+                    scale = scale,
+                    icon = { CircleIconMark(CircleIconKind.Close, Modifier.fillMaxSize()) },
+                )
+            }
         }
     }
 }

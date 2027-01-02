@@ -485,7 +485,7 @@ func materialsMenuSvgPath(_ data: String) -> Path {
 private let bridgeSheetCloseXSmallPath = "M10.2826 9.22193C10.4234 9.36282 10.5026 9.55392 10.5026 9.75318C10.5026 9.95243 10.4234 10.1435 10.2826 10.2844C10.1417 10.4253 9.95056 10.5045 9.7513 10.5045C9.55204 10.5045 9.36095 10.4253 9.22005 10.2844L5.25193 6.31505L1.28255 10.2832C1.14165 10.4241 0.950558 10.5032 0.751301 10.5032C0.552044 10.5032 0.360947 10.4241 0.220051 10.2832C0.0791548 10.1423 2.96917e-09 9.95118 0 9.75193C-2.96917e-09 9.55267 0.0791548 9.36157 0.220051 9.22068L4.18943 5.25255L0.221301 1.28318C0.0804046 1.14228 0.00125003 0.951183 0.00125003 0.751926C0.00125003 0.552669 0.0804046 0.361572 0.221301 0.220676C0.362197 0.0797797 0.553293 0.000624897 0.752551 0.000624895C0.951808 0.000624893 1.1429 0.0797797 1.2838 0.220676L5.25193 4.19005L9.2213 0.220051C9.3622 0.0791546 9.55329 -3.31963e-09 9.75255 0C9.95181 3.31963e-09 10.1429 0.0791546 10.2838 0.220051C10.4247 0.360947 10.5039 0.552043 10.5039 0.751301C10.5039 0.950558 10.4247 1.14165 10.2838 1.28255L6.31443 5.25255L10.2826 9.22193Z"
 private let bridgeSheetCloseXBoldPath = "M11.5679 10.3747C11.7264 10.5332 11.8154 10.7482 11.8154 10.9723C11.8154 11.1965 11.7264 11.4115 11.5679 11.57C11.4094 11.7285 11.1944 11.8175 10.9702 11.8175C10.746 11.8175 10.5311 11.7285 10.3726 11.57L5.90842 7.10443L1.44287 11.5686C1.28436 11.7271 1.06938 11.8161 0.845214 11.8161C0.621049 11.8161 0.406066 11.7271 0.247557 11.5686C0.0890491 11.4101 3.34031e-09 11.1951 0 10.9709C-3.34031e-09 10.7468 0.0890492 10.5318 0.247557 10.3733L4.7131 5.90912L0.248963 1.44357C0.0904552 1.28506 0.00140628 1.07008 0.00140628 0.845917C0.00140628 0.621752 0.0904552 0.406769 0.248963 0.24826C0.407472 0.0897521 0.622455 0.000703009 0.84662 0.000703007C1.07078 0.000703005 1.28577 0.0897521 1.44428 0.24826L5.90842 4.71381L10.374 0.247557C10.5325 0.0890489 10.7475 -3.73458e-09 10.9716 0C11.1958 3.73458e-09 11.4108 0.0890489 11.5693 0.247557C11.7278 0.406065 11.8168 0.621049 11.8168 0.845213C11.8168 1.06938 11.7278 1.28436 11.5693 1.44287L7.10373 5.90912L11.5679 10.3747Z"
 
-private struct BridgeSheetCloseGlyph: View {
+struct BridgeSheetCloseGlyph: View {
     let data: String
     let view: CGFloat
     let box: CGFloat
@@ -503,61 +503,60 @@ private struct BridgeSheetCloseGlyph: View {
         .frame(width: bridgePx(box, scale), height: bridgePx(box, scale))
     }
 }
+/// 学习材料弹框统一关闭：42 白底圆 + 淡阴影 + #141828 叉。不改 BridgeCircleButton 的 close 分支。
 
-/// D3 删除题卡、D4 移动题卡：标题居中，右上 36×36 浅灰圆 #F6F6F7 加叉 #111827。圆距右 20，相对弹层顶 17（内容 padding 16）。
-struct BridgeSheetHeaderCloseEnd: View {
-    let title: String
+struct MaterialsSheetCloseButton: View {
     let scale: CGFloat
-    let onClose: () -> Void
+    let action: () -> Void
     var body: some View {
-        HStack(spacing: 0) {
-            Color.clear.frame(width: bridgePx(40, scale), height: bridgePx(36, scale))
-            Text(title)
-                .font(.system(size: bridgePx(17, scale), weight: .semibold))
-                .foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255)))
-                .frame(maxWidth: .infinity)
-            Button(action: onClose) {
-                BridgeSheetCloseGlyph(data: bridgeSheetCloseXSmallPath, view: 11, box: 16, color: Color(red: 17/255, green: 24/255, blue: 39/255), scale: scale)
-                    .frame(width: bridgePx(36, scale), height: bridgePx(36, scale))
-                    .background(Color(red: 246/255, green: 246/255, blue: 247/255))
-                    .clipShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .padding(.trailing, bridgePx(4, scale))
-        }
-        .frame(height: bridgePx(36, scale))
-        .offset(y: bridgePx(1, scale))
+        MaterialsUnifiedCloseButton(scale: scale, action: action)
     }
 }
 
-/// D5 选择卡组：标题居中，右上 42×42 白圆、描边 #ECEDF0、叉 #111420。圆距右 16，相对弹层顶 9。
-struct BridgeSheetHeaderCloseEndCircle: View {
+/// 右上关闭标题行。contentEndInset 相对当前父容器内容右缘。
+struct MaterialsSheetHeaderCloseEnd: View {
     let title: String
     let scale: CGFloat
+    var contentEndInset: CGFloat = 16
     let onClose: () -> Void
     var body: some View {
         ZStack {
             Text(title)
                 .font(.system(size: bridgePx(17, scale), weight: .semibold))
                 .foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255)))
-                .padding(.horizontal, bridgePx(42, scale))
+                .padding(.horizontal, bridgePx(42 + max(contentEndInset, 0), scale))
             HStack {
-                Spacer()
-                Button(action: onClose) {
-                    BridgeSheetCloseGlyph(data: bridgeSheetCloseXBoldPath, view: 12, box: 18, color: Color(red: 17/255, green: 20/255, blue: 32/255), scale: scale)
-                        .frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
-                        .background(Color.white)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(Color(red: 236/255, green: 237/255, blue: 240/255), lineWidth: bridgePx(1, scale)))
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, bridgePx(16, scale))
+                Spacer(minLength: 0)
+                MaterialsSheetCloseButton(scale: scale, action: onClose)
+                    .padding(.trailing, bridgePx(max(contentEndInset, 0), scale))
+                    .offset(x: contentEndInset < 0 ? bridgePx(-contentEndInset, scale) : 0)
             }
-            .offset(y: bridgePx(9, scale))
         }
         .frame(height: bridgePx(42, scale))
     }
 }
+
+/// D3/D4：父级已有 16 内边距时 contentEndInset=1，对应稿面 x=331。
+struct BridgeSheetHeaderCloseEnd: View {
+    let title: String
+    let scale: CGFloat
+    let onClose: () -> Void
+    var body: some View {
+        MaterialsSheetHeaderCloseEnd(title: title, scale: scale, contentEndInset: 1, onClose: onClose)
+    }
+}
+
+/// D5：父级无左右内边距时距右 16，对应稿面 x=332。
+struct BridgeSheetHeaderCloseEndCircle: View {
+    let title: String
+    let scale: CGFloat
+    let onClose: () -> Void
+    var insetFromEdge: Bool = true
+    var body: some View {
+        MaterialsSheetHeaderCloseEnd(title: title, scale: scale, contentEndInset: insetFromEdge ? 16 : 0, onClose: onClose)
+    }
+}
+
 
 /// D4 底部「移动」文字左侧的 22×22 白色移动图标，路径与菜单 card-move 相同。
 struct BridgeMoveButtonGlyph: View {

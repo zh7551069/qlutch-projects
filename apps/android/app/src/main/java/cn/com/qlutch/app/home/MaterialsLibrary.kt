@@ -286,7 +286,7 @@ internal fun MaterialsLibraryPane(
                     screen = "edit"
                 }
             }
-            2 -> { menuCard = null; ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
+            2 -> { menuCard = null; ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId, materialsClose = true)) }
             3 -> {
                 selected = setOf(card.id)
                 menuCard = null
@@ -456,7 +456,7 @@ internal fun MaterialsLibraryPane(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     BridgeCircleButton(scale, "back", 42f, elevated = false) { screen = "home"; note = null; onNoteDetailOpen(false) }
                     Row(horizontalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale))) {
-                        BridgeCircleButton(scale, "share-arrow", 42f) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
+                        BridgeCircleButton(scale, "share-arrow", 42f) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId, materialsClose = true)) }
                         Box {
                             BridgeCircleButton(scale, "more", 42f, elevated = false) { noteMenu = true }
                             if (noteMenu) {
@@ -483,7 +483,7 @@ internal fun MaterialsLibraryPane(
                 if (loadFailed && empty) {
                     Text("加载失败")
                 } else if (!empty) {
-                    BridgeShareCard(scale) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId)) }
+                    BridgeShareCard(scale) { ShareFlowCenter.openPackShare(SharePackRequest(packTitle, "", packId, materialsClose = true)) }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
                         BridgeShortcut("添加导入", "ill-import", scale, 161f, 126f) { importStart = "import"; importOpen = true }
                         BridgeShortcut("添加笔记", "ill-notes", scale, 161f, 126f) { importStart = "notes"; importOpen = true }
@@ -660,7 +660,7 @@ internal fun MaterialsLibraryPane(
             PackActionMenu(scale = scale) { action ->
                 when (action) {
                     PackMenuAction.Edit -> { deckEdit = deck; deckEditName = deck.title; menuDeck = null }
-                    PackMenuAction.Share -> { menuDeck = null; ShareFlowCenter.openPackShare(SharePackRequest(deck.title, "", deck.id)) }
+                    PackMenuAction.Share -> { menuDeck = null; ShareFlowCenter.openPackShare(SharePackRequest(deck.title, "", deck.id, materialsClose = true)) }
                     PackMenuAction.Move -> { deckMove = deck; menuDeck = null }
                     PackMenuAction.Duplicate -> {
                         menuDeck = null
@@ -909,7 +909,7 @@ internal fun MaterialsLibraryPane(
                 }
             }
             if (screen == "pick-parent") {
-                BridgeSheetHeader("选择卡组", scale, { screen = "subdeck" })
+                MaterialsSheetHeaderCloseEnd("选择卡组", scale, contentEndInset = 16f) { screen = "subdeck" }
                 Row(
                     Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -951,7 +951,7 @@ internal fun MaterialsLibraryPane(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
                     verticalArrangement = Arrangement.spacedBy(bridgeDp(12f, scale)),
                 ) {
-                    BridgeSheetHeader("添加子卡组", scale, { screen = "home" })
+                    MaterialsSheetHeaderCloseEnd("添加子卡组", scale, contentEndInset = -1f) { screen = "home" }
                     Row(
                         Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clip(RoundedCornerShape(bridgeDp(20f, scale))).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFDBE0E8)), RoundedCornerShape(bridgeDp(20f, scale))).clickable {
                             screen = "pick-parent"

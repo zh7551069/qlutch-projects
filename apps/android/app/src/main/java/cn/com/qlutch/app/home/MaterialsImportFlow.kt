@@ -169,8 +169,8 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
                 Box(Modifier.size(bridgeDp(24f, scale)).clip(RoundedCornerShape(bridgeDp(6f, scale))).background(Color(0xFFFB933C)))
                 Spacer(Modifier.width(bridgeDp(9f, scale)))
                 Text(ImportResultCenter.currentPackTitle, modifier = Modifier.weight(1f), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726)), fontSize = bridgeSp(14f, scale), fontWeight = FontWeight.Bold, maxLines = 1)
-                Box(Modifier.size(bridgeDp(22f, scale)).clickable { ImportResultCenter.closeDialog() }, contentAlignment = Alignment.Center) {
-                    BridgeImage("toast-close", Modifier.size(bridgeDp(14f, scale)))
+                Box(Modifier.size(bridgeDp(22f, scale)), contentAlignment = Alignment.Center) {
+                    MaterialsSheetCloseButton(scale) { ImportResultCenter.closeDialog() }
                 }
             }
             when (ImportResultCenter.phase) {
@@ -471,7 +471,7 @@ internal fun MaterialsImportFlow(
         when {
             settings -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BridgeCircleButton(scale, "close", 42f) { settings = false }
+                    MaterialsSheetCloseButton(scale) { settings = false }
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
@@ -539,7 +539,7 @@ internal fun MaterialsImportFlow(
             }
             saveInto -> {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BridgeCircleButton(scale, "close", 42f, onClick = onClose)
+                    MaterialsSheetCloseButton(scale, onClick = onClose)
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         BridgeImage("pencil", Modifier.size(bridgeDp(20f, scale)))
                         Spacer(Modifier.width(bridgeDp(6f, scale)))
@@ -597,7 +597,7 @@ internal fun MaterialsImportFlow(
                 }
             }
             stage == "paste" -> {
-                BridgeSheetHeader("从笔记导入", scale, onClose)
+                MaterialsSheetHeaderCloseEnd("从笔记导入", scale, contentEndInset = -1f, onClose = onClose)
                 BasicTextField(
                     paste,
                     { paste = it },
@@ -706,17 +706,7 @@ private fun Step1TitleRow(scale: Float, title: String, onClose: () -> Unit) {
             Spacer(Modifier.width(bridgeDp(6f, scale)))
             Text(title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0A0F1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
         }
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .size(bridgeDp(42f, scale))
-                .clip(CircleShape)
-                .border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE6E8ED)), CircleShape)
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            BridgeImage("mi-close-x", Modifier.size(bridgeDp(10f, scale)))
-        }
+            MaterialsSheetCloseButton(scale, onClose)
     }
 }
 
@@ -733,17 +723,7 @@ private fun MagicImportTitleRow(scale: Float, onClose: () -> Unit) {
             Spacer(Modifier.width(bridgeDp(6.1f, scale)))
             Text("魔法导入", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
         }
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .size(bridgeDp(42f, scale))
-                .clip(CircleShape)
-                .border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE6E8ED)), CircleShape)
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            BridgeImage("mi-close-x", Modifier.size(bridgeDp(10f, scale)))
-        }
+            MaterialsSheetCloseButton(scale, onClose)
     }
 }
 

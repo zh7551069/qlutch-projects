@@ -99,7 +99,7 @@ internal object ShareDemoData {
     val following = listOf(SharePerson("fo-chenq", "陈青"))
 }
 
-internal data class SharePackRequest(val title: String, val sheets: String, val packId: String = "", val packIds: List<String> = emptyList())
+internal data class SharePackRequest(val title: String, val sheets: String, val packId: String = "", val packIds: List<String> = emptyList(), val materialsClose: Boolean = false)
 
 // MARK: - 全局分享流程（任意页面上方可弹出）
 
@@ -981,6 +981,7 @@ internal fun SharePackSheet(request: SharePackRequest, onClose: () -> Unit) {
     PublicSheet(
         onDismiss = onClose,
         onClose = onClose,
+        useMaterialsClose = request.materialsClose,
         minHeight = sheetCap,
         heightCap = sheetCap,
         title = {

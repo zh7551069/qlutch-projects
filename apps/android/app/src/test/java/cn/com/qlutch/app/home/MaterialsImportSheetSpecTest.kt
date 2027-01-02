@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 学习材料弹框家族公共规格：关闭钮=裸 18 盒 X 图标无白圆底（设计稿 D8-Magic-Import closex 18×18）+36 透明热区；弹层贴底自适应、顶部圆角、键盘避让。 */
+/** 学习材料弹框家族公共规格：共用 BridgeCircleButton close 仍为裸叉；学习材料清单内关闭改为 42 白底圆统一样式；弹层贴底自适应、顶部圆角、键盘避让。 */
 class MaterialsImportSheetSpecTest {
     @Test
     fun bridgeCloseButtonsShareThePublicCircleSpec() {
@@ -60,7 +60,7 @@ class MaterialsImportSheetSpecTest {
         assertTrue(flow.contains("MagicImportTitleRow"))
         assertTrue(flow.contains("MagicImportRow"))
         assertTrue(flow.contains("\"mi-wand\""))
-        assertTrue(flow.contains("\"mi-close-x\""))
+        assertTrue(flow.contains("MaterialsSheetCloseButton"))
         assertTrue(flow.contains("\"mi-scan\""))
         assertTrue(flow.contains("\"mi-paste\""))
         assertTrue(flow.contains("\"mi-pdf\""))
@@ -76,22 +76,22 @@ class MaterialsImportSheetSpecTest {
         assertTrue(flow.contains("bridgeDp(232f / 3f, scale)"))
         assertFalse(flow.contains("RoundedCornerShape(bridgeDp(24f, scale))).border(bridgeDp(1.5f, scale)"))
         assertTrue(flow.contains("padding(end = bridgeDp(28f, scale))"))
-        assertTrue(flow.contains("size(bridgeDp(10f, scale))"))
+        assertTrue(flow.contains("MaterialsSheetCloseButton"))
         assertTrue(flow.contains("size(width = bridgeDp(7f, scale), height = bridgeDp(12f, scale))"))
         // Shared close default stays bare X for other sheets.
-        assertTrue(flow.contains("BridgeCircleButton(scale, \"close\", 42f)"))
+        assertTrue(flow.contains("MaterialsSheetCloseButton"))
         assertFalse(flow.contains("BridgeImportRow(\"拍摄你的笔记\", \"ill-import\""))
         assertFalse(flow.contains("BridgeImage(\"pencil\", Modifier.size(bridgeDp(24f, scale)))"))
         val ios = repoFile("apps/ios/Qlutch/Home/MaterialsImportFlow.swift").readText()
         assertTrue(ios.contains("MagicImportTitleRow"))
         assertTrue(ios.contains("mi-wand"))
-        assertTrue(ios.contains("mi-close-x"))
+        assertTrue(ios.contains("MaterialsSheetCloseButton"))
         assertTrue(ios.contains("mi-scan"))
         assertTrue(ios.contains("mi-paste"))
         assertTrue(ios.contains("mi-pdf"))
         assertTrue(ios.contains("mi-chevron"))
         assertTrue(ios.contains("bridgePx(564, scale)"))
-        assertTrue(ios.contains("? 19 : 16"))
+        assertTrue(ios.contains("isMagicChoices ? 19 : (isStep1Fixed ? 18 : 16)"))
         assertTrue(ios.contains("RoundedRectangle(cornerRadius: bridgePx(18, scale), style: .circular).stroke(QlutchDarkTheme.border(Color(red: 225/255, green: 232/255, blue: 239/255)), lineWidth: bridgePx(1, scale))"))
         assertTrue(ios.contains(".clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale), style: .circular))"))
         assertFalse(ios.contains(".clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale)))"))
