@@ -3,7 +3,7 @@ title: '学习材料题卡标题'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '4d52fe58c8831d1b999a1a76319a00091c2165c1'
 route: full
 route_source: pinned
@@ -176,6 +176,16 @@ Android 与 iOS 都走。已登录。从知识包详情进入「学习材料」�
 
 ## Implementation Notes
 
+- 计划提交 5bff179e82aabacc188fd9ac80f9fe99be53465a，父提交 4d52fe58c8831d1b999a1a76319a00091c2165c1，只含 _bmad-output/plan-materials-practice-card-title.md，md5 ab4f3704c43f11fa37e073e38179d299。
+- services/api/internal/knowledge/pack_read.go：列表项 Title 改为 card.Stem。第 322、332 行注释改为说明列表 title 返回该题卡已存的题干。
+- 新增 services/api/internal/knowledge/practice_card_title_test.go：TestPracticeCardListTitleIsStem 检查第一页和后续页的 title 等于 stem，并在编辑 card_052 的题干后再次列表，title 等于新题干。
+- 未改 Android、iOS 客户端，未改表，未改契约，未改录音，未改鸿蒙。
+- go test ./internal/knowledge/ 通过。go test ./internal/server/ 有 4 个失败：TestEngageCatalogPackWritesAndChat、TestFreeStartAfterFiveSessionsKeepsSolutionDailyLimit、TestPracticeCheckInStreakDayCount/fresh_first_day_is_1、TestPracticeGenerationProgressComesFromSavedCards。在计划提交 5bff179e、不含本次代码改动时，这 4 个失败同样出现。
+- Android ./gradlew :app:compileDebugKotlin 通过。iOS xcodebuild Debug 模拟器构建通过。未做界面自测。
+- 停在 built，待产品核对。未推送，未合 main，未部署，未打包。
+- 评审栏仍空。
+
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-qtdy6a。代码基线 origin/main 4d52fe58c8831d1b999a1a76319a00091c2165c1。只写仓库外草稿，未提交，未改代码。评审栏留空。
+- 2027-01-02 实现完成，状态改为 built。计划提交与实现提交分开。评审栏留空。
