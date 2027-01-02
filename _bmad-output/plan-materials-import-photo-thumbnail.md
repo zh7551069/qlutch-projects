@@ -3,7 +3,7 @@ title: '导入第1步照片来源缩略图'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '944330ba50c29a29328bfafe14474302d2b9c214'
 route: full
 route_source: pinned
@@ -150,6 +150,16 @@ context:
 
 ## Implementation Notes
 
+- 计划提交 218db490b4eca81faf3dee42370860723b93a4d4，父提交 944330ba50c29a29328bfafe14474302d2b9c214，只含 _bmad-output/plan-materials-import-photo-thumbnail.md，md5 70558785c9fbadf1d5933932e7d04341。
+- apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsImportFlow.kt：导入第 1 步 kind 为 photo 的来源块，用已读入的 source.bytes 解码缩略图。解码按最长边约 512 降采样，并按 EXIF 方向旋转或翻转。缩略图铺满现有 98 来源块，ContentScale.Crop 居中裁切。照片块不显示文件名。无法解码或字节为空时不画图，也不改回通用导入图标，块保持现有浅色底，来源仍保留。右上关闭仍叠在块上。PDF 和笔记仍走原来的图标和文件名。
+- apps/ios/Qlutch/Home/MaterialsImportFlow.swift：导入第 1 步 kind 为 photo 的来源块，用 UIImage(data: source.bytes) 显示已读入的照片。scaledToFill 铺满现有 98 来源块并 clipped，居中裁切。照片块不显示文件名。无法解码时用透明占位，不显示文件名，也不改回通用导入图标，块保持现有浅色底，来源仍保留。右上关闭未改。PDF 和笔记仍走原来的图标和文件名。
+- 关闭、加号和导入按钮未改。
+- Android ./gradlew :app:compileDebugKotlin 通过。iOS xcodebuild Debug 模拟器编译通过。构建产物放在 ~/Library/Caches/qlutch-build/import-photo-thumbnail-20270102，结束后删除。未做界面自测。
+- 停在 built，待产品评审。未推送，未合 main，未部署，未打包。
+- 评审栏仍空。
+
+
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-lvp3ar。代码基线 origin/main 944330ba50c29a29328bfafe14474302d2b9c214。只写仓库外草稿，未提交，未改代码。评审栏留空。
+- 2027-01-02 产品经理PRD ask-z5dx6y 核对通过。计划单独提交。实现完成，状态改为 built。评审栏留空。

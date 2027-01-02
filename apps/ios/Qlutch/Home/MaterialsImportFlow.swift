@@ -533,12 +533,28 @@ struct MaterialsImportFlow: View {
             HStack(spacing: bridgePx(8, scale)) {
                 ForEach(sources) { source in
                     ZStack(alignment: .topTrailing) {
-                        VStack(spacing: bridgePx(6, scale)) {
-                            BridgeArt(name: source.kind == "pdf" ? "pdf-icon" : (source.kind == "note" ? "ill-notes" : "ill-import"))
-                                .frame(width: bridgePx(source.kind == "pdf" ? 32 : 36, scale), height: bridgePx(source.kind == "pdf" ? 32 : 36, scale))
-                            Text(source.name).font(.system(size: bridgePx(11, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 20/255, green: 26/255, blue: 41/255))).lineLimit(2).multilineTextAlignment(.center)
+                        Group {
+                            if source.kind == "photo" {
+                                if let image = UIImage(data: source.bytes) {
+                                    Image(uiImage: image)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: bridgePx(98, scale), height: bridgePx(98, scale))
+                                        .clipped()
+                                } else {
+                                    Color.clear
+                                        .frame(width: bridgePx(98, scale), height: bridgePx(98, scale))
+                                }
+                            } else {
+                                VStack(spacing: bridgePx(6, scale)) {
+                                    BridgeArt(name: source.kind == "pdf" ? "pdf-icon" : (source.kind == "note" ? "ill-notes" : "ill-import"))
+                                        .frame(width: bridgePx(source.kind == "pdf" ? 32 : 36, scale), height: bridgePx(source.kind == "pdf" ? 32 : 36, scale))
+                                    Text(source.name).font(.system(size: bridgePx(11, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 20/255, green: 26/255, blue: 41/255))).lineLimit(2).multilineTextAlignment(.center)
+                                }
+                                .padding(bridgePx(8, scale))
+                                .frame(width: bridgePx(98, scale), height: bridgePx(98, scale))
+                            }
                         }
-                        .padding(bridgePx(8, scale))
                         .frame(width: bridgePx(98, scale), height: bridgePx(98, scale))
                         .background(QlutchDarkTheme.surface(Color(red: 247/255, green: 248/255, blue: 250/255)))
                         .clipShape(RoundedRectangle(cornerRadius: bridgePx(22, scale)))
