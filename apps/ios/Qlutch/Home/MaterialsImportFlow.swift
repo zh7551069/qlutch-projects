@@ -71,36 +71,57 @@ struct ImportResultHost: View {
                             }.buttonStyle(.plain)
                         }
                         if center.phase == "thinking" {
-                            ForEach(center.steps, id: \.self) { step in
-                                Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                            ViewThatFits(in: .vertical) {
+                                VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                                    ForEach(Array(center.steps.enumerated()), id: \.offset) { _, step in
+                                        Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                                    }
+                                }
+                                ScrollViewReader { proxy in
+                                    ScrollView {
+                                        VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                                            ForEach(Array(center.steps.enumerated()), id: \.offset) { index, step in
+                                                Text(step).font(.system(size: bridgePx(15, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255))).id(index)
+                                            }
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    .onAppear { scrollThinkingToLatest(proxy) }
+                                    .onChange(of: center.steps) { _, _ in scrollThinkingToLatest(proxy) }
+                                }
                             }
                         } else if center.phase == "success" {
-                            Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
-                            Button {
-                                center.visible = false
-                                center.phase = "idle"
-                                center.quizPackId = center.currentPackId
-                                onStartQuiz(center.currentPackId)
-                            } label: {
-                                HStack(spacing: bridgePx(8, scale)) {
-                                    BridgeArt(name: "quiz-gamepad").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
-                                    Text("开始学习").font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
+                            ViewThatFits(in: .vertical) {
+                                VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                                    Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                                    startLearningButton(scale)
                                 }
-                                .frame(maxWidth: .infinity)
-                                .frame(height: bridgePx(40, scale))
-                                .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 13/255, green: 20/255, blue: 41/255))
-                                .clipShape(RoundedRectangle(cornerRadius: bridgePx(20, scale)))
-                                .overlay(RoundedRectangle(cornerRadius: bridgePx(20, scale)).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
-                            }.buttonStyle(.plain)
+                                VStack(alignment: .leading, spacing: bridgePx(10, scale)) {
+                                    ScrollView {
+                                        Text("已生成 \(center.cardCount ?? 0) 张题卡，导入完成").font(.system(size: bridgePx(14, scale))).foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    startLearningButton(scale)
+                                }
+                            }
+
                         } else if center.phase == "failed" {
-                            Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
-                                .font(.system(size: bridgePx(14, scale)))
-                                .foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                            ViewThatFits(in: .vertical) {
+                                Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
+                                    .font(.system(size: bridgePx(14, scale)))
+                                    .foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                                ScrollView {
+                                    Text(center.fileName.isEmpty ? "上一次导入的材料，生成题卡失败" : "\(center.fileName)，生成题卡失败")
+                                        .font(.system(size: bridgePx(14, scale)))
+                                        .foregroundStyle(QlutchDarkTheme.muted(Color(red: 115/255, green: 120/255, blue: 133/255)))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
                         }
                     }
                     .padding(.horizontal, bridgePx(16, scale))
                     .padding(.vertical, bridgePx(16, scale))
-                    .frame(width: bridgePx(354, scale), alignment: .leading)
+                    .frame(width: bridgePx(354, scale), height: bridgePx(151, scale), alignment: .topLeading)
                     .background(QlutchDarkTheme.surface(Color.white))
                     .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
                     .shadow(color: Color.black.opacity(0.08), radius: bridgePx(8, scale), y: bridgePx(2, scale))
@@ -134,6 +155,30 @@ struct ImportResultHost: View {
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
             }
         }
+    }
+
+    private func scrollThinkingToLatest(_ proxy: ScrollViewProxy) {
+        guard let last = center.steps.indices.last else { return }
+        proxy.scrollTo(last, anchor: .bottom)
+    }
+
+    private func startLearningButton(_ scale: CGFloat) -> some View {
+        Button {
+            center.visible = false
+            center.phase = "idle"
+            center.quizPackId = center.currentPackId
+            onStartQuiz(center.currentPackId)
+        } label: {
+            HStack(spacing: bridgePx(8, scale)) {
+                BridgeArt(name: "quiz-gamepad").frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                Text("开始学习").font(.system(size: bridgePx(15, scale), weight: .semibold)).foregroundStyle(QlutchDarkTheme.active ? QlutchDarkTheme.ink : .white)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: bridgePx(40, scale))
+            .background(QlutchDarkTheme.active ? QlutchDarkTheme.page : Color(red: 13/255, green: 20/255, blue: 41/255))
+            .clipShape(RoundedRectangle(cornerRadius: bridgePx(20, scale)))
+            .overlay(RoundedRectangle(cornerRadius: bridgePx(20, scale)).stroke(QlutchDarkTheme.active ? QlutchDarkTheme.primaryStroke : Color.clear, lineWidth: QlutchDarkTheme.active ? 2 : 0))
+        }.buttonStyle(.plain)
     }
 }
 

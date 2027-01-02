@@ -3,7 +3,7 @@ title: '生成题卡顶部弹框宽度与高度'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '6cf9833cc18c7f64d3c2c6ce3f00230fa3cd1078'
 route: full
 route_source: pinned
@@ -208,6 +208,17 @@ context:
 
 ## Implementation Notes
 
+- 计划提交 7d6729afd4e7d2f2cc15e0127320a1264debce9f，父提交 6cf9833cc18c7f64d3c2c6ce3f00230fa3cd1078，只含 _bmad-output/plan-materials-generate-card-dialog-size.md，md5 ff784dd3c99db54a97e5e046f034f1ca。
+- apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsImportFlow.kt：共用卡片改为 width 354 × scale，高度 151 × scale 加在顶部留白之后、clip 和 background 之前。BoxWithConstraints 水平居中。标题行保持不动。思考中、成功文字、失败文字放进 weight(1f, fill = false) 的纵向滚动区域；成功时「开始学习」仍在其下方。思考文字更新且超出时滚到最新一条。
+- 顶边计算未改：cardTop 仍取系统状态栏、顶部挖孔与 bridgeDp(42f, scale) 的较大者。
+- apps/ios/Qlutch/Home/MaterialsImportFlow.swift：保留宽度 bridgePx(354, scale)，同一 frame 增加高度 bridgePx(151, scale)，对齐改为 topLeading。顶部 padding 56 未改。内容放得下时用 ViewThatFits 保持从上排列；超出时正文在卡片内滚动，标题、关闭和「开始学习」保持可见。思考文字超出时滚到最新一条。iOS 未在设备上核对。
+- Android ./gradlew :app:compileDebugKotlin 通过。iOS xcodebuild Debug 模拟器编译通过。构建产物放在 ~/Library/Caches/qlutch-build/generate-card-dialog-size-20270102，结束后删除。未做界面自测。
+- 公共组件文档未收录 ImportResultHost，未改组件索引。
+- 停在 built，待产品评审。未推送，未合 main，未部署，未打包。
+- 评审栏仍空。
+
+
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-byb73p。代码基线 origin/main 6cf9833cc18c7f64d3c2c6ce3f00230fa3cd1078。只写仓库外草稿，未提交，未改代码。评审栏留空。
+- 2027-01-02 实现完成，状态改为 built。计划提交与实现提交分开。评审栏留空。
