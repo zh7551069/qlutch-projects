@@ -530,7 +530,7 @@ struct BridgeSheetHeaderCloseEnd: View {
     }
 }
 
-/// D5 选择卡组：标题居中，右上 42×42 白圆、描边 #ECEDF0、叉 #111420。圆距右 16，相对弹层顶 9（内容 padding 16）。
+/// D5 选择卡组：标题居中，右上 42×42 白圆、描边 #ECEDF0、叉 #111420。圆距右 16，相对弹层顶 9。
 struct BridgeSheetHeaderCloseEndCircle: View {
     let title: String
     let scale: CGFloat
@@ -551,8 +551,9 @@ struct BridgeSheetHeaderCloseEndCircle: View {
                         .overlay(Circle().stroke(Color(red: 236/255, green: 237/255, blue: 240/255), lineWidth: bridgePx(1, scale)))
                 }
                 .buttonStyle(.plain)
+                .padding(.trailing, bridgePx(16, scale))
             }
-            .offset(y: bridgePx(-7, scale))
+            .offset(y: bridgePx(9, scale))
         }
         .frame(height: bridgePx(42, scale))
     }
