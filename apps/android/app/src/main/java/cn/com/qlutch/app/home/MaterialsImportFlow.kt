@@ -706,7 +706,7 @@ private fun Step1TitleRow(scale: Float, title: String, onClose: () -> Unit) {
             Spacer(Modifier.width(bridgeDp(6f, scale)))
             Text(title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0A0F1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
         }
-            MaterialsSheetCloseButton(scale, onClose)
+        Box(Modifier.align(Alignment.CenterEnd)) { MaterialsSheetCloseButton(scale, onClose) }
     }
 }
 
@@ -723,7 +723,7 @@ private fun MagicImportTitleRow(scale: Float, onClose: () -> Unit) {
             Spacer(Modifier.width(bridgeDp(6.1f, scale)))
             Text("魔法导入", color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF050D1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
         }
-            MaterialsSheetCloseButton(scale, onClose)
+        Box(Modifier.align(Alignment.CenterEnd)) { MaterialsSheetCloseButton(scale, onClose) }
     }
 }
 
