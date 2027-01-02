@@ -175,6 +175,10 @@ iOS：delete、move 也进入 `fullScreenCover`，第 311–312 行。遮罩是�
 
 ## 评审
 
+结论：通过。
+必改：无。
+建议：Android 单元测试 389 项中有 4 项失败，失败用例不读取本次改动的 MaterialsLibrary。iOS 未做真机核对。
+
 ## Implementation Notes
 
 ## Plan Change Log
