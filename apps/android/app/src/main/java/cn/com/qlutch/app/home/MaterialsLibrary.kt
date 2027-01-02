@@ -909,17 +909,23 @@ internal fun MaterialsLibraryPane(
                 }
             }
             if (screen == "pick-parent") {
-                MaterialsSheetHeaderCloseEnd("选择卡组", scale, contentEndInset = 16f, contentTopOffset = 19f) { screen = "subdeck" }
-                Row(
-                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
-                    verticalAlignment = Alignment.CenterVertically,
+                // P7：标题和关闭一起距弹层顶 19，标题行高 42，间隔 6，搜索框顶为 67。
+                Column(
+                    Modifier.fillMaxWidth().padding(top = bridgeDp(19f, scale)),
+                    verticalArrangement = Arrangement.spacedBy(bridgeDp(6f, scale)),
                 ) {
-                    BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
-                    Spacer(Modifier.width(bridgeDp(10f, scale)))
-                    BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))), decorationBox = { inner ->
-                        if (deckQuery.isBlank()) Text("搜索我的卡组", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF6B798D)), fontSize = bridgeSp(16f, scale))
-                        inner()
-                    })
+                    MaterialsSheetHeaderCloseEnd("选择卡组", scale, contentEndInset = 16f) { screen = "subdeck" }
+                    Row(
+                        Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
+                        Spacer(Modifier.width(bridgeDp(10f, scale)))
+                        BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF121726))), decorationBox = { inner ->
+                            if (deckQuery.isBlank()) Text("搜索我的卡组", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF6B798D)), fontSize = bridgeSp(16f, scale))
+                            inner()
+                        })
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BridgeImage("folder-plus", Modifier.size(bridgeDp(18f, scale)))
