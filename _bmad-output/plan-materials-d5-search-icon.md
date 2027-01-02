@@ -152,6 +152,10 @@ context:
 
 ## 评审
 
+结论：通过。
+必改：无。
+建议：Android 指定单元测试里 MaterialsImportSheetSpecTest.magicImportChoicesUseSheetLocalArtAndFixedLayout 失败，这次改动没有改这个用例读取的导入选择布局。iOS 未做真机核对。
+
 ## Implementation Notes
 
 ## Plan Change Log
