@@ -3,7 +3,7 @@ title: '学习材料分享卡字号'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '60f853701e4b7118e16c5dbf501ad4b265b90e29'
 route: full
 route_source: pinned
@@ -120,9 +120,9 @@ Android 与 iOS 都走。已登录。从知识包详情进入「学习材料」�
 
 **Execution:**
 
-- [ ] `apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsBridgeUi.kt` -- `BridgeShareCard` 主文案改为 `bridgeSp(12.5f, scale)` 和 `FontWeight.Medium`。副文案改为 `bridgeSp(11f, scale)` 和 `FontWeight.Normal`。不改高度、圆角、图片、颜色、间距、文案和点击。
-- [ ] `apps/ios/Qlutch/Home/MaterialsBridgeUI.swift` -- `BridgeShareCard` 主文案改为 system size `bridgePx(12.5, scale)`、weight `.medium`。副文案改为 system size `bridgePx(11, scale)`、weight `.regular`。不改高度、圆角、图片、颜色、间距、文案和点击。
-- [ ] 不改 `MaterialsLibrary` 的显示条件和 `openPackShare` 调用。不改 ShareFlows、顶部外壳、底部「开始学习」、魔法导入，以及 PackPage 旧 EarnCard。
+- [x] `apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsBridgeUi.kt` -- `BridgeShareCard` 主文案改为 `bridgeSp(12.5f, scale)` 和 `FontWeight.Medium`。副文案改为 `bridgeSp(11f, scale)` 和 `FontWeight.Normal`。不改高度、圆角、图片、颜色、间距、文案和点击。
+- [x] `apps/ios/Qlutch/Home/MaterialsBridgeUI.swift` -- `BridgeShareCard` 主文案改为 system size `bridgePx(12.5, scale)`、weight `.medium`。副文案改为 system size `bridgePx(11, scale)`、weight `.regular`。不改高度、圆角、图片、颜色、间距、文案和点击。
+- [x] 不改 `MaterialsLibrary` 的显示条件和 `openPackShare` 调用。不改 ShareFlows、顶部外壳、底部「开始学习」、魔法导入，以及 PackPage 旧 EarnCard。
 
 **Acceptance Criteria:**
 
@@ -153,3 +153,5 @@ Android 与 iOS 都走。已登录。从知识包详情进入「学习材料」�
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-jgxowo，学习材料验收在华为 0.1.129 (229) 上确认分享卡两行字号大于分层稿。代码基线 origin/main 60f853701e4b7118e16c5dbf501ad4b265b90e29。只写计划草稿，不提交，不改代码。评审栏留空。
+
+- 2027-01-02 计划核对通过后单独提交计划，再按计划实现。实现停在 built，评审栏仍空，未合 main、未部署、未打包。
