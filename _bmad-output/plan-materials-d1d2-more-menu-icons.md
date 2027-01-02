@@ -3,7 +3,7 @@ title: 'D1卡片更多菜单与D2收藏卡更多菜单图标'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '90236c471915ced55efa69baa8fca9141113e10c'
 route: full
 route_source: pinned
@@ -195,6 +195,15 @@ star.png 和 mb-star.png 若别处仍在用，文件保留，只停止在本轮�
 
 ## Implementation Notes
 
+- 计划提交 4e9fa9fb7cb9f15d3b78a214c4defad18a915e87，父提交 90236c471915ced55efa69baa8fca9141113e10c，只含本计划文件，md5 f08d33fe21d24a59c8ac28a29f6d2f02。
+- Android：MaterialsLibrary.kt 三处题卡更多菜单改为 card-star-outline / card-star-filled、card-edit、card-share、card-move、card-delete。收藏题卡标题旁改为 BridgeTitleFilledStar。笔记删除菜单仍传 trash。
+- Android：MaterialsBridgeUi.kt 的 BridgeMenu 只在图标名以 card- 开头时用 Canvas 和 PathParser 画矢量。线性星 1wp9kli，外框 22×22，框内 left 1.38 top 1.38，19.25×18.56，#0F172A。已收藏实心星 p56pv2，20.57 框在 22 槽内居中，框内 left 1.29 top 1.29，17.99×17.35，#F49E0B。编辑 1oqbomq、分享 y3vx23、删除 4wrt1r 按 Bridge 框内尺寸。移动由 hjkysl、vfxna2、1yi6sw2 三块描边组成，#1F2938，线宽 1.7，圆头圆角。标题旁实心星外框 22×21，图形按 19×19 居中。
+- iOS：MaterialsLibrary.swift 的 cardMenuRows 与标题旁星同样替换。MaterialsBridgeUI.swift 同样只让 card- 图标走 Canvas 矢量，笔记删除菜单仍用 mb-trash.png。路径解析支持本批 SVG 的绝对命令。
+- 未改菜单文案、收藏请求、移动和删除流程。未改鸿蒙。未把 SVG 导出成位图。star.png 与 mb-star.png 文件保留。
+- Android compileDebugKotlin 通过。iOS Debug generic/platform=iOS、CODE_SIGNING_ALLOWED=NO 通过。未做界面自测。
+- 评审栏留空，由产品经理另写。
+
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-juvmmy。代码基线 origin/main 90236c471915ced55efa69baa8fca9141113e10c。只写仓库外草稿，未提交，未改代码。评审栏留空。
+- 2027-01-02 实现完成，status 改为 built。评审栏仍空。

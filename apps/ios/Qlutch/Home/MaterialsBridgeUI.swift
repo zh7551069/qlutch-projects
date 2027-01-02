@@ -236,7 +236,11 @@ struct BridgeMenu: View {
                         Text(rows[index].0).font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 15/255, green: 23/255, blue: 42/255)))
                         Spacer()
                         if let icon = rows[index].1 {
-                            BridgeArt(name: icon).frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                            if icon.hasPrefix("card-") {
+                                BridgeCardMenuGlyph(kind: icon, scale: scale)
+                            } else {
+                                BridgeArt(name: icon).frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+                            }
                         }
                     }
                     .padding(.horizontal, bridgePx(16, scale))
@@ -309,4 +313,168 @@ struct BridgeOptionList: View {
         .overlay(RoundedRectangle(cornerRadius: bridgePx(24, scale)).stroke(QlutchDarkTheme.border(Color(red: 225/255, green: 232/255, blue: 239/255)), lineWidth: bridgePx(1.5, scale)))
         .clipShape(RoundedRectangle(cornerRadius: bridgePx(24, scale)))
     }
+}
+
+private struct BridgeMenuGlyphPart {
+    let data: String
+    let viewW: CGFloat
+    let viewH: CGFloat
+    let left: CGFloat
+    let top: CGFloat
+    let width: CGFloat
+    let height: CGFloat
+    let color: Color
+    let stroke: CGFloat
+}
+
+private let bridgeMenuInk = Color(red: 15/255, green: 23/255, blue: 42/255)
+private let bridgeMenuMoveInk = Color(red: 31/255, green: 41/255, blue: 56/255)
+private let bridgeMenuStarFill = Color(red: 244/255, green: 158/255, blue: 11/255)
+
+private let bridgeStarOutlinePath = "M19.1789 6.98316C19.093 6.71893 18.9307 6.48604 18.7127 6.31384C18.4946 6.14164 18.2304 6.03784 17.9534 6.01551L12.8831 5.60644L10.9255 0.872146C10.8196 0.614177 10.6394 0.393516 10.4078 0.238218C10.1762 0.0829201 9.90367 0 9.62482 0C9.34597 0 9.07342 0.0829201 8.84181 0.238218C8.61021 0.393516 8.43002 0.614177 8.32415 0.872146L6.36821 5.60558L1.29532 6.01551C1.0179 6.03897 0.753565 6.14378 0.535442 6.31681C0.31732 6.48984 0.15511 6.72338 0.0691337 6.98819C-0.0168421 7.253 -0.0227596 7.5373 0.0521225 7.80545C0.127005 8.07361 0.279356 8.31371 0.49009 8.49566L4.35728 11.8326L3.17907 16.8221C3.11318 17.0932 3.12931 17.3778 3.22543 17.6396C3.32154 17.9015 3.4933 18.1289 3.7189 18.293C3.9445 18.4571 4.21377 18.5505 4.49252 18.5613C4.77128 18.572 5.04695 18.4997 5.28454 18.3536L9.62439 15.6826L13.9668 18.3536C14.2045 18.498 14.4796 18.5689 14.7575 18.5573C15.0354 18.5457 15.3036 18.4522 15.5285 18.2885C15.7533 18.1247 15.9247 17.8981 16.021 17.6372C16.1173 17.3763 16.1342 17.0927 16.0697 16.8221L14.8872 11.8318L18.7544 8.4948C18.9668 8.31315 19.1206 8.07254 19.1961 7.80343C19.2717 7.53433 19.2657 7.24885 19.1789 6.98316ZM17.8606 7.45324L13.6755 11.0626C13.58 11.1449 13.509 11.2518 13.4702 11.3717C13.4314 11.4916 13.4263 11.6198 13.4555 11.7424L14.7342 17.1393C14.7375 17.1467 14.7379 17.1551 14.7351 17.1628C14.7324 17.1705 14.7269 17.1768 14.7196 17.1805C14.7042 17.1925 14.6999 17.19 14.687 17.1805L9.98446 14.2887C9.87616 14.2221 9.75152 14.1869 9.62439 14.1869C9.49725 14.1869 9.37261 14.2221 9.26431 14.2887L4.56181 17.1822C4.54892 17.19 4.54548 17.1925 4.52915 17.1822C4.5219 17.1785 4.51634 17.1722 4.51362 17.1645C4.5109 17.1568 4.51123 17.1484 4.51454 17.141L5.79329 11.7441C5.82244 11.6215 5.81733 11.4933 5.77853 11.3734C5.73973 11.2535 5.66873 11.1466 5.57329 11.0643L1.38814 7.45496C1.37782 7.44636 1.36837 7.43863 1.37696 7.41199C1.38556 7.38535 1.39243 7.38879 1.40532 7.38707L6.89845 6.94363C7.02444 6.93282 7.14501 6.88748 7.2469 6.81258C7.34879 6.73768 7.42804 6.63613 7.47595 6.5191L9.59173 1.39636C9.59861 1.38176 9.60118 1.37488 9.62181 1.37488C9.64243 1.37488 9.64501 1.38176 9.65189 1.39636L11.7728 6.5191C11.8212 6.63617 11.9009 6.73761 12.0033 6.81222C12.1057 6.88683 12.2266 6.93171 12.3529 6.94191L17.846 7.38535C17.8589 7.38535 17.8667 7.38535 17.8744 7.41027C17.8821 7.43519 17.8744 7.44465 17.8606 7.45324Z"
+private let bridgeStarFilledPath = "M17.5361 7.94239L13.92 11.0627L15.0217 15.729C15.0825 15.9823 15.0668 16.248 14.9767 16.4924C14.8866 16.7368 14.7261 16.949 14.5154 17.1023C14.3047 17.2555 14.0534 17.3428 13.7931 17.3533C13.5328 17.3637 13.2752 17.2968 13.053 17.161L8.99493 14.6635L4.93448 17.161C4.71224 17.296 4.45499 17.3623 4.19515 17.3515C3.9353 17.3407 3.68447 17.2532 3.47423 17.1001C3.264 16.947 3.10377 16.7351 3.01371 16.4911C2.92365 16.2471 2.9078 15.982 2.96814 15.729L4.07386 11.0627L0.457785 7.94239C0.261149 7.77244 0.118939 7.54833 0.0489135 7.29804C-0.0211117 7.04775 -0.0158481 6.78238 0.0640469 6.53507C0.143942 6.28775 0.294927 6.06946 0.498147 5.90744C0.701367 5.74543 0.947815 5.64687 1.20671 5.62408L5.94778 5.24158L7.77671 0.815513C7.87571 0.574295 8.0442 0.367963 8.26076 0.222749C8.47732 0.0775357 8.73218 0 8.99292 0C9.25366 0 9.50851 0.0775357 9.72508 0.222749C9.94164 0.367963 10.1101 0.574295 10.2091 0.815513L12.0372 5.24158L16.7783 5.62408C17.0377 5.64602 17.2849 5.74403 17.4889 5.90582C17.6928 6.06761 17.8445 6.286 17.9249 6.53361C18.0053 6.78122 18.0108 7.04706 17.9408 7.2978C17.8708 7.54855 17.7283 7.77305 17.5313 7.94319L17.5361 7.94239Z"
+private let bridgeEditPath = "M16.7845 4.24339L12.9448 0.402839C12.8171 0.275125 12.6655 0.173816 12.4987 0.104696C12.3318 0.0355758 12.153 0 11.9724 0C11.7918 0 11.613 0.0355758 11.4461 0.104696C11.2793 0.173816 11.1277 0.275125 11 0.402839L0.403054 11.0007C0.274817 11.1279 0.173148 11.2793 0.103956 11.4462C0.0347642 11.613 -0.000570143 11.792 0.0000069566 11.9726V15.8132C0.0000069566 16.1778 0.144873 16.5276 0.402735 16.7854C0.660598 17.0433 1.01033 17.1882 1.37501 17.1882H5.21555C5.39619 17.1887 5.57513 17.1534 5.74199 17.0842C5.90885 17.015 6.06029 16.9133 6.18751 16.7851L16.7845 6.18815C16.9122 6.06047 17.0135 5.90887 17.0826 5.74203C17.1517 5.57519 17.1873 5.39636 17.1873 5.21577C17.1873 5.03517 17.1517 4.85635 17.0826 4.68951C17.0135 4.52266 16.9122 4.37107 16.7845 4.24339ZM5.21555 15.8132H1.37501V11.9726L8.93751 4.4101L12.7781 8.25065L5.21555 15.8132ZM13.75 7.27784L9.90946 3.43815L11.972 1.37565L15.8125 5.21534L13.75 7.27784Z"
+private let bridgeSharePath = "M15.125 8.25054V16.5005C15.125 16.8652 14.9801 17.2149 14.7223 17.4728C14.4644 17.7307 14.1147 17.8755 13.75 17.8755H1.375C1.01033 17.8755 0.660591 17.7307 0.402728 17.4728C0.144866 17.2149 0 16.8652 0 16.5005V8.25054C0 7.88587 0.144866 7.53613 0.402728 7.27827C0.660591 7.02041 1.01033 6.87554 1.375 6.87554H3.4375C3.61984 6.87554 3.7947 6.94797 3.92364 7.07691C4.05257 7.20584 4.125 7.3807 4.125 7.56304C4.125 7.74538 4.05257 7.92025 3.92364 8.04918C3.7947 8.17811 3.61984 8.25054 3.4375 8.25054H1.375V16.5005H13.75V8.25054H11.6875C11.5052 8.25054 11.3303 8.17811 11.2014 8.04918C11.0724 7.92025 11 7.74538 11 7.56304C11 7.3807 11.0724 7.20584 11.2014 7.07691C11.3303 6.94797 11.5052 6.87554 11.6875 6.87554H13.75C14.1147 6.87554 14.4644 7.02041 14.7223 7.27827C14.9801 7.53613 15.125 7.88587 15.125 8.25054ZM4.61141 4.61195L6.875 2.34749V10.313C6.875 10.4954 6.94743 10.6702 7.07636 10.7992C7.2053 10.9281 7.38016 11.0005 7.5625 11.0005C7.74484 11.0005 7.91971 10.9281 8.04864 10.7992C8.17757 10.6702 8.25 10.4954 8.25 10.313V2.34749L10.5136 4.61195C10.6426 4.74095 10.8176 4.81342 11 4.81342C11.1824 4.81342 11.3574 4.74095 11.4864 4.61195C11.6154 4.48294 11.6879 4.30798 11.6879 4.12554C11.6879 3.9431 11.6154 3.76814 11.4864 3.63913L8.04891 0.201635C7.98506 0.137713 7.90923 0.0870039 7.82577 0.0524059C7.74231 0.017808 7.65285 0 7.5625 0C7.47215 0 7.38269 0.017808 7.29923 0.0524059C7.21577 0.0870039 7.13994 0.137713 7.07609 0.201635L3.63859 3.63913C3.50959 3.76814 3.43712 3.9431 3.43712 4.12554C3.43712 4.30798 3.50959 4.48294 3.63859 4.61195C3.7676 4.74095 3.94256 4.81342 4.125 4.81342C4.30744 4.81342 4.4824 4.74095 4.61141 4.61195Z"
+private let bridgeDeletePath = "M15.8125 2.75H12.375V2.0625C12.375 1.51549 12.1577 0.990886 11.7709 0.604092C11.3841 0.217299 10.8595 0 10.3125 0H6.1875C5.64049 0 5.11589 0.217299 4.72909 0.604092C4.3423 0.990886 4.125 1.51549 4.125 2.0625V2.75H0.6875C0.505164 2.75 0.330295 2.82243 0.201364 2.95136C0.072433 3.0803 0 3.25516 0 3.4375C0 3.61984 0.072433 3.7947 0.201364 3.92364C0.330295 4.05257 0.505164 4.125 0.6875 4.125H1.375V16.5C1.375 16.8647 1.51987 17.2144 1.77773 17.4723C2.03559 17.7301 2.38533 17.875 2.75 17.875H13.75C14.1147 17.875 14.4644 17.7301 14.7223 17.4723C14.9801 17.2144 15.125 16.8647 15.125 16.5V4.125H15.8125C15.9948 4.125 16.1697 4.05257 16.2986 3.92364C16.4276 3.7947 16.5 3.61984 16.5 3.4375C16.5 3.25516 16.4276 3.0803 16.2986 2.95136C16.1697 2.82243 15.9948 2.75 15.8125 2.75ZM5.5 2.0625C5.5 1.88016 5.57243 1.7053 5.70136 1.57636C5.8303 1.44743 6.00516 1.375 6.1875 1.375H10.3125C10.4948 1.375 10.6697 1.44743 10.7986 1.57636C10.9276 1.7053 11 1.88016 11 2.0625V2.75H5.5V2.0625ZM13.75 16.5H2.75V4.125H13.75V16.5ZM6.875 7.5625V13.0625C6.875 13.2448 6.80257 13.4197 6.67364 13.5486C6.5447 13.6776 6.36984 13.75 6.1875 13.75C6.00516 13.75 5.8303 13.6776 5.70136 13.5486C5.57243 13.4197 5.5 13.2448 5.5 13.0625V7.5625C5.5 7.38016 5.57243 7.2053 5.70136 7.07636C5.8303 6.94743 6.00516 6.875 6.1875 6.875C6.36984 6.875 6.5447 6.94743 6.67364 7.07636C6.80257 7.2053 6.875 7.38016 6.875 7.5625ZM11 7.5625V13.0625C11 13.2448 10.9276 13.4197 10.7986 13.5486C10.6697 13.6776 10.4948 13.75 10.3125 13.75C10.1302 13.75 9.95529 13.6776 9.82636 13.5486C9.69743 13.4197 9.625 13.2448 9.625 13.0625V7.5625C9.625 7.38016 9.69743 7.2053 9.82636 7.07636C9.95529 6.94743 10.1302 6.875 10.3125 6.875C10.4948 6.875 10.6697 6.94743 10.7986 7.07636C10.9276 7.2053 11 7.38016 11 7.5625Z"
+private let bridgeMoveLinePath = "M0.850006 0.850098H8.18334"
+private let bridgeMoveFolderPath = "M0.850006 6.35019V2.68352C0.850006 2.19729 1.04316 1.73097 1.38698 1.38716C1.73079 1.04334 2.19711 0.850186 2.68334 0.850186H6.25834C6.56495 0.84718 6.86742 0.921125 7.13806 1.06525C7.40871 1.20938 7.63888 1.41909 7.80751 1.67519L8.55001 2.77519C8.71694 3.02867 8.9442 3.23675 9.21138 3.38074C9.47857 3.52473 9.77732 3.60014 10.0808 3.60019H17.35C17.8362 3.60019 18.3026 3.79334 18.6464 4.13716C18.9902 4.48097 19.1833 4.94729 19.1833 5.43352V14.6002C19.1833 15.0864 18.9902 15.5527 18.6464 15.8965C18.3026 16.2404 17.8362 16.4335 17.35 16.4335H2.68334C2.19711 16.4335 1.73079 16.2404 1.38698 15.8965C1.04316 15.5527 0.850006 15.0864 0.850006 14.6002V13.6835"
+private let bridgeMoveArrowPath = "M0.850006 6.3501L3.60001 3.6001L0.850006 0.850098"
+
+private func bridgeCardMenuParts(_ kind: String) -> [BridgeMenuGlyphPart] {
+    switch kind {
+    case "card-star-outline":
+        return [BridgeMenuGlyphPart(data: bridgeStarOutlinePath, viewW: 20, viewH: 19, left: 1.38, top: 1.38, width: 19.25, height: 18.56, color: bridgeMenuInk, stroke: 0)]
+    case "card-star-filled":
+        let frame = (22 - 20.57) / 2
+        return [BridgeMenuGlyphPart(data: bridgeStarFilledPath, viewW: 18, viewH: 18, left: frame + 1.29, top: frame + 1.29, width: 17.99, height: 17.35, color: bridgeMenuStarFill, stroke: 0)]
+    case "card-edit":
+        return [BridgeMenuGlyphPart(data: bridgeEditPath, viewW: 18, viewH: 18, left: 2.75, top: 2.06, width: 17.19, height: 17.19, color: bridgeMenuInk, stroke: 0)]
+    case "card-share":
+        return [BridgeMenuGlyphPart(data: bridgeSharePath, viewW: 16, viewH: 18, left: 3.44, top: 1.37, width: 15.13, height: 17.88, color: bridgeMenuInk, stroke: 0)]
+    case "card-delete":
+        return [BridgeMenuGlyphPart(data: bridgeDeletePath, viewW: 17, viewH: 18, left: 2.75, top: 1.38, width: 16.5, height: 17.88, color: bridgeMenuInk, stroke: 0)]
+    case "card-move":
+        return [
+            BridgeMenuGlyphPart(data: bridgeMoveLinePath, viewW: 10, viewH: 2, left: 0.98, top: 11.07, width: 9.03, height: 1.7, color: bridgeMenuMoveInk, stroke: 1.7),
+            BridgeMenuGlyphPart(data: bridgeMoveFolderPath, viewW: 21, viewH: 18, left: 0.98, top: 1.9, width: 20.03, height: 17.28, color: bridgeMenuMoveInk, stroke: 1.7),
+            BridgeMenuGlyphPart(data: bridgeMoveArrowPath, viewW: 5, viewH: 8, left: 5.57, top: 8.32, width: 4.45, height: 7.2, color: bridgeMenuMoveInk, stroke: 1.7),
+        ]
+    default:
+        return []
+    }
+}
+
+struct BridgeCardMenuGlyph: View {
+    let kind: String
+    let scale: CGFloat
+    var body: some View {
+        Canvas { context, size in
+            let unit = size.width / 22
+            for part in bridgeCardMenuParts(kind) {
+                var ctx = context
+                ctx.translateBy(x: part.left * unit, y: part.top * unit)
+                ctx.scaleBy(x: part.width / part.viewW * unit, y: part.height / part.viewH * unit)
+                let path = materialsMenuSvgPath(part.data)
+                if part.stroke > 0 {
+                    ctx.stroke(path, with: .color(part.color), style: StrokeStyle(lineWidth: part.stroke, lineCap: .round, lineJoin: .round))
+                } else {
+                    ctx.fill(path, with: .color(part.color))
+                }
+            }
+        }
+        .frame(width: bridgePx(22, scale), height: bridgePx(22, scale))
+    }
+}
+
+struct BridgeTitleFilledStar: View {
+    let scale: CGFloat
+    var body: some View {
+        Canvas { context, size in
+            let unit = size.width / 22
+            let glyph: CGFloat = 19
+            let left = (22 - glyph) / 2
+            let top = (21 - glyph) / 2
+            var ctx = context
+            ctx.translateBy(x: left * unit, y: top * unit)
+            ctx.scaleBy(x: glyph / 18 * unit, y: glyph / 18 * unit)
+            ctx.fill(materialsMenuSvgPath(bridgeStarFilledPath), with: .color(bridgeMenuStarFill))
+        }
+        .frame(width: bridgePx(22, scale), height: bridgePx(21, scale))
+    }
+}
+
+func materialsMenuSvgPath(_ data: String) -> Path {
+    var path = Path()
+    let chars = Array(data)
+    var index = 0
+    var cx: CGFloat = 0
+    var cy: CGFloat = 0
+    var command: Character = "M"
+    func skip() {
+        while index < chars.count {
+            let c = chars[index]
+            if c == " " || c == "," || c == "\n" || c == "\t" { index += 1 } else { break }
+        }
+    }
+    func number() -> CGFloat? {
+        skip()
+        guard index < chars.count else { return nil }
+        let start = index
+        if chars[index] == "-" || chars[index] == "+" { index += 1 }
+        var saw = false
+        while index < chars.count {
+            let c = chars[index]
+            if c.isNumber || c == "." { saw = true; index += 1 } else { break }
+        }
+        if saw, index < chars.count, chars[index] == "e" || chars[index] == "E" {
+            index += 1
+            if index < chars.count, chars[index] == "-" || chars[index] == "+" { index += 1 }
+            while index < chars.count, chars[index].isNumber { index += 1 }
+        }
+        guard saw, let value = Double(String(chars[start..<index])) else {
+            index = start
+            return nil
+        }
+        return CGFloat(value)
+    }
+    while index < chars.count {
+        skip()
+        if index >= chars.count { break }
+        if chars[index].isLetter {
+            command = chars[index]
+            index += 1
+        }
+        switch command {
+        case "M":
+            guard let x = number(), let y = number() else { return path }
+            path.move(to: CGPoint(x: x, y: y))
+            cx = x
+            cy = y
+            command = "L"
+        case "L":
+            guard let x = number(), let y = number() else { return path }
+            path.addLine(to: CGPoint(x: x, y: y))
+            cx = x
+            cy = y
+        case "H":
+            guard let x = number() else { return path }
+            path.addLine(to: CGPoint(x: x, y: cy))
+            cx = x
+        case "V":
+            guard let y = number() else { return path }
+            path.addLine(to: CGPoint(x: cx, y: y))
+            cy = y
+        case "C":
+            guard let x1 = number(), let y1 = number(), let x2 = number(), let y2 = number(), let x = number(), let y = number() else { return path }
+            path.addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: x1, y: y1), control2: CGPoint(x: x2, y: y2))
+            cx = x
+            cy = y
+        case "Z", "z":
+            path.closeSubpath()
+            command = " "
+        default:
+            return path
+        }
+    }
+    return path
 }
