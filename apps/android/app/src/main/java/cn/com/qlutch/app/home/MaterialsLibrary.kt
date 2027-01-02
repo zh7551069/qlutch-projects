@@ -878,7 +878,7 @@ internal fun MaterialsLibraryPane(
                     Modifier.padding(start = bridgeDp(15f, scale), end = bridgeDp(16f, scale)).fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
+                    BridgeImage("search-move-target", Modifier.size(bridgeDp(26f, scale)))
                     Spacer(Modifier.width(bridgeDp(10f, scale)))
                     BasicTextField(deckQuery, { deckQuery = it }, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = bridgeSp(16f, scale), color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF000007))), decorationBox = { inner ->
                         if (deckQuery.isBlank()) Text("搜索我的卡组", color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF4E6078)), fontSize = bridgeSp(16f, scale))
