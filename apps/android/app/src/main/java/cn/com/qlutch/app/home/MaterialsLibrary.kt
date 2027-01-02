@@ -681,7 +681,7 @@ internal fun MaterialsLibraryPane(
         }
     }
 
-    val sheetShown = screen == "edit" || screen == "move" || screen == "move-target" || screen == "delete" || screen == "pick-parent" || screen == "subdeck" || importOpen || deckEdit != null || deckMove != null
+    val sheetShown = screen == "edit" || screen == "move-target" || screen == "pick-parent" || screen == "subdeck" || importOpen || deckEdit != null || deckMove != null
     if (sheetShown) {
         Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val sheetTop = when {
@@ -875,7 +875,7 @@ internal fun MaterialsLibraryPane(
                 BridgeSheetHeaderCloseEndCircle("选择卡组", scale, insetFromEdge = true) { screen = "home"; selected = emptySet() }
                 Text("正在移动 " + selected.size + " 张", modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = cn.com.qlutch.app.ui.qlutchMuted(Color(0xFF5C6878)), fontSize = bridgeSp(13f, scale), fontWeight = FontWeight.Medium)
                 Row(
-                    Modifier.fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
+                    Modifier.padding(start = bridgeDp(15f, scale), end = bridgeDp(16f, scale)).fillMaxWidth().height(bridgeDp(55f, scale)).clip(RoundedCornerShape(bridgeDp(27.5f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFECEDF0)), RoundedCornerShape(bridgeDp(27.5f, scale))).padding(horizontal = bridgeDp(16f, scale)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BridgeImage("search", Modifier.size(bridgeDp(26f, scale)))
@@ -887,7 +887,7 @@ internal fun MaterialsLibraryPane(
                 }
                 decks.filter { it.id != packId && (deckQuery.isBlank() || it.title.contains(deckQuery)) }.forEach { deck ->
                     Row(
-                        Modifier.fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
+                        Modifier.padding(start = bridgeDp(24f, scale)).fillMaxWidth().height(bridgeDp(40f, scale)).clickable {
                             scope.launch {
                                 val payload = JSONObject().put("card_ids", JSONArray(selected.toList())).put("target_pack_id", deck.id)
                                 val res = withContext(Dispatchers.IO) {
@@ -1093,6 +1093,21 @@ internal fun MaterialsLibraryPane(
         }
     }
                 }
+            }
+        }
+    }
+    if (screen == "delete" || screen == "move") {
+        Popup(
+            popupPositionProvider = MaterialsBottomSheetPosition,
+            onDismissRequest = {},
+            properties = androidx.compose.ui.window.PopupProperties(
+                focusable = false,
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+                clippingEnabled = false,
+            ),
+        ) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
             if (screen == "move") {
                 Column(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = bridgeDp(245f, scale)).clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale))).background(if (cn.com.qlutch.app.shell.DarkModeCenter.active) cn.com.qlutch.app.ui.QlutchDarkTheme.page else Color.White).padding(bridgeDp(16f, scale)),
@@ -1442,4 +1457,16 @@ internal fun NoteFooter(scale: Float, bridge: NoteFooterBridge, modifier: Modifi
                 }
         }
     }
+}
+
+private object MaterialsBottomSheetPosition : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect,
+        windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        popupContentSize: androidx.compose.ui.unit.IntSize,
+    ): androidx.compose.ui.unit.IntOffset = androidx.compose.ui.unit.IntOffset(
+        0,
+        windowSize.height - popupContentSize.height,
+    )
 }

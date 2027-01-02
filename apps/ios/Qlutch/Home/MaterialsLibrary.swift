@@ -309,7 +309,7 @@ struct MaterialsLibraryPane: View {
         }
         .onDisappear { ImportResultCenter.shared.leftPage = true }
         .fullScreenCover(isPresented: Binding(
-            get: { ["edit", "move", "move-target", "delete", "pick-parent", "subdeck"].contains(screen) || importOpen || deckEdit != nil || deckMove != nil },
+            get: { ["edit", "move-target", "pick-parent", "subdeck"].contains(screen) || importOpen || deckEdit != nil || deckMove != nil },
             set: { _ in }
         )) {
             let sheetTop: CGFloat = screen == "edit" ? 134 : ((screen == "delete" || screen == "move" || importOpen) ? 0 : 40)
@@ -498,6 +498,8 @@ struct MaterialsLibraryPane: View {
                 .background(QlutchDarkTheme.surface(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)).stroke(QlutchDarkTheme.border(Color(red: 236/255, green: 237/255, blue: 240/255)), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: bridgePx(27.5, scale)))
+                .padding(.leading, bridgePx(15, scale))
+                .padding(.trailing, bridgePx(16, scale))
                 ForEach(decks.filter { $0.id != packId && (deckQuery.isEmpty || $0.title.contains(deckQuery)) }) { deck in
                     Button { move(to: deck.id) } label: {
                         HStack(spacing: bridgePx(16, scale)) {
@@ -511,6 +513,7 @@ struct MaterialsLibraryPane: View {
                             Text(deck.title).font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 0, green: 0, blue: 6/255)))
                             Spacer()
                         }.frame(height: bridgePx(40, scale))
+                        .padding(.leading, bridgePx(24, scale))
                     }.buttonStyle(.plain)
                 }
             }
@@ -665,6 +668,12 @@ struct MaterialsLibraryPane: View {
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
                 .padding(.top, bridgePx(sheetTop, scale))
                 }
+            }
+            .presentationBackground(.clear)
+            .interactiveDismissDisabled()
+        .background {
+            MaterialsBottomSheetWindow(presented: screen == "delete" || screen == "move") {
+                VStack(spacing: 0) {
             if screen == "move" {
                 VStack(alignment: .leading, spacing: bridgePx(14, scale)) {
                     BridgeSheetHeaderCloseEnd(title: "移动题卡", scale: scale, onClose: { screen = "home"; selected = [] })
@@ -698,9 +707,9 @@ struct MaterialsLibraryPane: View {
                 .background(QlutchDarkTheme.surface(Color.white))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: bridgePx(28, scale), topTrailingRadius: bridgePx(28, scale)))
             }
+                }
             }
-            .presentationBackground(.clear)
-            .interactiveDismissDisabled()
+        }
         .overlay {
             if confirmExitEdit {
                 PublicConfirmDialog(title: "", message: "退出后，已修改内容不会保留", topLabel: "依然退出", bottomLabel: "返回修改", onTop: { confirmExitEdit = false; screen = "home" }, onBottom: { confirmExitEdit = false }, onDismiss: { confirmExitEdit = false }, scale: scale)
@@ -1314,6 +1323,120 @@ struct NoteFooter: View {
                     .contentShape(Rectangle())
                     .onTapGesture { footer.onConfirmDismiss() }
             }
+        }
+    }
+}
+
+
+private final class MaterialsPassthroughView: UIView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
+    }
+}
+
+private final class MaterialsBottomSheetOverlayController: UIViewController {
+    let host = UIHostingController(rootView: AnyView(EmptyView()))
+
+    override func loadView() {
+        view = MaterialsPassthroughView()
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        host.view.backgroundColor = .clear
+        host.safeAreaRegions = []
+        addChild(host)
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let width = view.bounds.width
+        let fitted = host.sizeThatFits(in: CGSize(width: width, height: UIView.layoutFittingCompressedSize.height))
+        let height = max(fitted.height, 0)
+        host.view.frame = CGRect(x: 0, y: view.bounds.height - height, width: width, height: height)
+    }
+}
+
+
+private protocol MaterialsBottomSheetCoordinating: AnyObject {
+    var presented: Bool { get }
+    var content: AnyView { get }
+    func update(presented: Bool, content: AnyView, anchor: UIView)
+}
+
+private final class MaterialsBottomSheetAnchorView: UIView {
+    weak var coordinator: (any MaterialsBottomSheetCoordinating)?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, let coordinator else { return }
+        coordinator.update(presented: coordinator.presented, content: coordinator.content, anchor: self)
+    }
+}
+
+private struct MaterialsBottomSheetWindow<Content: View>: UIViewRepresentable {
+    var presented: Bool
+    @ViewBuilder var content: () -> Content
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> MaterialsBottomSheetAnchorView {
+        let view = MaterialsBottomSheetAnchorView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        view.coordinator = context.coordinator
+        return view
+    }
+
+    func updateUIView(_ uiView: MaterialsBottomSheetAnchorView, context: Context) {
+        uiView.coordinator = context.coordinator
+        context.coordinator.presented = presented
+        context.coordinator.content = AnyView(content())
+        context.coordinator.update(presented: presented, content: AnyView(content()), anchor: uiView)
+    }
+
+    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
+        coordinator.teardown()
+    }
+
+    final class Coordinator: MaterialsBottomSheetCoordinating {
+        var presented = false
+        var content = AnyView(EmptyView())
+        private var window: UIWindow?
+        private var controller: MaterialsBottomSheetOverlayController?
+
+        func update(presented: Bool, content: AnyView, anchor: UIView) {
+            guard presented else {
+                teardown()
+                return
+            }
+            if window == nil {
+                let scene = anchor.window?.windowScene
+                    ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+                guard let scene else { return }
+                let overlay = UIWindow(windowScene: scene)
+                overlay.backgroundColor = .clear
+                overlay.windowLevel = .normal + 1
+                let controller = MaterialsBottomSheetOverlayController()
+                overlay.rootViewController = controller
+                overlay.isHidden = false
+                self.window = overlay
+                self.controller = controller
+            }
+            controller?.host.rootView = content
+            controller?.view.setNeedsLayout()
+            controller?.view.layoutIfNeeded()
+        }
+
+        func teardown() {
+            window?.isHidden = true
+            window?.rootViewController = nil
+            window = nil
+            controller = nil
         }
     }
 }
