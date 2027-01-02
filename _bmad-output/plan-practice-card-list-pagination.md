@@ -8,8 +8,8 @@ baseline_revision: '741b0e6ece20f09e71a5ee68dc4653933254b843'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
+review: product
+review_source: 产品经理PRD
 lenses_ran: []
 review_loop_iteration: 0
 context:
@@ -147,6 +147,10 @@ Android 与 iOS 都走。已登录。
 - 不做界面自测、模拟器或真机截图。界面由辉手动测试。
 
 ## 评审
+
+- 结论：通过。计划提交 3adf6f4309d6ba9430c6e557c1184f10bb68f4af 的父提交是 741b0e6e，只含计划文件，md5 仍是 8a9b2ff64b034f8bd8087fd9af4e8ff1。实现去掉了非空 cursor 的提前拒绝，找不到的 cursor 仍返回 VALIDATION_MISSING_FIELD。Android 和 iOS 在第一页之后按 has_more 和 next_cursor 继续取，按接口顺序拼接并按 card_id 去重，计数仍用 total，显示顺序仍反转。后续页失败时保留已拿到的题卡；Android 现有「加载失败」和 iOS 仅空列表显示「加载失败」，符合计划 P03。
+- 必改：无。
+- 建议：无。
 
 ## Plan Change Log
 
