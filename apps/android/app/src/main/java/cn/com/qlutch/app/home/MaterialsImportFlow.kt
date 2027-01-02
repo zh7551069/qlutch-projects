@@ -13,7 +13,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -47,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -143,12 +147,19 @@ internal fun ImportResultHost(onStartQuiz: (String) -> Unit) {
         }
     }
     if (!ImportResultCenter.visible || ImportResultCenter.phase == "idle") return
+    // 主窗口的状态栏和顶部挖孔。弹框窗口第一帧可能还没有 inset，用这里的值兜底。
+    val density = LocalDensity.current
+    val activityTopPx = maxOf(WindowInsets.statusBars.getTop(density), WindowInsets.displayCutout.getTop(density))
     Dialog(onDismissRequest = { ImportResultCenter.closeDialog() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val dialogTopPx = maxOf(WindowInsets.statusBars.getTop(density), WindowInsets.displayCutout.getTop(density))
+        val systemTop = with(density) { maxOf(activityTopPx, dialogTopPx).toDp() }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         BoxWithConstraints {
         val scale = publicContentScale(maxWidth.value)
+        val designTop = bridgeDp(42f, scale)
+        val cardTop = if (systemTop > designTop) systemTop else designTop
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
+            Modifier.fillMaxWidth().padding(top = cardTop).clip(RoundedCornerShape(bridgeDp(24f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface()).padding(horizontal = bridgeDp(16f, scale), vertical = bridgeDp(16f, scale)),
             verticalArrangement = Arrangement.spacedBy(bridgeDp(10f, scale)),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
