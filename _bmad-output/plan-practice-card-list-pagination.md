@@ -3,7 +3,7 @@ title: '题卡全部列表分页'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '741b0e6ece20f09e71a5ee68dc4653933254b843'
 route: full
 route_source: pinned
@@ -119,11 +119,11 @@ Android 与 iOS 都走。已登录。
 
 **Execution:**
 
-- [ ] services/api/internal/knowledge/pack_read.go -- 去掉 PackPracticeCards 对非空 cursor 的提前拒绝，让 practiceCardPage 处理 cursor。cursor 找不到对应题卡时仍返回 VALIDATION_MISSING_FIELD。
-- [ ] services/api 测试 -- 超过 50 张时，不带 cursor 返回 50 张、has_more 为 true、next_cursor 非空、total 为全部张数；带该 next_cursor 返回其余题卡，has_more 为 false；不存在的 cursor 仍是 VALIDATION_MISSING_FIELD。
-- [ ] MaterialsLibrary.kt -- reload 在第一页之后，按 has_more 和 next_cursor 继续 GET practice-cards?limit=50&cursor=...，按接口顺序拼接并按 card_id 去重，直到没有更多。计数仍用 total。后续页失败时保留已拿到的题卡。
-- [ ] MaterialsLibrary.swift -- 与 Android 相同的翻页、拼接、去重和失败保留。
-- [ ] 不改 limit 上限，不新增接口，不改知识包页自己的列表请求，不改笔记详情「开始学习」。
+- [x] services/api/internal/knowledge/pack_read.go -- 去掉 PackPracticeCards 对非空 cursor 的提前拒绝，让 practiceCardPage 处理 cursor。cursor 找不到对应题卡时仍返回 VALIDATION_MISSING_FIELD。
+- [x] services/api 测试 -- 超过 50 张时，不带 cursor 返回 50 张、has_more 为 true、next_cursor 非空、total 为全部张数；带该 next_cursor 返回其余题卡，has_more 为 false；不存在的 cursor 仍是 VALIDATION_MISSING_FIELD。
+- [x] MaterialsLibrary.kt -- reload 在第一页之后，按 has_more 和 next_cursor 继续 GET practice-cards?limit=50&cursor=...，按接口顺序拼接并按 card_id 去重，直到没有更多。计数仍用 total。后续页失败时保留已拿到的题卡。
+- [x] MaterialsLibrary.swift -- 与 Android 相同的翻页、拼接、去重和失败保留。
+- [x] 不改 limit 上限，不新增接口，不改知识包页自己的列表请求，不改笔记详情「开始学习」。
 
 **Acceptance Criteria:**
 
@@ -151,3 +151,5 @@ Android 与 iOS 都走。已登录。
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-xydze2，学习材料功能验收 0.1.128 (228) 的全部列表只列出 50 张、计数 55。代码基线 origin/main 741b0e6ece20f09e71a5ee68dc4653933254b843。只写计划草稿，不提交，不改代码。评审栏留空。
+
+- 2027-01-02 计划核对通过后单独提交计划，再按计划实现。实现停在 built，评审栏仍空，未合 main、未部署、未打包。

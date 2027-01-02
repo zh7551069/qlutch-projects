@@ -200,8 +200,10 @@ internal fun MaterialsLibraryPane(
             starred = parseCards(result[0].second)
             subdecks = parseDecks(result[1].second)
             lessons = parseLessons(result[2].second)
-            liveCards = parsePracticeCards(result[3].second)
+            val paged = withContext(Dispatchers.IO) { loadRemainingPracticeCards(packId, accessToken, result[3].second) }
+            liveCards = paged.first
             practiceCardTotal = parsePracticeCardTotal(result[3].second)
+            if (paged.second) loadFailed = true
             val materials = parseMaterials(result[4].second)
             liveNotes = materials.filter { it.source == "paste_note" }
             liveImports = materials.filter { it.source != "paste_note" }
@@ -1200,6 +1202,31 @@ private fun MaterialsLibrarySkeleton(scale: Float) {
             cn.com.qlutch.app.ui.SkeletonBlock(Modifier.fillMaxWidth().height(bridgeDp(89f, scale)), cornerRadius = 22f * scale)
         }
     }
+}
+
+/** 第一页之后，has_more 为 true 时带上一页的 next_cursor 继续取，按接口顺序拼接并按 card_id 去重。返回拼接结果和后续页是否失败。后续页失败时保留已经拿到的题卡。 */
+private fun loadRemainingPracticeCards(packId: String, accessToken: String, firstRaw: String): Pair<List<Pair<String, String>>, Boolean> {
+    val collected = parsePracticeCards(firstRaw).toMutableList()
+    val seen = collected.map { it.first }.toMutableSet()
+    var page = runCatching { JSONObject(firstRaw) }.getOrNull()
+    var cursor = page?.optString("next_cursor").orEmpty()
+    var more = page?.optBoolean("has_more", false) ?: false
+    var guard = 0
+    while (more && cursor.isNotEmpty() && guard < 200) {
+        guard += 1
+        val requested = cursor
+        val encoded = java.net.URLEncoder.encode(requested, "UTF-8").replace("+", "%20")
+        val res = MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/$packId/practice-cards?limit=50&cursor=$encoded", accessToken)
+        if (!MaterialsLibraryRemote.ok(res.first)) return collected to true
+        for (item in parsePracticeCards(res.second)) {
+            if (seen.add(item.first)) collected.add(item)
+        }
+        page = runCatching { JSONObject(res.second) }.getOrNull() ?: return collected to true
+        more = page.optBoolean("has_more", false)
+        cursor = page.optString("next_cursor")
+        if (cursor == requested) break
+    }
+    return collected to false
 }
 
 private fun parsePracticeCardTotal(raw: String): Int {

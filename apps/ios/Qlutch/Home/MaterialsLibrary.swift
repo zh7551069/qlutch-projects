@@ -870,14 +870,43 @@ struct MaterialsLibraryPane: View {
         starred = LibraryParse.cards(s.1)
         subdecks = LibraryParse.decks(u.1)
         lessons = LibraryParse.lessons(c.1)
-        liveCards = LibraryParse.practicePairs(p.1)
+        let paged = await loadRemainingPracticeCards(firstRaw: p.1)
+        liveCards = paged.cards
         practiceCardTotal = LibraryParse.practiceTotal(p.1)
+        if paged.laterFailed { loadFailed = true }
         let parsed = LibraryParse.materials(m.1)
         liveNotes = parsed.filter { $0.source == "paste_note" }
         liveImports = parsed.filter { $0.source != "paste_note" }
         firstLoadPending = false
         await loadAnswers()
         await loadNoteBodies()
+    }
+
+    /// 第一页之后，has_more 为 true 时带上一页的 next_cursor 继续取，按接口顺序拼接并按 card_id 去重。后续页失败时保留已经拿到的题卡。
+    private func loadRemainingPracticeCards(firstRaw: String) async -> (cards: [(String, String)], laterFailed: Bool) {
+        var collected = LibraryParse.practicePairs(firstRaw)
+        var seen = Set(collected.map(\.0))
+        var page = LibraryParse.practicePage(firstRaw)
+        var more = page.hasMore
+        var cursor = page.nextCursor
+        var rounds = 0
+        while more && !cursor.isEmpty && rounds < 200 {
+            rounds += 1
+            let requested = cursor
+            var allowed = CharacterSet.urlQueryAllowed
+            allowed.remove(charactersIn: "&=+?#")
+            let encoded = requested.addingPercentEncoding(withAllowedCharacters: allowed) ?? requested
+            let res = await MaterialsLibraryRemote.request("GET", "/v1/knowledge/packs/\(packId)/practice-cards?limit=50&cursor=\(encoded)", token: accessToken)
+            guard (200..<300).contains(res.0) else { return (collected, true) }
+            for item in LibraryParse.practicePairs(res.1) where seen.insert(item.0).inserted {
+                collected.append(item)
+            }
+            page = LibraryParse.practicePage(res.1)
+            more = page.hasMore
+            cursor = page.nextCursor
+            if cursor == requested { break }
+        }
+        return (collected, false)
     }
 
     private func loadAnswers() async {
@@ -1101,6 +1130,11 @@ enum LibraryParse {
     static func practiceTotal(_ raw: String) -> Int {
         guard let obj = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any] else { return 0 }
         return obj["total"] as? Int ?? 0
+    }
+
+    static func practicePage(_ raw: String) -> (hasMore: Bool, nextCursor: String) {
+        guard let obj = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any] else { return (false, "") }
+        return (obj["has_more"] as? Bool ?? false, obj["next_cursor"] as? String ?? "")
     }
 
     static func practicePairs(_ raw: String) -> [(String, String)] {
