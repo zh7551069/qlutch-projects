@@ -490,7 +490,7 @@ struct MaterialsLibraryPane: View {
                 BridgeSheetHeaderCloseEndCircle(title: "选择卡组", scale: scale, onClose: { screen = "home"; selected = [] })
                 Text("正在移动 \(selected.count) 张").font(.system(size: bridgePx(13, scale), weight: .medium)).foregroundStyle(QlutchDarkTheme.muted(Color(red: 92/255, green: 104/255, blue: 120/255))).frame(maxWidth: .infinity, alignment: .center)
                 HStack(spacing: bridgePx(10, scale)) {
-                    BridgeArt(name: "search").frame(width: bridgePx(26, scale), height: bridgePx(26, scale))
+                    BridgeArt(name: "search-move-target").frame(width: bridgePx(26, scale), height: bridgePx(26, scale))
                     TextField("搜索我的卡组", text: $deckQuery).font(.system(size: bridgePx(16, scale))).foregroundStyle(QlutchDarkTheme.ink(Color(red: 18/255, green: 23/255, blue: 38/255)))
                 }
                 .padding(.horizontal, bridgePx(16, scale))
