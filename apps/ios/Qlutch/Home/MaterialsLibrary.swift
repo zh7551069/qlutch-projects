@@ -81,7 +81,7 @@ struct MaterialsLibraryPane: View {
 
     private var cardMenuRows: [(String, String?)] {
         guard let card = menuCard else { return [] }
-        return [(card.starred ? "取消收藏" : "收藏", "star"), ("编辑", "pencil"), ("分享", "share-arrow"), ("移动", nil), ("删除", "trash")]
+        return [(card.starred ? "取消收藏" : "收藏", card.starred ? "card-star-filled" : "card-star-outline"), ("编辑", "card-edit"), ("分享", "card-share"), ("移动", "card-move"), ("删除", "card-delete")]
     }
 
     private var cardItems: [LibraryCard] {
@@ -192,7 +192,7 @@ struct MaterialsLibraryPane: View {
                     }
                     if !starred.isEmpty {
                         HStack(spacing: bridgePx(6, scale)) {
-                            BridgeArt(name: "star").frame(width: bridgePx(22, scale), height: bridgePx(21, scale))
+                            BridgeTitleFilledStar(scale: scale)
                             Text("收藏题卡 (\(starred.count))").font(.system(size: bridgePx(16, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color.primary))
                         }
                         ForEach(starred) { card in BridgeCardFace(question: card.title, answer: answers[card.id], scale: scale, onMore: { menuCard = card }, menuExpanded: menuCard?.id == card.id, onDismissMenu: { menuCard = nil }, menuRows: menuCard?.id == card.id ? cardMenuRows : [], onMenuPick: { index in openCardMenu(card, index) }) }

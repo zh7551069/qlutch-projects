@@ -441,11 +441,11 @@ internal fun MaterialsLibraryPane(
                             BridgeMenu(
                                 scale,
                                 listOf(
-                                    (if (card.starred) "取消收藏" else "收藏") to "star",
-                                    "编辑" to "pencil",
-                                    "分享" to "share-arrow",
-                                    "移动" to null,
-                                    "删除" to "trash",
+                                    (if (card.starred) "取消收藏" else "收藏") to (if (card.starred) "card-star-filled" else "card-star-outline"),
+                                    "编辑" to "card-edit",
+                                    "分享" to "card-share",
+                                    "移动" to "card-move",
+                                    "删除" to "card-delete",
                                 ),
                             ) { index -> openCardMenuAction(card, index) }
                         },
@@ -530,7 +530,7 @@ internal fun MaterialsLibraryPane(
                     }
                     if (starred.isNotEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            BridgeImage("star", Modifier.size(bridgeDp(22f, scale)))
+                            BridgeTitleFilledStar(scale)
                             Spacer(Modifier.width(bridgeDp(6f, scale)))
                             BridgeSectionTitle("收藏题卡 (" + starred.size + ")", scale)
                         }
@@ -545,11 +545,11 @@ internal fun MaterialsLibraryPane(
                             BridgeMenu(
                                 scale,
                                 listOf(
-                                    (if (card.starred) "取消收藏" else "收藏") to "star",
-                                    "编辑" to "pencil",
-                                    "分享" to "share-arrow",
-                                    "移动" to null,
-                                    "删除" to "trash",
+                                    (if (card.starred) "取消收藏" else "收藏") to (if (card.starred) "card-star-filled" else "card-star-outline"),
+                                    "编辑" to "card-edit",
+                                    "分享" to "card-share",
+                                    "移动" to "card-move",
+                                    "删除" to "card-delete",
                                 ),
                             ) { index -> openCardMenuAction(card, index) }
                         },
@@ -577,11 +577,11 @@ internal fun MaterialsLibraryPane(
                             BridgeMenu(
                                 scale,
                                 listOf(
-                                    (if (card.starred) "取消收藏" else "收藏") to "star",
-                                    "编辑" to "pencil",
-                                    "分享" to "share-arrow",
-                                    "移动" to null,
-                                    "删除" to "trash",
+                                    (if (card.starred) "取消收藏" else "收藏") to (if (card.starred) "card-star-filled" else "card-star-outline"),
+                                    "编辑" to "card-edit",
+                                    "分享" to "card-share",
+                                    "移动" to "card-move",
+                                    "删除" to "card-delete",
                                 ),
                             ) { index -> openCardMenuAction(card, index) }
                         },
