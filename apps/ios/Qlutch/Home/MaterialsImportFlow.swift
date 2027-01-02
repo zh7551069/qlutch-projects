@@ -324,11 +324,13 @@ struct MaterialsImportFlow: View {
             let scale = PublicScale.of(geo.size.width)
             let sheetTop: CGFloat = settings ? 74 : (pickDeck ? 40 : (saveInto ? 496 : (stage == "paste" ? 140 : (stage == "step1" ? (photoMenu ? 417 : 506) : (photoMenu ? 417 : 278)))))
             let isMagicChoices = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && !photoMenu
+            let isStep1Fixed = !settings && !pickDeck && !saveInto && stage == "step1" && !photoMenu
             let maxSheetHeight = max(0, geo.size.height - bridgePx(sheetTop, scale))
+            let step1SheetHeight = min(bridgePx(336, scale), maxSheetHeight)
             let magicSheetHeight = min(bridgePx(564, scale), maxSheetHeight)
             // sheetTop 是弹层满高时的顶边上限；弹层贴屏幕底（键盘上方），内容自适应。
             // 魔法导入三行态固定 564，顶边距卡片 93，卡片下留白 237；其他阶段仍贴底自适应。
-            let sheetBody = VStack(alignment: .leading, spacing: isMagicChoices ? 0 : bridgePx(12, scale)) {
+            let sheetBody = VStack(alignment: .leading, spacing: (isMagicChoices || isStep1Fixed) ? 0 : bridgePx(12, scale)) {
                 if settings {
                     settingsPane(scale)
                 } else if pickDeck {
@@ -347,9 +349,10 @@ struct MaterialsImportFlow: View {
                 }
             }
             .padding(.horizontal, bridgePx(16, scale))
-            .padding(.top, bridgePx(isMagicChoices ? 19 : 16, scale))
-            .padding(.bottom, bridgePx(isMagicChoices ? 0 : 24, scale))
+            .padding(.top, bridgePx(isMagicChoices ? 19 : (isStep1Fixed ? 18 : 16), scale))
+            .padding(.bottom, bridgePx(isMagicChoices ? 0 : (isStep1Fixed ? 56 : 24), scale))
             .frame(maxWidth: .infinity, maxHeight: isMagicChoices ? magicSheetHeight : nil, alignment: .topLeading)
+            .frame(height: isStep1Fixed ? step1SheetHeight : nil, alignment: .top)
             // 弹层从屏幕底部出现（贴底自适应，与 PublicSheet 半弹框同一模型）：内容短时贴底矮卡，
             // 内容长时顶边最多升到设计上限 sheetTop（相对键盘上方的可见高度），再高就在弹层内滚动。
             Group {
@@ -528,7 +531,10 @@ struct MaterialsImportFlow: View {
     }
 
     @ViewBuilder private func stepPane(_ scale: CGFloat) -> some View {
-        BridgeSheetHeader(title: "正在导入 \(sources.count) 个来源", scale: scale, onClose: onClose)
+        Step1TitleRow(scale: scale, title: "正在导入 \(sources.count) 个来源", onClose: onClose)
+        if !photoMenu {
+            Color.clear.frame(height: bridgePx(32, scale))
+        }
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: bridgePx(8, scale)) {
                 ForEach(sources) { source in
@@ -585,6 +591,9 @@ struct MaterialsImportFlow: View {
                 else { showImageFile = true }
             }
         }
+        if !photoMenu {
+            Color.clear.frame(height: bridgePx(40, scale))
+        }
         BridgePrimaryButton(label: "导入", scale: scale, enabled: !sources.isEmpty) { saveInto = true }
     }
 
@@ -607,6 +616,31 @@ struct MaterialsImportFlow: View {
             }
             .overlay(RoundedRectangle(cornerRadius: bridgePx(18, scale), style: .circular).stroke(QlutchDarkTheme.border(Color(red: 225/255, green: 232/255, blue: 239/255)), lineWidth: bridgePx(1, scale)))
             .clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale), style: .circular))
+        }
+    }
+
+    private struct Step1TitleRow: View {
+        let scale: CGFloat
+        let title: String
+        let onClose: () -> Void
+        var body: some View {
+            ZStack {
+                HStack(spacing: bridgePx(6, scale)) {
+                    BridgeArt(name: "mi-wand").frame(width: bridgePx(24, scale), height: bridgePx(24, scale))
+                    Text(title).font(.system(size: bridgePx(18, scale), weight: .bold)).foregroundStyle(QlutchDarkTheme.ink(Color(red: 10/255, green: 15/255, blue: 31/255)))
+                }
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(action: onClose) {
+                        BridgeArt(name: "mi-close-x")
+                            .frame(width: bridgePx(10, scale), height: bridgePx(10, scale))
+                            .frame(width: bridgePx(42, scale), height: bridgePx(42, scale))
+                            .overlay(Circle().stroke(QlutchDarkTheme.border(Color(red: 230/255, green: 232/255, blue: 237/255)), lineWidth: bridgePx(1, scale)))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(height: bridgePx(42, scale))
         }
     }
 

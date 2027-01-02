@@ -454,14 +454,17 @@ internal fun MaterialsImportFlow(
         onDispose { sheetView.viewTreeObserver.removeOnGlobalLayoutListener(observer) }
     }
     val isMagicChoices = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && !photoMenu
+    val isStep1Fixed = !settings && !pickDeck && !saveInto && stage == "step1" && !photoMenu
     val maxSheetHeight = maxHeight - bridgeDp(sheetTop, scale)
     val magicSheetHeight = bridgeDp(564f, scale).let { target -> if (target < maxSheetHeight) target else maxSheetHeight }
+    val step1SheetHeight = bridgeDp(336f, scale).let { target -> if (target < maxSheetHeight) target else maxSheetHeight }
     val sheetModifier = Modifier
         .fillMaxWidth()
         .align(Alignment.BottomCenter)
         .offset { IntOffset(0, -keyboardPx) }
         .then(
             if (isMagicChoices) Modifier.height(magicSheetHeight)
+            else if (isStep1Fixed) Modifier.height(step1SheetHeight)
             else Modifier.heightIn(max = maxSheetHeight),
         )
         .clip(RoundedCornerShape(topStart = bridgeDp(28f, scale), topEnd = bridgeDp(28f, scale)))
@@ -469,11 +472,12 @@ internal fun MaterialsImportFlow(
         .padding(horizontal = bridgeDp(16f, scale))
         .then(
             if (isMagicChoices) Modifier.padding(top = bridgeDp(19f, scale))
+            else if (isStep1Fixed) Modifier.padding(top = bridgeDp(18f, scale), bottom = bridgeDp(56f, scale))
             else Modifier.padding(vertical = bridgeDp(16f, scale)).verticalScroll(rememberScrollState()),
         )
     Column(
         sheetModifier,
-        verticalArrangement = if (isMagicChoices) Arrangement.Top else Arrangement.spacedBy(bridgeDp(12f, scale)),
+        verticalArrangement = if (isMagicChoices || isStep1Fixed) Arrangement.Top else Arrangement.spacedBy(bridgeDp(12f, scale)),
     ) {
         when {
             settings -> {
@@ -620,7 +624,8 @@ internal fun MaterialsImportFlow(
                 }
             }
             stage == "step1" -> {
-                BridgeSheetHeader("正在导入 " + sources.size + " 个来源", scale, onClose)
+                Step1TitleRow(scale = scale, title = "正在导入 " + sources.size + " 个来源", onClose = onClose)
+                if (!photoMenu) Spacer(Modifier.height(bridgeDp(32f, scale)))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(bridgeDp(8f, scale))) {
                     sources.forEachIndexed { index, source ->
                         Box(Modifier.width(bridgeDp(98f, scale)).height(bridgeDp(98f, scale)).clip(RoundedCornerShape(bridgeDp(22f, scale))).background(cn.com.qlutch.app.ui.qlutchSurface(Color(0xFFF7F8FA)))) {
@@ -669,6 +674,7 @@ internal fun MaterialsImportFlow(
                         }
                     }
                 }
+                if (!photoMenu) Spacer(Modifier.height(bridgeDp(40f, scale)))
                 BridgePrimaryButton("导入", scale, enabled = sources.isNotEmpty()) { saveInto = true }
             }
             else -> {
@@ -699,6 +705,31 @@ internal fun MaterialsImportFlow(
 
 }
 
+
+@Composable
+private fun Step1TitleRow(scale: Float, title: String, onClose: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(bridgeDp(42f, scale))) {
+        Row(
+            Modifier.align(Alignment.Center),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BridgeImage("mi-wand", Modifier.size(bridgeDp(24f, scale)))
+            Spacer(Modifier.width(bridgeDp(6f, scale)))
+            Text(title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0A0F1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
+        }
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .size(bridgeDp(42f, scale))
+                .clip(CircleShape)
+                .border(bridgeDp(1f, scale), cn.com.qlutch.app.ui.qlutchBorder(Color(0xFFE6E8ED)), CircleShape)
+                .clickable(onClick = onClose),
+            contentAlignment = Alignment.Center,
+        ) {
+            BridgeImage("mi-close-x", Modifier.size(bridgeDp(10f, scale)))
+        }
+    }
+}
 
 @Composable
 private fun MagicImportTitleRow(scale: Float, onClose: () -> Unit) {
