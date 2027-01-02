@@ -91,7 +91,7 @@ class MaterialsImportSheetSpecTest {
         assertTrue(ios.contains("mi-pdf"))
         assertTrue(ios.contains("mi-chevron"))
         assertTrue(ios.contains("bridgePx(564, scale)"))
-        assertTrue(ios.contains("isMagicChoices ? 19 : (isStep1Fixed ? 18 : 16)"))
+        assertTrue(ios.contains("isMagicChoices || isPhotoSource ? 19 : (isStep1Fixed ? 18 : 16)"))
         assertTrue(ios.contains("RoundedRectangle(cornerRadius: bridgePx(18, scale), style: .circular).stroke(QlutchDarkTheme.border(Color(red: 225/255, green: 232/255, blue: 239/255)), lineWidth: bridgePx(1, scale))"))
         assertTrue(ios.contains(".clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale), style: .circular))"))
         assertFalse(ios.contains(".clipShape(RoundedRectangle(cornerRadius: bridgePx(18, scale)))"))
@@ -111,6 +111,23 @@ class MaterialsImportSheetSpecTest {
         assertTrue(repoFile("apps/android/app/src/main/assets/materials-bridge/pdf-badge.png").exists())
         assertTrue(repoFile("apps/android/app/src/main/assets/materials-bridge/chevron.png").exists())
         assertTrue(repoFile("apps/android/app/src/main/assets/materials-bridge/close.png").exists())
+    }
+
+    @Test
+    fun photoSourceOnlyMovesTopPaddingToMatchMagicImport() {
+        val flow = repoFile("apps/android/app/src/main/java/cn/com/qlutch/app/home/MaterialsImportFlow.kt").readText()
+        val ios = repoFile("apps/ios/Qlutch/Home/MaterialsImportFlow.swift").readText()
+        val condition = """!settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && photoMenu"""
+        assertTrue(flow.contains("val isPhotoSource = " + condition))
+        assertTrue(ios.contains("let isPhotoSource = " + condition))
+        assertTrue(flow.contains("""val isMagicChoices = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && !photoMenu"""))
+        assertTrue(ios.contains("""let isMagicChoices = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && !photoMenu"""))
+        assertTrue(flow.contains("if (isMagicChoices) Modifier.padding(top = bridgeDp(19f, scale))"))
+        assertTrue(flow.contains("else if (isStep1Fixed) Modifier.padding(top = bridgeDp(18f, scale), bottom = bridgeDp(56f, scale))"))
+        assertTrue(flow.contains("else if (isPhotoSource) Modifier.padding(top = bridgeDp(19f, scale), bottom = bridgeDp(16f, scale)).verticalScroll(rememberScrollState())"))
+        assertTrue(flow.contains("else Modifier.padding(vertical = bridgeDp(16f, scale)).verticalScroll(rememberScrollState())"))
+        assertTrue(ios.contains(".padding(.top, bridgePx(isMagicChoices || isPhotoSource ? 19 : (isStep1Fixed ? 18 : 16), scale))"))
+        assertTrue(ios.contains(".padding(.bottom, bridgePx(isMagicChoices ? 0 : (isStep1Fixed ? 56 : 24), scale))"))
     }
 
     private fun repoFile(relative: String): File {

@@ -326,6 +326,7 @@ struct MaterialsImportFlow: View {
             let sheetTop: CGFloat = settings ? 74 : (pickDeck ? 40 : (saveInto ? 496 : (stage == "paste" ? 140 : (stage == "step1" ? (photoMenu ? 417 : 506) : (photoMenu ? 417 : 278)))))
             let isMagicChoices = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && !photoMenu
             let isStep1Fixed = !settings && !pickDeck && !saveInto && stage == "step1" && !photoMenu
+            let isPhotoSource = !settings && !pickDeck && !saveInto && stage != "paste" && stage != "step1" && photoMenu
             let maxSheetHeight = max(0, geo.size.height - bridgePx(sheetTop, scale))
             let step1SheetHeight = min(bridgePx(336, scale), maxSheetHeight)
             let magicSheetHeight = min(bridgePx(564, scale), maxSheetHeight)
@@ -350,7 +351,7 @@ struct MaterialsImportFlow: View {
                 }
             }
             .padding(.horizontal, bridgePx(16, scale))
-            .padding(.top, bridgePx(isMagicChoices ? 19 : (isStep1Fixed ? 18 : 16), scale))
+            .padding(.top, bridgePx(isMagicChoices || isPhotoSource ? 19 : (isStep1Fixed ? 18 : 16), scale))
             .padding(.bottom, bridgePx(isMagicChoices ? 0 : (isStep1Fixed ? 56 : 24), scale))
             .frame(maxWidth: .infinity, maxHeight: isMagicChoices ? magicSheetHeight : nil, alignment: .topLeading)
             .frame(height: isStep1Fixed ? step1SheetHeight : nil, alignment: .top)
