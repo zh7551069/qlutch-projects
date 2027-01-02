@@ -3,7 +3,7 @@ title: '笔记详情去掉详情外壳'
 type: bugfix
 ticket: ''
 created: '2027-01-02'
-status: draft
+status: built
 baseline_revision: '2b747decc1cbd722fe0f2eb1fb134542160aed1a'
 route: full
 route_source: pinned
@@ -173,10 +173,10 @@ context:
 
 **Execution:**
 
-- [ ] 产品经理核对通过后，从基线 2b747decc1cbd722fe0f2eb1fb134542160aed1a 建独立分支或 worktree，先把本稿单独提交为 _bmad-output/plan-materials-note-detail-shell.md，确认该提交只含计划。然后才改代码。不动主仓的未提交改动。
-- [ ] Android PackPage.kt 和 MaterialsLibrary.kt -- 按「怎么去掉外壳」和「底部固定操作栏」增加笔记详情状态、回调、滚动处理和固定底栏。
-- [ ] iOS PackPage.swift 和 MaterialsLibrary.swift -- 做同样的调整，包括固定底栏，以及录音中和暂停时只显示录音条。
-- [ ] 实现后停在 built，本地提交，交产品评审。评审通过前不合 main、不部署、不打包。
+- [x] 产品经理核对通过后，从基线 2b747decc1cbd722fe0f2eb1fb134542160aed1a 建独立分支或 worktree，先把本稿单独提交为 _bmad-output/plan-materials-note-detail-shell.md，确认该提交只含计划。然后才改代码。不动主仓的未提交改动。
+- [x] Android PackPage.kt 和 MaterialsLibrary.kt -- 按「怎么去掉外壳」和「底部固定操作栏」增加笔记详情状态、回调、滚动处理和固定底栏。
+- [x] iOS PackPage.swift 和 MaterialsLibrary.swift -- 做同样的调整，包括固定底栏，以及录音中和暂停时只显示录音条。
+- [x] 实现后停在 built，本地提交，交产品评审。评审通过前不合 main、不部署、不打包。
 
 **Acceptance Criteria:**
 
@@ -211,8 +211,19 @@ context:
 
 ## Implementation Notes
 
+- 状态：built。计划提交 42c702c4298881b9c96ceb039b81b1f7e21b81d8 只含本计划文件，父提交为 origin/main 2b747decc1cbd722fe0f2eb1fb134542160aed1a。实现提交的父提交是该计划提交。
+- 分支 cursor/materials-note-detail-shell-20270102，worktree /Users/zenghui/Documents/code/qlutch-worktrees/materials-note-detail-shell-20270102。
+- Android 和 iOS 都增加独立的 noteDetailOpen 与 onNoteDetailOpen，不并入 cardsListOpen。打开笔记后隐藏知识包详情外壳、三个页签、悬浮加号和知识包底部「开始学习」。返回学习材料或删除笔记成功后恢复外壳。题卡全部列表仍只由 cardsListOpen 控制，知识包底部「开始学习」保持现状。
+- 笔记自己的麦克风、「开始学习」和润色，以及录音条，从正文流移到 PackPage 滚动区域外的 NoteFooter。未录音时底部固定显示麦克风、开始学习和润色。录音中和暂停时底部只显示现有录音条。删除录音或生成成功后 recordState 回到 idle，三个控件恢复。生成失败保持暂停，底栏仍只显示录音条。
+- 打开笔记前保存学习材料滚动位置，笔记滚到顶部；返回或删除成功后恢复保存的位置。笔记打开时正文底部间距改为 12，滚动区域按底栏高度缩短。
+- Android 底栏下内边距为 max(12 × scale, 69 × scale − navigationBars 底部 inset)。iOS 底栏下内边距为 max(tabSafeBottom + 12 × scale, 69 × scale)。iOS 删除确认和麦克风权限确认显示时，底栏覆盖相同遮罩并拦截点击，点击遮罩走原确认框的关闭处理。
+- 浅色背景仍为 #F9FAFC，未改成稿面 #FFFFFF。该差异不纳入本次，也不记为已通过。正文 Markdown、笔记更多仅删除、开始学习、分享入口和录音操作本身未改。未做鸿蒙。
+- 编译：Android ./gradlew :app:compileDebugKotlin 通过。iOS scheme Qlutch、generic/platform=iOS Simulator 编译通过。相关单元测试 PublicSheetTest、SkeletonScreenTest、FacetedProgressRingTest、PublicLibraryTest 通过。未做界面自测。未推送、未合 main、未部署、未打包。
+- 评审栏保持为空，交产品评审。
+
 ## Plan Change Log
 
 - 2027-01-02 新草稿。依据产品经理PRD ask-wp77je。代码基线 origin/main 2b747decc1cbd722fe0f2eb1fb134542160aed1a。只写仓库外草稿，未提交，未改代码。评审栏留空。
 - 2027-01-02 按产品经理退回意见补充：两端把笔记自己的麦克风、「开始学习」和润色固定在屏幕底部；新增 P17–P20。基线改为 2b747decc1cbd722fe0f2eb1fb134542160aed1a。浅色背景差异写明不纳入本次。上一版备份：/Users/zenghui/Documents/code/qlutch/v1.0.0/开发/计划 · 笔记详情去掉详情外壳（草稿 · 2027-01-02）.md.bak-v0.1-20270102-before-bottom-fix。未提交，未改代码，评审栏仍空。
 - 2027-01-02 按产品经理再次退回的意见修改：录音中和暂停时固定底栏只显示现有录音条，不显示「开始学习」和润色；删除录音或生成笔记成功后恢复未录音时的三个控件。同步 P18、P19、P20 和验收条件。fetch 后基线仍为 2b747decc1cbd722fe0f2eb1fb134542160aed1a。浅色背景差异仍不纳入本次，Markdown 不改。上一版备份：/Users/zenghui/Documents/code/qlutch/v1.0.0/开发/计划 · 笔记详情去掉详情外壳（草稿 · 2027-01-02）.md.bak-v0.2-20270102-before-recording-only。未提交，未改代码，评审栏仍空。
+- 2027-01-02 产品经理核对通过后，计划单独提交为 42c702c4298881b9c96ceb039b81b1f7e21b81d8，该提交只含本计划。随后实现 Android 和 iOS，状态改为 built。评审栏仍空。浅色背景差异仍不纳入本次，也不记为已通过。

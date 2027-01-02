@@ -194,6 +194,12 @@ struct PackPage: View {
 
     @State private var tab = PackTab.path
     @State private var cardsListOpen = false
+    @State private var noteDetailOpen = false
+    @StateObject private var noteFooter = NoteFooterBridge()
+    @State private var noteScrollPosition = ScrollPosition()
+    @State private var savedNoteOffset: CGFloat = 0
+    @State private var currentScrollOffset: CGFloat = 0
+    @State private var noteFooterHeight: CGFloat = 0
     @State private var stickyTitleVisible = false
     @State private var stickyTabsVisible = false
     @State private var moreMenuOpen = false
@@ -432,7 +438,7 @@ struct PackPage: View {
             ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    if !cardsListOpen {
+                    if !cardsListOpen && !noteDetailOpen {
                         Color.clear.frame(height: px(48, scale))
                         titleRow(scale)
                             .background(GeometryReader { geo in
@@ -447,14 +453,31 @@ struct PackPage: View {
                     Group {
                         switch tab {
                         case .path: pathList(scale, points)
-                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards, onOpenPack: { id in NotificationCenter.default.post(name: .qlutchOpenMaterialsPack, object: id) }, onOpenCourse: { node in tutorNodeId = node; showTutorCourse = true }, onStudy: { startPointPick() }, onCardsListOpen: { cardsListOpen = $0 })
+                        case .materials: MaterialsLibraryPane(scale: scale, accessToken: accessToken, packId: packId, packTitle: snap.title, notes: notes, imports: imports, cards: snap.cards, onOpenPack: { id in NotificationCenter.default.post(name: .qlutchOpenMaterialsPack, object: id) }, onOpenCourse: { node in tutorNodeId = node; showTutorCourse = true }, onStudy: { startPointPick() }, onCardsListOpen: { cardsListOpen = $0 }, onNoteDetailOpen: { open in
+                            if open && !noteDetailOpen {
+                                savedNoteOffset = currentScrollOffset
+                                noteDetailOpen = true
+                                noteScrollPosition.scrollTo(y: 0)
+                            } else if !open && noteDetailOpen {
+                                noteDetailOpen = false
+                                noteScrollPosition.scrollTo(y: savedNoteOffset)
+                            }
+                        }, footer: noteFooter)
                         case .board: boardList(scale, friends, selfRow)
                         }
                     }
-                    Color.clear.frame(height: px(128, scale))
+                    Color.clear.frame(height: noteDetailOpen ? px(12, scale) : px(128, scale))
                 }
             }
             .coordinateSpace(name: "packDetail")
+            .scrollPosition($noteScrollPosition)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.contentOffset.y
+            } action: { _, value in
+                currentScrollOffset = value
+            }
+            .padding(.bottom, noteDetailOpen ? max(noteFooterHeight, px(12, scale) + px(50, scale) + px(69, scale)) : 0)
+            .clipped()
             .onPreferenceChange(PackTitleBottomKey.self) { stickyTitleVisible = $0 < px(48, scale) + 1 }
             .onPreferenceChange(PackTabsBottomKey.self) { stickyTabsVisible = $0 < px(48, scale) + 1 }
             .onChange(of: scrollToCurrentTick) { _, _ in
@@ -464,7 +487,7 @@ struct PackPage: View {
                 }
             }
             }
-            if !cardsListOpen {
+            if !cardsListOpen && !noteDetailOpen {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     nav(scale, stickyTitle: stickyTitleVisible ? snap.title : nil)
@@ -474,7 +497,16 @@ struct PackPage: View {
                 Spacer(minLength: 0)
             }
             }
-            learnBar(scale, hidePlus: cardsListOpen) { scrollToCurrentTick += 1 }
+            if noteDetailOpen && tab == .materials {
+                NoteFooter(scale: scale, footer: noteFooter)
+                    .background(GeometryReader { geo in
+                        Color.clear
+                            .onAppear { noteFooterHeight = geo.size.height }
+                            .onChange(of: geo.size.height) { _, height in noteFooterHeight = height }
+                    })
+            } else if !noteDetailOpen {
+                learnBar(scale, hidePlus: cardsListOpen) { scrollToCurrentTick += 1 }
+            }
         }
     }
 
