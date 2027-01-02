@@ -637,6 +637,7 @@ struct MaterialsImportFlow: View {
                 HStack {
                     Spacer(minLength: 0)
                     MaterialsSheetCloseButton(scale: scale, action: onClose)
+                        .offset(x: bridgePx(1, scale))
                 }
             }
             .frame(height: bridgePx(42, scale))

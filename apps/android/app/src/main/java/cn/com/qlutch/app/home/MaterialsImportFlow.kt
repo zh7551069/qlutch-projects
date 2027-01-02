@@ -706,7 +706,7 @@ private fun Step1TitleRow(scale: Float, title: String, onClose: () -> Unit) {
             Spacer(Modifier.width(bridgeDp(6f, scale)))
             Text(title, color = cn.com.qlutch.app.ui.qlutchInk(Color(0xFF0A0F1F)), fontSize = bridgeSp(18f, scale), fontWeight = FontWeight.Bold)
         }
-        Box(Modifier.align(Alignment.CenterEnd)) { MaterialsSheetCloseButton(scale, onClose) }
+        Box(Modifier.align(Alignment.CenterEnd).offset(x = bridgeDp(1f, scale))) { MaterialsSheetCloseButton(scale, onClose) }
     }
 }
 
